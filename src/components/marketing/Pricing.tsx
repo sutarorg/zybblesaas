@@ -6,6 +6,7 @@ import {
   pricePerCredit,
 } from "@/content/pricing";
 import { ButtonLink } from "@/components/ui/Button";
+import { packHref } from "@/content/site";
 import { Container, SectionHeading, SectionLede } from "@/components/ui/Section";
 import { Check } from "@/components/ui/Icons";
 
@@ -108,7 +109,7 @@ export function Pricing({
 
               <div className="mt-8 pt-0">
                 <ButtonLink
-                  href="/contact?intent=purchase"
+                  href={packHref(pack.id)}
                   variant={pack.highlighted ? "primary" : "secondary"}
                   size="sm"
                   className="w-full"

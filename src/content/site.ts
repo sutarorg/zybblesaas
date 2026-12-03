@@ -41,6 +41,39 @@ export const CONTACT = {
 } as const;
 
 /**
+ * Purchase gate.
+ *
+ * `/api/checkout` exists and is correct, but it answers 503 `not_configured`
+ * until the payment product ids are set. Until then a pack button must not
+ * lead to a checkout that cannot start, and it must not loop between the
+ * pricing page and the credits page either. So it goes to the contact form
+ * with the pack named, where a person can send a payment link.
+ *
+ * Flip `checkoutReady` when the product ids are set: every pack button on the
+ * site then points at the account's credits page, which is where the purchase
+ * is made.
+ */
+export const PAYMENTS = {
+  checkoutReady: false,
+  /** Where a pack button goes once checkout is live. */
+  checkoutHref: "/dashboard/credits",
+  /** Where it goes until then. */
+  fallbackHref: "/contact?intent=purchase",
+} as const;
+
+/** Destination of a "Buy N credits" button. */
+export function packHref(packId: string): string {
+  return PAYMENTS.checkoutReady
+    ? PAYMENTS.checkoutHref
+    : `${PAYMENTS.fallbackHref}&pack=${packId}`;
+}
+
+/** Destination of a generic "Buy credits" call to action. */
+export const buyCreditsHref = PAYMENTS.checkoutReady
+  ? PAYMENTS.checkoutHref
+  : PAYMENTS.fallbackHref;
+
+/**
  * Capability gate.
  *
  * The marketing site may only advertise a capability that is actually

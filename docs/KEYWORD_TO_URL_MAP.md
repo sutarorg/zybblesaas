@@ -33,19 +33,19 @@ attributed and dated.
 | --- | --- | --- | --- | --- |
 | AI video repurposing tool | `/` | Commercial | Category-standard | The product itself; one-time credits, no subscription |
 | AI video repurposing software | `/ai-video-repurposing` | Commercial investigation | Category-standard | Pillar page: the whole workflow plus the pricing model, in one place |
-| AI clip generator | `/ai-clip-generator` | Commercial investigation | Category-standard | The only page in the category that explains the scoring pipeline *and* its failure modes |
-| Long video to Shorts | `/long-video-to-shorts` | Informational → commercial | Structural | Verified, dated platform specs with the conflicts between sources stated |
+| AI clip generator | `/ai-clip-generator` | Commercial investigation | Category-standard | A prompt builder and starting settings for four kinds of recording, plus what the generator cannot find |
+| Long video to Shorts | `/long-video-to-shorts` | Informational → commercial | Structural | Platform specs in one dated table, and a plan for turning a two-hour recording into a set of Shorts |
 | AI podcast clip maker | `/podcast-clip-maker` | Commercial investigation | Vendor-confirmed | Written for conversation audio, with the recording decisions that decide clip quality |
-| Webinar to clips | `/webinar-to-clips` | Commercial investigation | Vendor-confirmed | A 30-day post-event plan, not just a feature list |
-| Video repurposing for creators | `/for-content-creators` | Commercial | Structural | Four common objections answered honestly, including "this may not be for you" |
-| Video repurposing for agencies | `/for-agencies` | Commercial | Structural | Explicit list of what Zybble does *not* do for agencies |
-| AI clipping tool comparison | `/compare` | Commercial | Vendor-confirmed | Four-way table with verification dates and Zybble's own weak rows labelled |
-| OpusClip alternative | `/compare/opusclip-alternative` | Commercial (high intent) | Vendor-confirmed | Published pricing, dated, plus a verdict that often recommends OpusClip |
-| Klap alternative | `/compare/klap-alternative` | Commercial (high intent) | Vendor-confirmed | Same, with the billing-unit change noted |
-| Vizard alternative | `/compare/vizard-alternative` | Commercial (high intent) | Vendor-confirmed | Same, recommending Vizard's free tier for evaluation |
-| Video aspect ratio calculator | `/tools/video-aspect-ratio-calculator` | Tool | Structural | Reports crop loss, not just dimensions |
-| Clip duration calculator | `/tools/clip-duration-calculator` | Tool | Structural | Checks against platform limits and emits ISO 8601 for VideoObject |
-| Video repurposing calculator | `/tools/video-repurposing-calculator` | Tool | Structural | Projects volume and manual hours, and refuses to guess credit cost |
+| Webinar to clips | `/webinar-to-clips` | Commercial investigation | Vendor-confirmed | A segment-by-segment table of what in a webinar is worth cutting, and what to do about slides and small camera tiles |
+| Video repurposing for creators | `/for-content-creators` | Commercial | Structural | One recording turned into a week of posts, with the credit cost of the rhythm and what Zybble does not do for a creator |
+| Video repurposing for agencies | `/for-agencies` | Commercial | Structural | A five-step workflow, the cost per client, and an explicit list of what Zybble does not have for teams |
+| AI clipping tool comparison | `/compare` | Commercial | Vendor-confirmed | Four-way table dated to the vendor pages, with a section on what Zybble does not have and how to run a fair test |
+| OpusClip alternative | `/compare/opusclip-alternative` | Commercial (high intent) | Vendor-confirmed | Both plan tables side by side, dated, and a list of the cases where OpusClip is the better choice |
+| Klap alternative | `/compare/klap-alternative` | Commercial (high intent) | Vendor-confirmed | Same, with per-clip billing worked through against per-minute credits |
+| Vizard alternative | `/compare/vizard-alternative` | Commercial (high intent) | Vendor-confirmed | Same, with rollover and tiers worked through |
+| Video aspect ratio calculator | `/tools/video-aspect-ratio-calculator` | Tool | Structural | Shows the centre crop and the letterboxed fit, and how much picture each keeps |
+| Clip duration calculator | `/tools/clip-duration-calculator` | Tool | Structural | Seconds, frames, timecode and ISO 8601 from one length, checked against platform limits |
+| Video repurposing calculator | `/tools/video-repurposing-calculator` | Tool | Structural | Turns a publishing schedule into credits and cost, and names the cheapest pack combination |
 
 ---
 
@@ -79,7 +79,10 @@ Splitting these out would create thin pages competing with their own parent.
 | `/podcast-clip-maker` | podcast clip workflow, podcast audio for clipping, guest clip permission |
 | `/webinar-to-clips` | webinar repurposing, sales enablement clips, gated content and clips |
 | `/for-agencies` | agency clip production, per-seat vs one-time billing, client cost attribution |
-| `/compare` | AI clipper billing models, how to choose a clipping tool |
+| `/compare` | AI clipper billing models, what a unit buys, how to choose a clipping tool |
+| `/for-content-creators` | creator batching routine, publishing cadence, cost of a weekly rhythm |
+| `/guides` | reading order for the articles, by recording format |
+| `/tutorials` | step-by-step procedures for the product |
 
 ---
 
@@ -102,6 +105,6 @@ Run before publishing any new page:
 
 | Intent | URL it would take | Blocked by |
 | --- | --- | --- |
-| YouTube to Shorts | `/youtube-to-shorts` | No YouTube ingestion workflow exists, and YouTube's Terms restrict downloading to means YouTube permits. See `DEFERRED_ROUTES` in `src/content/solutions.ts`. |
+| YouTube to Shorts | `/youtube-to-shorts` | No YouTube ingestion workflow exists, and YouTube's Terms restrict downloading to means YouTube permits. |
 | Zoom recording to clips | `/zoom-to-clips` | Nothing to say that `/webinar-to-clips` does not already cover. Would be a near-duplicate today. |
 | Per-platform pages (Shorts / Reels / TikTok) | — | The platform differences fit in one table on `/long-video-to-shorts`. Three pages would be the same content three times. |

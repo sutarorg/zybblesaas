@@ -125,6 +125,8 @@ export function blogPostingSchema(post: {
   published: string;
   updated: string;
   wordCount: number;
+  /** Absolute path of the share image. Defaults to the site-wide card. */
+  image?: string;
 }): JsonLd {
   return {
     "@type": "BlogPosting",
@@ -141,7 +143,7 @@ export function blogPostingSchema(post: {
     // low-quality signal, and no individual byline has been verified.
     author: { "@id": ORG_ID },
     publisher: { "@id": ORG_ID },
-    image: abs(`/blog/${post.slug}/opengraph-image`),
+    image: abs(post.image ?? "/opengraph-image"),
   };
 }
 

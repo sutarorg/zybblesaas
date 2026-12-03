@@ -1,0 +1,163 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { pageMetadata } from "@/lib/seo";
+import { blogPostingSchema, breadcrumbSchema, graph } from "@/lib/schema";
+import { JsonLd } from "@/components/seo/JsonLd";
+import {
+  ARTICLE_SLUGS,
+  articleSections,
+  articleWordCount,
+  getArticle,
+} from "@/content/articles";
+import { ArticleBody } from "@/components/pages/ArticleBody";
+import { TableOfContents } from "@/components/pages/TableOfContents";
+import { ArticleArt } from "@/components/pages/ArticleArt";
+import { Accordion, Crumb, CtaBand, RelatedLinks, Section } from "@/components/pages/kit";
+import { Container, Eyebrow } from "@/components/ui/Section";
+import { Clock } from "@/components/ui/Icons";
+
+type Params = { slug: string };
+
+function formatDate(iso: string): string {
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+export function generateStaticParams(): Params[] {
+  return ARTICLE_SLUGS.map((slug) => ({ slug }));
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<Params>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const article = getArticle(slug);
+  if (!article) return {};
+  return pageMetadata({
+    title: article.title,
+    description: article.description,
+    path: `/blog/${article.slug}`,
+    ogType: "article",
+  });
+}
+
+export default async function ArticlePage({
+  params,
+}: {
+  params: Promise<Params>;
+}) {
+  const { slug } = await params;
+  const article = getArticle(slug);
+  if (!article) notFound();
+
+  const sections = articleSections(article);
+  const wordCount = articleWordCount(article);
+
+  return (
+    <>
+      <JsonLd
+        json={graph([
+          breadcrumbSchema([
+            { name: "Home", path: "/" },
+            { name: "Blog", path: "/blog" },
+            { name: article.title, path: `/blog/${article.slug}` },
+          ]),
+          blogPostingSchema({
+            title: article.title,
+            description: article.description,
+            slug: article.slug,
+            published: article.published,
+            updated: article.updated,
+            wordCount,
+          }),
+        ])}
+      />
+
+      <article>
+        <header className="pt-8 pb-10 lg:pt-14 lg:pb-14">
+          <Container>
+            {/* Same trail as the BreadcrumbList below: Home, Blog, this article. */}
+            <Crumb
+              trail={[
+                { label: "Home", href: "/" },
+                { label: "Blog", href: "/blog" },
+                { label: article.title },
+              ]}
+            />
+
+            <div className="grid gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-center lg:gap-14">
+              <div>
+                <Eyebrow>{article.category}</Eyebrow>
+                <h1 className="text-section mt-5 text-ink">{article.title}</h1>
+                <p className="text-lede mt-6 max-w-[42rem] text-body">{article.lede}</p>
+                <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted">
+                  <span className="flex items-center gap-2">
+                    <Clock className="size-4" aria-hidden="true" />
+                    {article.readingMinutes} min read
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span>Updated {formatDate(article.updated)}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{wordCount.toLocaleString("en-GB")} words</span>
+                </div>
+              </div>
+              <div className="rounded-tile bg-surface p-5 sm:p-7">
+                <ArticleArt slug={article.slug} />
+              </div>
+            </div>
+          </Container>
+        </header>
+
+        <div className="pb-16 lg:pb-24">
+          <Container>
+            <div className="grid gap-8 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-12">
+              <div className="lg:sticky lg:top-24 lg:self-start">
+                <TableOfContents items={sections} />
+                <div className="mt-4 rounded-tile bg-surface p-5">
+                  <p className="text-sm font-semibold text-ink">Try it on your own recording</p>
+                  <p className="mt-2 text-sm leading-relaxed text-body">
+                    One credit covers a started minute of source video. The
+                    smallest pack is $9 for 100 credits.
+                  </p>
+                  <Link href="/pricing" className="zy-link mt-3 inline-block text-sm">
+                    See the packs
+                  </Link>
+                </div>
+              </div>
+              <div className="min-w-0">
+                <ArticleBody blocks={article.body} />
+              </div>
+            </div>
+          </Container>
+        </div>
+      </article>
+
+      <Section
+        id="faq"
+        eyebrow="FAQ"
+        title="Questions about this topic."
+        align="left"
+        tight
+      >
+        <Accordion items={article.faqs} className="max-w-[56rem]" />
+      </Section>
+
+      <RelatedLinks title="Related reading" links={article.related} />
+
+      <CtaBand
+        title="The fastest way to learn"
+        accent="is one recording."
+        body="Run an episode you know well and compare the clips to the ones you would have chosen. That single comparison answers more than any guide."
+        primary={{ label: "See the packs", href: "/pricing" }}
+        secondary={{ label: "Browse every article", href: "/blog" }}
+      />
+    </>
+  );
+}

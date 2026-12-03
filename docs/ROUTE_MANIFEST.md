@@ -2,12 +2,19 @@
 
 All 39 public marketing routes, 6 authentication routes, 13 dashboard
 routes, 19 administration routes and the utility outputs. `next build`
-reports 85 outputs; the only non-prerendered entries are the five dynamic
-segments, which are Partial Prerender.
+generates 102 static pages. Eight routes are Partial Prerender: the seven
+dynamic segments, and `/contact`, which reads `?intent=` inside a Suspense
+boundary so the rest of the page stays static.
 
 Phase 1 built routes 1–14. Phase 2 added 25 search-intent routes. Phase 3
 added the authentication group. Phase 4 added the dashboard group. Phase 5
 added the administration group.
+
+The 39 public pages were rebuilt in December 2026 at the same URLs, with new
+copy and components. They share one page kit (`src/components/pages/kit.tsx`),
+one set of drawings (`src/components/pages/illustrations.tsx`) and structured
+content in `src/content/pages/` and `src/content/articles/`. The tables below
+describe the pages as they are now.
 
 ## Route groups
 
@@ -35,20 +42,24 @@ and not the others is a bug.
 
 | Route | Title (`<title>`) | Description | Key sections |
 | --- | --- | --- | --- |
-| `/` | `Zybble — Turn long videos into short clips with AI` | Zybble turns podcasts, interviews and long-form videos into short-form clips. Upload once, generate multiple clips and download content ready to share. | Hero · trust band · sample carousel · 3-step workflow · 3 feature panels · 9 testimonials · pricing · FAQ · final CTA |
-| `/features` | `Features \| Zybble` | Highlight detection, multiple clip generation, automatic captions, supported reframing and MP4 exports — everything Zybble does with one long video. | Page hero · 6 capability cards · 3 feature panels · "what it does not do" · final CTA |
-| `/how-it-works` | `How it works \| Zybble` | Upload a long recording, let Zybble find the moments worth cutting, then preview and download short clips. Three steps, explained end to end. | Page hero · 3-step workflow · detailed step breakdown · scoped FAQ · final CTA |
-| `/examples` | `Examples \| Zybble` | Short-form clips cut from long-form recordings with Zybble — vertical framing, burned-in captions and verified durations. | Page hero · carousel · clip detail table · provenance note · final CTA |
-| `/pricing` | `Pricing \| Zybble` | Three one-time credit packs from $9. No subscription, no renewals, no feature tiers — every pack includes the complete Zybble product. | Centred hero · 3 packs · credit explainer · 3 reassurance cards · scoped FAQ · final CTA |
-| `/about` | `About \| Zybble` | Why Zybble exists, what it is deliberately not, and the principles behind how it is priced and built. | Page hero · essay · 4 principles · get-in-touch · final CTA |
-| `/contact` | `Contact \| Zybble` | Ask a question about Zybble, credits, exports or your account. Send a message and a person will reply. | Page hero · contact form · 4 routing cards (`#support` anchor) |
-| `/blog` | `Blog \| Zybble` | Notes on repurposing long-form video — what we are writing about, and where to find practical Zybble documentation in the meantime. | Page hero · honest empty state · 3 planned topics |
-| `/guides` | `Guides \| Zybble` | Practical walkthroughs of the Zybble workflow: your first clip, recording better source audio, choosing what to keep and planning a credit budget. | Page hero · 4 guides, each a 6-step checklist · final CTA |
-| `/tutorials` | `Tutorials \| Zybble` | Short, single-task lessons on using Zybble: uploading, reading the credit cost, previewing clips, adjusting captions and exporting. | Page hero · 6 tutorials in 3 levels · publication note · final CTA |
-| `/help-center` | `Help Center \| Zybble` | Answers on uploads, credits, generations, captions, exports and your account — written as straight answers, not deflections. | Page hero · sticky topic nav · 5 topics / 16 answers |
-| `/privacy` | `Privacy Policy \| Zybble` | What Zybble collects, why, how long uploaded video is kept, who processes it, and the rights you have over your data. | Page hero · review notice · 14 sections · sticky TOC |
-| `/terms` | `Terms of Service \| Zybble` | The terms you agree to when using Zybble: accounts, credits, acceptable use, ownership of your content and the limits of our liability. | Page hero · review notice · 15 sections · sticky TOC |
-| `/refund-policy` | `Refund Policy \| Zybble` | Zybble sells one-time credit packs and does not offer discretionary refunds. What is always put right, and the consumer rights this policy cannot override. | Page hero · review notice · 8 sections · sticky TOC |
+| `/` | `Zybble — Turn long videos into short clips with AI` | Zybble turns podcasts, interviews and long-form videos into short-form clips. Upload once, generate multiple clips and download content ready to share. | Hero · sample carousel (`#examples`) · 3-step workflow (`#how-it-works`) · 3 feature panels (`#features`) · testimonials · pricing (`#pricing`) · FAQ (`#faq`) · final CTA |
+| `/features` | `Features \| Zybble` | What Zybble does with one long video: highlight detection, multiple clips, automatic captions, supported reframing, aspect ratios and MP4, SRT and VTT exports. | Hero · 6 capability tabs (`#capabilities`) · controls table (`#controls`) · what comes back (`#outputs`) · formats (`#formats`) · what it does not do (`#not-doing`) · FAQ · related · CTA |
+| `/how-it-works` | `How It Works \| Zybble` | How Zybble turns one long video into short clips: upload, choose settings, see the credit cost, review the clips and download MP4, poster, SRT and VTT files. | Hero · 5-step walkthrough (`#walkthrough`) · what happens while a job runs (`#inside`) · what each stage needs (`#inputs`) · four failure modes (`#failures`) · first-recording checklist (`#checklist`) · FAQ · related · CTA |
+| `/examples` | `Examples \| Zybble` | Examples of long videos turned into short clips: which moments get cut, how the frame is reframed, the three caption styles, and what to check before posting. | Hero · clip anatomy (`#anatomy`) · three worked recordings (`#worked-examples`) · caption styles (`#captions`) · reframe comparison (`#reframe`) · pre-post checklist (`#before-you-post`) · related · CTA |
+| `/pricing` | `Pricing \| Zybble` | Zybble pricing: three one-time credit packs at $9, $19 and $39. Every pack is the whole product, a credit is a started minute of source, credits never expire. | Hero · 3 packs (`#packs`) · credit planner (`#planner`) · credit rules (`#credits`) · no subscription (`#no-subscription`) · refund summary (`#refunds`) · FAQ · CTA |
+| `/about` | `About \| Zybble` | What Zybble is for, the principles behind it, what it deliberately does not do, and how to reach the people who build it. | Hero · essay · 4 principles · decisions that shaped the product · what is not on the page · facts · related · CTA |
+| `/contact` | `Contact \| Zybble` | Contact Zybble about a job that failed, credits and billing, a bug, a procurement review or a product question — and what to send so we can answer in one reply. | Hero · form (`#write`) · 4 routing topics (`#support`) · FAQ · CTA. `?intent=purchase&pack=<id>` shows the checkout notice and names the pack in the subject line |
+| `/guides` | `Guides \| Zybble` | Reading paths through the Zybble blog: a start-here route for repurposing, a path for each recording format, and a path for choosing and paying for tools. | Hero · 3 reading paths (`#start-here`, `#by-format`, `#choosing-tools`) · CTA |
+| `/tutorials` | `Tutorials \| Zybble` | Step-by-step Zybble tutorials: run your first job, do a second pass with a prompt, fix clips that end early, and turn a webinar into a week of clips. | Hero · 7 interactive tutorials (`#tutorials`) · related · CTA |
+| `/help-center` | `Help Center \| Zybble` | Answers to the questions that come up most: what you can upload, how credits are calculated, why a job failed, and what happens to your files. | Hero · search and topic browser (`#browse`): 5 topics, 20 answers · tutorials link · CTA |
+| `/privacy` | `Privacy Policy \| Zybble` | What Zybble collects, why, who processes it, how long it is kept and how to exercise your rights. A working draft that documents the product's actual behaviour. | Hero · draft notice · 12 sections · sticky TOC |
+| `/terms` | `Terms of Service \| Zybble` | The terms that apply to using Zybble: what the service does, your content, credits and payments, acceptable use, and the limits of what we promise. | Hero · draft notice · 15 sections · sticky TOC |
+| `/refund-policy` | `Refund Policy \| Zybble` | Zybble's refund policy: what is not refundable, what is always put right, how to ask, and how your statutory consumer rights apply to a one-time credit pack. | Hero · draft notice · 9 sections · sticky TOC |
+
+The three legal pages are working drafts. Each carries a notice saying so, and
+the items marked "to be confirmed" (retention period, processor regions,
+liability cap, governing law, consumer-law wording) must be settled by the
+owner before launch.
 
 ## Phase 2 — search-intent routes
 
@@ -56,51 +67,60 @@ and not the others is a bug.
 
 | Route | Title | Description | Key sections |
 | --- | --- | --- | --- |
-| `/ai-video-repurposing` | `AI video repurposing software \| Zybble` | Turn one long recording into several short clips with AI. How Zybble's repurposing workflow works, what it produces, and what one-time credit packs cost. | Prose split · workflow steps · clip carousel · manual-vs-automated table · full pricing · FAQ · related |
-| `/ai-clip-generator` | `AI clip generator \| Zybble` | How automatic clip selection works: transcription, moment scoring, cutting and captioning. What the generation settings control and what they cannot. | 4-stage pipeline · settings panel (real UI) · selection signals · failure modes · carousel · FAQ |
-| `/long-video-to-shorts` | `Long video to Shorts \| Zybble` | Turn a long horizontal video into multiple vertical shorts. Aspect ratios, platform specifications, and what changes between the source and the clip. | Conversion table · platform specs · ratio table · carousel · FAQ |
-| `/podcast-clip-maker` | `AI podcast clip maker \| Zybble` | Cut podcast and interview episodes into short clips with captions. Built for speech-led, multi-speaker recordings. | Prose split · episode workflow · source-material columns · carousel · FAQ |
-| `/webinar-to-clips` | `Turn webinars into short clips \| Zybble` | Get more out of a webinar recording than one gated replay. Practical workflows for demand generation, sales enablement and post-event follow-up. | Use-case grid · 30-day plan · clips-well/badly · callout · FAQ |
-| `/for-content-creators` | `Zybble for content creators \| Zybble` | For creators and YouTubers who already record long-form and cannot find the hours to cut it down. | Weekly rhythm · objections · pricing table · carousel · FAQ |
-| `/for-agencies` | `Zybble for agencies and content teams \| Zybble` | Clip production across a client roster without a per-seat subscription. | Prose split · billing comparison · explicit limitations · FAQ |
+| `/ai-video-repurposing` | `AI Video Repurposing \| Zybble` | What AI video repurposing is, what it does well and badly, and how Zybble turns one long recording into several short, captioned clips you download and post. | Hero · the same job in six steps · six habits · what repurposes well · what an hour costs · FAQ · where next · CTA |
+| `/ai-clip-generator` | `AI Clip Generator \| Zybble` | How Zybble's AI clip generator works: the settings that matter, a prompt builder, recipes for four kinds of recording, and the limits of what it can find. | Hero · six kinds of moment · prompt builder (`#prompt`) · starting settings · what it cannot do · three things to try · FAQ · CTA |
+| `/long-video-to-shorts` | `Long Video to Shorts \| Zybble` | How to turn a long video into YouTube Shorts: the 9:16 frame, the three-minute limit, which moments make good Shorts, and a plan for a two-hour recording. | Hero · frame and limit table, dated · two-hour plan · what makes a good Short · which sources work · FAQ · related · CTA |
+| `/podcast-clip-maker` | `Podcast Clip Maker \| Zybble` | Turn a podcast episode into short clips: settings for two-speaker shows, the six kinds of moment worth cutting, and what to do when you only have the audio. | Hero · starting settings table · six moments · what helps before uploading · FAQ · related · CTA |
+| `/webinar-to-clips` | `Webinar to Clips \| Zybble` | Turn a webinar recording into short clips: which parts are worth cutting, how to handle slides and small webcam frames, and a plan for a 60-minute session. | Hero · segment table · five decisions · slides or speaker · where clips do the most work · FAQ · related · CTA |
+| `/for-content-creators` | `For Content Creators \| Zybble` | How a solo creator turns one long recording into a week of short posts: a batching routine, a publishing table with credit costs, and what Zybble does not do. | Hero · one recording, six posts (`#cadence`) · what a rhythm costs · five habits · what Zybble does not do · FAQ · related · CTA |
+| `/for-agencies` | `For Agencies \| Zybble` | How agencies use Zybble to turn client recordings into short clips: a repeatable workflow, what it lacks for teams, client review, and a cost table per client. | Hero · five-step workflow · what it does not have (`#realities`) · handover without a portal · cost per client · when it is the wrong tool · FAQ · related · CTA |
 
 ### Comparison
 
 | Route | Title | Notes |
 | --- | --- | --- |
-| `/compare` | `Compare AI video clipping tools \| Zybble` | Four-way matrix, 14 rows, verification note |
-| `/compare/opusclip-alternative` | `OpusClip alternative \| Zybble` | Generated from `generateStaticParams` |
-| `/compare/klap-alternative` | `Klap alternative \| Zybble` | — |
-| `/compare/vizard-alternative` | `Vizard alternative \| Zybble` | — |
+| `/compare` | `Compare Video Repurposing Tools \| Zybble` | Four-way table, 9 rows, source note with the verification date, three competitor cards, what Zybble does not have, how to run a fair test, FAQ |
+| `/compare/opusclip-alternative` | `OpusClip Alternative: How Zybble Compares \| Zybble` | Generated from `generateStaticParams`. Short version (`#summary`), both plan tables (`#plans`), when each is the better choice, deep dive (`#deep-dive`), caveats, FAQ |
+| `/compare/klap-alternative` | `Klap Alternative: How Zybble Compares \| Zybble` | Same structure; deep dive is per-clip billing worked through |
+| `/compare/vizard-alternative` | `Vizard Alternative: How Zybble Compares \| Zybble` | Same structure; deep dive is rollover and tiers |
 
 Unknown slugs under `/compare/` return a real 404.
 
+Competitor figures come from `src/content/pages/competitors.ts` and are dated
+`COMPETITORS_VERIFIED_ON` (3 December 2026). The pages show the date, link to
+each vendor's pricing page and say when something was not stated rather than
+guessing. There are no comparative adjectives.
+
 ### Free tools
 
-| Route | Title |
-| --- | --- |
-| `/tools` | `Free video tools \| Zybble` |
-| `/tools/video-aspect-ratio-calculator` | `Video aspect ratio calculator \| Zybble` |
-| `/tools/clip-duration-calculator` | `Clip duration calculator \| Zybble` |
-| `/tools/video-repurposing-calculator` | `Video repurposing calculator \| Zybble` |
+| Route | Title | What it computes |
+| --- | --- | --- |
+| `/tools` | `Free Tools \| Zybble` | Index of the three calculators |
+| `/tools/video-aspect-ratio-calculator` | `Video Aspect Ratio Calculator \| Zybble` | Centre crop and letterboxed fit for 9:16, 4:5, 1:1 and 16:9, picture kept, export size |
+| `/tools/clip-duration-calculator` | `Clip Duration Calculator \| Zybble` | Seconds, frames, timecode and ISO 8601, words that fit, platform limits |
+| `/tools/video-repurposing-calculator` | `Video Repurposing Calculator \| Zybble` | Credits for a schedule, cheapest pack combination, cost per minute and per clip |
+
+Each calculator runs in the browser with nothing uploaded, and each has an
+`id="calculator"` section.
 
 ### Blog
 
-`/blog` is now a real index with a featured article and category grouping —
-it replaced the Phase 1 empty state.
+`/blog` is an index with category chips, a featured article and a grid
+(`#articles`). Each article has a table of contents, a key-takeaways box, an
+FAQ accordion, related reading and `BlogPosting` structured data.
 
-| Route | Category |
-| --- | --- |
-| `/blog/how-to-turn-long-videos-into-short-clips` | Guide |
-| `/blog/how-ai-video-clipping-works` | Explainer |
-| `/blog/how-to-make-podcast-clips` | Guide |
-| `/blog/multiple-clips-from-one-podcast` | Guide |
-| `/blog/convert-interviews-into-short-videos` | Guide |
-| `/blog/how-to-repurpose-youtube-videos` | Guide |
-| `/blog/how-to-repurpose-webinars` | Guide |
-| `/blog/how-to-add-captions-to-short-videos` | Guide |
-| `/blog/best-ai-video-repurposing-tools` | Comparison |
-| `/blog/ai-video-repurposing-cost-guide` | Pricing |
+| Route | Category | Reading time |
+| --- | --- | --- |
+| `/blog/how-to-turn-long-videos-into-short-clips` | Guide | 9 min |
+| `/blog/how-ai-video-clipping-works` | Explainer | 10 min |
+| `/blog/how-to-make-podcast-clips` | Guide | 9 min |
+| `/blog/multiple-clips-from-one-podcast` | Guide | 8 min |
+| `/blog/convert-interviews-into-short-videos` | Guide | 9 min |
+| `/blog/how-to-repurpose-youtube-videos` | Guide | 9 min |
+| `/blog/how-to-repurpose-webinars` | Guide | 9 min |
+| `/blog/how-to-add-captions-to-short-videos` | Guide | 9 min |
+| `/blog/best-ai-video-repurposing-tools` | Comparison | 11 min |
+| `/blog/ai-video-repurposing-cost-guide` | Pricing | 11 min |
 
 Unknown slugs under `/blog/` return a real 404.
 
@@ -257,40 +277,56 @@ the palette footer says so.
 Every link below resolves to a real page. There are no dead links, no `#`
 placeholders and no "coming soon" stubs.
 
-### Header (updated in Phase 2 — still five top-level items)
+### Header (five links and one action)
 
-- **Product ▾** → `/features`, `/ai-video-repurposing`, `/ai-clip-generator`, `/long-video-to-shorts`, `/examples`
-- **Solutions ▾** → `/podcast-clip-maker`, `/webinar-to-clips`, `/for-content-creators`, `/for-agencies`
-- **How it works** → `/how-it-works`
-- **Pricing** → `/pricing`
-- **Resources ▾** → `/blog`, `/tools`, `/compare`, `/guides`, `/tutorials`, `/help-center`
-- **Login** → `/contact?intent=login` *(real auth lands in a later phase)*
-- **Start Creating** → `/pricing`
+| Label | Destination |
+| --- | --- |
+| Features | `/features` |
+| How it works | `/how-it-works` |
+| Examples | `/examples` |
+| Pricing | `/pricing` |
+| FAQ | `/#faq` — the one homepage section with no page of its own |
+| Get started | `/signup` |
 
-### Footer (four columns, updated in Phase 2)
+The current page is marked `aria-current="page"`. The mobile sheet has the
+same five links plus Log in. `HEADER_LINKS` lives in `src/content/nav.ts`.
+
+### Footer (three columns; Product carries a labelled "Solutions" group)
 
 | Product | Solutions | Resources | Company |
 | --- | --- | --- | --- |
 | `/features` | `/long-video-to-shorts` | `/blog` | `/about` |
 | `/how-it-works` | `/podcast-clip-maker` | `/tools` | `/contact` |
 | `/pricing` | `/webinar-to-clips` | `/compare` | `/contact#support` |
-| `/examples` | `/for-content-creators` | `/guides` | `/privacy` |
-| `/ai-video-repurposing` | `/for-agencies` | `/tutorials` | `/terms` |
-| `/ai-clip-generator` | | `/help-center` | `/refund-policy` |
+| `/examples` | `/for-content-creators` | `/guides` | `/login` |
+| `/ai-video-repurposing` | `/for-agencies` | `/tutorials` | `/privacy` |
+| `/ai-clip-generator` | | `/help-center` | `/terms` |
+| | | | `/refund-policy` |
 
 ### In-page anchors
 
 | Anchor | Page | Linked from |
 | --- | --- | --- |
-| `#examples` | `/` | Hero "Watch Examples" |
-| `#pricing` | `/` | — (addressable) |
-| `#how-it-works`, `#features`, `#testimonials`, `#faq` | `/` | addressable |
-| `#support` | `/contact` | footer "Support" |
-| `#generation-failed` | `/help-center` | contact page routing card |
-| `#getting-started`, `#credits-and-billing`, `#generating-clips`, `#captions-and-export`, `#account-and-data` | `/help-center` | sticky topic nav |
-| 14 / 15 / 8 section ids | `/privacy`, `/terms`, `/refund-policy` | sticky TOC |
+| `#features`, `#how-it-works`, `#examples`, `#pricing`, `#testimonials`, `#faq` | `/` | header "FAQ" |
+| `#capabilities`, `#controls`, `#outputs`, `#formats`, `#not-doing`, `#faq` | `/features` | `/ai-clip-generator`, help centre, articles |
+| `#walkthrough`, `#inside`, `#inputs`, `#failures`, `#checklist`, `#faq` | `/how-it-works` | — (addressable) |
+| `#anatomy`, `#worked-examples`, `#captions`, `#reframe`, `#before-you-post` | `/examples` | articles |
+| `#packs`, `#planner`, `#credits`, `#no-subscription`, `#refunds`, `#faq` | `/pricing` | — (addressable) |
+| `#write`, `#support`, `#faq` | `/contact` | footer "Support" |
+| `#start-here`, `#by-format`, `#choosing-tools` | `/guides` | — (addressable) |
+| `#tutorials` | `/tutorials` | — (addressable) |
+| `#browse`, `#help-search`, `#help-<topic>` | `/help-center` | — (addressable) |
+| `#prompt`, `#faq` | `/ai-clip-generator` | help centre, articles |
+| `#cadence`, `#faq` | `/for-content-creators` | — (addressable) |
+| `#realities`, `#faq` | `/for-agencies` | — (addressable) |
+| `#table`, `#faq` | `/compare` | — (addressable) |
+| `#summary`, `#plans`, `#deep-dive`, `#faq` | `/compare/[slug]` | — (addressable) |
+| `#calculator` | each `/tools/*` page | — (addressable) |
+| `#articles` | `/blog` | — (addressable) |
+| every `h2` id, `#faq` | each article | its own table of contents |
+| 12 / 15 / 9 section ids | `/privacy`, `/terms`, `/refund-policy` | sticky TOC |
 
-All anchor targets carry `scroll-mt-24` or `scroll-mt-28`, and
+Every anchor target carries `scroll-mt-24` or `scroll-mt-28`, and
 `html { scroll-padding-top: 6rem }` covers keyboard focus.
 
 ### Primary conversion path
@@ -298,27 +334,36 @@ All anchor targets carry `scroll-mt-24` or `scroll-mt-28`, and
 One primary action, repeated and never competing with itself:
 
 ```
-any page → "Start Creating Free" / "Start Creating" → /pricing → "Buy N credits"
+any page → "Get started" → /signup
+any page → "Buy N credits" → pack button → PAYMENTS flag
 ```
 
-Once the payment backend is wired the pack buttons point at the real
-checkout. Until then they route to `/contact?intent=purchase` rather than a
-dead link or a fake checkout.
+The pack buttons on `/` and `/pricing` are driven by `PAYMENTS` in
+`src/content/site.ts`:
 
----
+- `checkoutReady: false` (today) — `/api/checkout` answers 503
+  `not_configured` until the payment product ids are set, so a button goes to
+  `/contact?intent=purchase&pack=<id>`. That page says checkout is not
+  connected, names the pack and puts it in the subject line.
+- `checkoutReady: true` — the same buttons go to `/dashboard/credits`, where
+  the purchase is made.
+
+There is deliberately no third state: a button never opens a checkout that
+cannot start, and it never loops between `/pricing` and `/dashboard/credits`.
 
 ## Routes intentionally absent
 
 | Route | Status |
 | --- | --- |
-| `/youtube-to-shorts` | **Deferred.** The upload workflow now accepts a YouTube link, because ClipSDK documents it as a source — but *marketing* a YouTube workflow is a separate decision that needs Terms of Service review. Tracked in `DEFERRED_ROUTES` in `src/content/solutions.ts`. Nothing links to it. |
+| `/youtube-to-shorts` | **Deferred.** The upload workflow now accepts a YouTube link, because ClipSDK documents it as a source — but *marketing* a YouTube workflow is a separate decision that needs Terms of Service review. Nothing links to it. |
 | `/login`, `/signup` | **Built in Phase 3** (frontend only — no backend) |
 | `/dashboard/*` | **Built in Phase 4** (frontend only — no backend) |
 | `/admin/*` | **Built in Phase 5** (frontend only — no backend, no enforced authorization) |
 | `/app/*` | Never built. The dashboard lives at `/dashboard`; the `/app/` disallow stays in `robots.txt` as a guard |
 | `middleware.ts` session refresh and route protection | **Now needed.** `/dashboard/*` and `/admin/*` are both unprotected because there is no session to check |
 | `/billing`, `/checkout` | Backend phase. `/dashboard/credits`, `/dashboard/purchases` and `/admin/credits` route to `/pricing` until it exists |
-| `/api/contact`, `/api/upload`, `/api/webhooks/*` | Backend phase |
+| `/api/contact` | **Built.** Stores the message and emails the owner. Returns 503 `not_configured` until the mail and database variables are set, which is why `CONTACT.endpointReady` is still `false` and the public form prepares an email instead of posting |
+| `/api/upload`, `/api/webhooks/*` | Backend phase |
 | `/guides/[slug]`, `/tutorials/[slug]` | When the matching product surface ships |
 | Notification centre / bell | No notification source exists. Added with the thing that notifies |
 | Admin routes | Out of scope. `DASHBOARD_NAV` deliberately contains no admin group, so one cannot leak to a customer through a logic bug |
