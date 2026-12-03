@@ -7,19 +7,19 @@ export type NavLink = {
 /**
  * Header navigation.
  *
- * The header is deliberately small: five anchors into the homepage and one
- * call to action. Every other public route stays reachable from the footer
- * (see FOOTER_COLUMNS), so nothing is orphaned by keeping the header this
- * quiet.
+ * The header is deliberately small: five links and one call to action. Every
+ * other public route stays reachable from the footer (see FOOTER_COLUMNS), so
+ * nothing is orphaned by keeping the header this quiet.
  *
- * The anchors are written as `/#section` rather than `#section` so they work
- * from every page — on the homepage they are a same-page scroll.
+ * Four of the five are real pages. FAQ is the one homepage section with no
+ * page of its own, so it is written `/#faq` rather than `#faq` and works from
+ * every page.
  */
-export const HOME_ANCHORS: NavLink[] = [
-  { label: "Features", href: "/#features" },
-  { label: "How it works", href: "/#how-it-works" },
-  { label: "Examples", href: "/#examples" },
-  { label: "Pricing", href: "/#pricing" },
+export const HEADER_LINKS: NavLink[] = [
+  { label: "Features", href: "/features" },
+  { label: "How it works", href: "/how-it-works" },
+  { label: "Examples", href: "/examples" },
+  { label: "Pricing", href: "/pricing" },
   { label: "FAQ", href: "/#faq" },
 ];
 

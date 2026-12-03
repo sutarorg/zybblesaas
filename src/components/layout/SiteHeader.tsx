@@ -3,14 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useState } from "react";
-import { HOME_ANCHORS } from "@/content/nav";
+import { HEADER_LINKS } from "@/content/nav";
 import { cn } from "@/lib/cn";
 import { ButtonLink } from "@/components/ui/Button";
 import { Close, Menu } from "@/components/ui/Icons";
 import { Logo } from "@/components/ui/Logo";
 
 /**
- * Site header: logo, five anchors into the homepage, one call to action.
+ * Site header: logo, five links, one call to action.
  *
  * The reference header is this quiet, and the quietness is the point — the
  * page's own headings carry the navigation. Every other public route is
@@ -77,15 +77,22 @@ export function SiteHeader() {
             aria-label="Primary"
             className="hidden lg:absolute lg:left-1/2 lg:flex lg:-translate-x-1/2 lg:items-center lg:gap-1"
           >
-            {HOME_ANCHORS.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="whitespace-nowrap rounded-control px-3.5 py-2 text-[1.3125rem] font-medium tracking-[-0.015em] text-body transition-colors duration-150 hover:text-ink"
-              >
-                {item.label}
-              </Link>
-            ))}
+            {HEADER_LINKS.map((item) => {
+              const current = pathname === item.href;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={current ? "page" : undefined}
+                  className={cn(
+                    "whitespace-nowrap rounded-control px-3.5 py-2 text-[1.3125rem] font-medium tracking-[-0.015em] transition-colors duration-150",
+                    current ? "text-violet" : "text-body hover:text-ink",
+                  )}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
           </nav>
 
           {/* ---- desktop action ---- */}
@@ -126,17 +133,24 @@ export function SiteHeader() {
           className="container-site max-h-[calc(100dvh-4.5rem)] overflow-y-auto py-4"
         >
           <ul className="flex flex-col gap-0.5">
-            {HOME_ANCHORS.map((item) => (
-              <li key={item.href}>
-                <Link
-                  href={item.href}
-                  onClick={() => setMobileOpen(false)}
-                  className="flex min-h-11 items-center rounded-control px-3 text-md font-medium text-ink transition-colors duration-150 hover:bg-surface"
-                >
-                  {item.label}
-                </Link>
-              </li>
-            ))}
+            {HEADER_LINKS.map((item) => {
+              const current = pathname === item.href;
+              return (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    aria-current={current ? "page" : undefined}
+                    onClick={() => setMobileOpen(false)}
+                    className={cn(
+                      "flex min-h-11 items-center rounded-control px-3 text-md font-medium transition-colors duration-150",
+                      current ? "text-violet" : "text-ink hover:bg-surface",
+                    )}
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
 
           <div className="mt-5 flex flex-col gap-2 border-t border-line pt-5">

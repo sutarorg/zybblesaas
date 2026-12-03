@@ -1,108 +1,91 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { pageMetadata } from "@/lib/seo";
-import { TUTORIALS, type Tutorial } from "@/content/resources";
-import { PageHero } from "@/components/layout/PageHero";
-import { Container } from "@/components/ui/Section";
-import { ButtonLink } from "@/components/ui/Button";
-import { FinalCta } from "@/components/marketing/FinalCta";
+import { breadcrumbSchema, graph } from "@/lib/schema";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { TUTORIALS } from "@/content/pages/tutorials";
+import { TutorialList } from "@/components/pages/TutorialList";
+import {
+  Callout,
+  CtaBand,
+  PageHero,
+  RelatedLinks,
+  Section,
+} from "@/components/pages/kit";
+import { StepsIllustration } from "@/components/pages/illustrations";
 
 export const metadata: Metadata = pageMetadata({
   title: "Tutorials",
   description:
-    "Short, single-task lessons on using Zybble: uploading, reading the credit cost, previewing clips, adjusting captions and exporting.",
+    "Learn how to upload recordings, understand generation credits, preview AI clips, customize captions and export finished videos with Zybble.",
+  keywords:
+    "Zybble tutorials, video editing tutorials, AI clip generator tutorial, video export guide",
   path: "/tutorials",
 });
 
-const LEVELS: Tutorial["level"][] = [
-  "Start here",
-  "Everyday",
-  "Getting more out of it",
+const RELATED = [
+  {
+    label: "Help Center",
+    href: "/help-center",
+    description: "Short answers to specific questions, searchable by word.",
+  },
+  {
+    label: "How it works",
+    href: "/how-it-works",
+    description: "The five stages a recording passes through, and what each needs from you.",
+  },
+  {
+    label: "Guides",
+    href: "/guides",
+    description: "Longer reads on choosing moments, framing and captions, in a suggested order.",
+  },
 ];
 
 export default function TutorialsPage() {
   return (
     <>
-      <PageHero
-        eyebrow="Tutorials"
-        title="One task at a time."
-        lede="Short lessons, each covering a single thing you will do in Zybble. Work through the first group before your first upload; the rest make sense once you have clips to look at."
-        actions={
-          <ButtonLink href="/guides" variant="secondary" size="lg">
-            Longer guides instead
-          </ButtonLink>
-        }
+      <JsonLd
+        json={graph([
+          breadcrumbSchema([
+            { name: "Home", path: "/" },
+            { name: "Tutorials", path: "/tutorials" },
+          ]),
+        ])}
       />
 
-      <section className="section-y">
-        <Container>
-          <div className="flex flex-col gap-12">
-            {LEVELS.map((level) => {
-              const items = TUTORIALS.filter(
-                (tutorial) => tutorial.level === level,
-              );
-              if (items.length === 0) return null;
+      <PageHero
+        crumb={[
+          { label: "Home", href: "/" },
+          { label: "Tutorials" },
+        ]}
+        eyebrow="Tutorials"
+        title="Open a recording"
+        accent="and follow along."
+        lede="Seven procedures, each one a sequence of steps you can do with a video open in another tab. Tick the steps off as you go — the progress is kept while this page is open, and nothing is stored."
+        aside={<StepsIllustration />}
+      />
 
-              return (
-                <section key={level} aria-labelledby={`level-${level}`}>
-                  <h2
-                    id={`level-${level}`}
-                    className="text-xs font-semibold uppercase tracking-[0.1em] text-muted"
-                  >
-                    {level}
-                  </h2>
+      <Section id="tutorials" title="Pick a tutorial." lede="They are independent. Start wherever your problem is.">
+        <TutorialList tutorials={TUTORIALS} />
+        <Callout title="What the tutorials assume" className="mt-6">
+          <p>
+            That you have an account with credits and a recording with speech in
+            it. If you are still deciding whether the tool fits, read{" "}
+            <Link href="/how-it-works" className="zy-link">
+              how it works
+            </Link>{" "}
+            first — it is shorter than any tutorial here.
+          </p>
+        </Callout>
+      </Section>
 
-                  <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    {items.map((tutorial) => (
-                      <li key={tutorial.slug}>
-                        <article
-                          id={tutorial.slug}
-                          className="flex h-full scroll-mt-28 flex-col rounded-tile bg-surface p-6"
-                        >
-                          <p className="text-sm text-muted">
-                            {tutorial.minutes} min
-                          </p>
-                          <h3 className="mt-2 text-lg font-semibold text-ink">
-                            {tutorial.title}
-                          </h3>
-                          <p className="mt-2 flex-1 text-base leading-relaxed text-body">
-                            {tutorial.summary}
-                          </p>
-                        </article>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              );
-            })}
-          </div>
+      <RelatedLinks links={RELATED} />
 
-          <div className="mt-12 rounded-tile bg-surface p-6 sm:p-8">
-            <h2 className="text-subsection text-ink">
-              Full lesson pages are being written
-            </h2>
-            <p className="mt-2 max-w-[62ch] text-base leading-relaxed text-body">
-              Each tutorial above is a planned lesson with its scope fixed. The
-              step-by-step pages are published as the matching part of the
-              product ships, so that what you read always matches what you see
-              on screen. In the meantime the{" "}
-              <Link href="/help-center" className="zy-link">
-                Help Center
-              </Link>{" "}
-              answers the same questions in short form, and the{" "}
-              <Link href="/guides" className="zy-link">
-                guides
-              </Link>{" "}
-              cover the workflow end to end.
-            </p>
-          </div>
-        </Container>
-      </section>
-
-      <FinalCta
-        headingLead="Learn it"
-        headingTrail="by running one episode."
-        body="Nothing here takes long. The fastest way through is to upload something real and follow along."
+      <CtaBand
+        title="The first tutorial"
+        accent="takes about ten minutes."
+        body="Upload a recording you know well, leave the settings alone, and see what comes back. One credit per started minute of source."
+        primary={{ label: "See the packs", href: "/pricing" }}
         secondary={{ label: "Open the Help Center", href: "/help-center" }}
       />
     </>

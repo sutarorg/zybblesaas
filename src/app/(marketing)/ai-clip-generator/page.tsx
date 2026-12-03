@@ -1,85 +1,113 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import Link from "next/link";
 import { pageMetadata } from "@/lib/seo";
-import { CREDIT_PACKS } from "@/content/pricing";
-import {
-  SOLUTIONS,
-  SOLUTION_FAQS,
-  SOLUTION_RELATED,
-} from "@/content/solutions";
-import {
-  breadcrumbSchema,
-  graph,
-  softwareApplicationSchema,
-} from "@/lib/schema";
+import { breadcrumbSchema, graph } from "@/lib/schema";
 import { JsonLd } from "@/components/seo/JsonLd";
-import { LandingView } from "@/components/seo/LandingView";
-import { Breadcrumbs } from "@/components/layout/Breadcrumbs";
-import { PageHero } from "@/components/layout/PageHero";
-import { ButtonLink } from "@/components/ui/Button";
-import { Container } from "@/components/ui/Section";
 import {
-  BenefitGrid,
+  Accordion,
   Callout,
-  Checklist,
-  Heading,
-  NumberedSteps,
-  RelatedLinks,
+  CardGrid,
+  CtaBand,
+  DataTable,
+  PageHero,
+  Pill,
   Section,
-} from "@/components/seo/Blocks";
-import { GenerationSettingsPreview } from "@/components/product/ProductPreviews";
-import { SampleClips } from "@/components/marketing/SampleClips";
-import { Faq } from "@/components/marketing/Faq";
-import { FinalCta } from "@/components/marketing/FinalCta";
-
-const PAGE = SOLUTIONS["ai-clip-generator"];
+  Tile,
+} from "@/components/pages/kit";
+import { PromptBuilder } from "@/components/pages/PromptBuilder";
+import { TimelineCutIllustration } from "@/components/pages/illustrations";
 
 export const metadata: Metadata = pageMetadata({
-  title: PAGE.title,
-  description: PAGE.description,
-  path: `/${PAGE.slug}`,
+  title: "AI Clip Generator for Video Highlights",
+  description:
+    "Upload long recordings and let AI identify meaningful highlights, create short clips, process conversations and add captions for social media.",
+  keywords:
+    "AI clip generator, automatic video clip maker, AI highlight generator, podcast clip generator",
+  path: "/ai-clip-generator",
 });
 
-const TRAIL = [
-  { name: "Home", path: "/" },
-  { name: PAGE.crumb, path: `/${PAGE.slug}` },
+const RECIPES = {
+  caption: "Starting settings for four kinds of recording",
+  columns: ["Recording", "Clips", "Shortest / longest", "Frame", "Prompt"],
+  rows: [
+    ["Two-person interview", "10", "20 s / 60 s", "9:16, auto", "Answers that restate the question first"],
+    ["Solo podcast or monologue", "8", "15 s / 45 s", "9:16, centre", "Stories and strong opinions"],
+    ["Webinar with slides", "6", "30 s / 60 s", "16:9 or 4:5, none", "Plain-language explanations, not slide reading"],
+    ["Course or tutorial", "10", "20 s / 90 s", "16:9 or 9:16, auto", "Complete steps that stand alone"],
+  ],
+};
+
+const MOMENT_TYPES = [
+  {
+    title: "The story",
+    body: "A situation, a turn and an outcome. It is the most portable kind of clip because it carries its own context.",
+  },
+  {
+    title: "The claim",
+    body: "A position with a reason attached. People share these to agree or to argue, and both are useful.",
+  },
+  {
+    title: "The answer",
+    body: "A question restated aloud, then answered. Interviews are full of these, and they are the easiest clips to follow cold.",
+  },
+  {
+    title: "The number",
+    body: "A specific figure with what it refers to. Specifics are remembered; adjectives are not.",
+  },
+  {
+    title: "The mistake",
+    body: "Something that went wrong and what changed because of it. It is honest in a way that advice is not.",
+  },
+  {
+    title: "The turn",
+    body: "A moment where someone changes their mind, or the conversation changes direction. It reads as a story even when nothing else is explained.",
+  },
 ];
 
-const STAGES = [
+const LIMITS = [
   {
-    title: "Transcribe the whole recording",
-    body: "Speech is converted to timed text first. Everything after this reads the transcript rather than the video, which is why audio quality has more effect on clip quality than camera quality does.",
+    title: "It reads words, not pictures",
+    body: "A great visual moment with no speech will not be found. Detection is driven by the transcript.",
   },
   {
-    title: "Score sections for standalone sense",
-    body: "The transcript is scanned for passages that work without the surrounding context: a complete answer, a story with a beginning and an end, a claim followed by its justification. Passages that depend on something said twenty minutes earlier score badly, correctly.",
+    title: "It cannot tell you what your audience likes",
+    body: "It finds the passages that stand alone. Whether those are the ones your audience cares about is something only you know.",
   },
   {
-    title: "Cut on sentence boundaries",
-    body: "Each candidate becomes a clip with its in and out points placed at natural speech boundaries rather than at a fixed duration, so a clip does not open mid-word or end on a trailing clause.",
+    title: "It does not edit",
+    body: "No trimming, no reordering, no b-roll, no colour. If a clip needs a different start, change the settings and run again.",
   },
   {
-    title: "Reframe and caption",
-    body: "The clip is reframed to the aspect ratio you chose, tracking the active speaker, and captions are rendered from the transcript the selection was made on — so the words on screen match the words that were scored.",
+    title: "It does not write",
+    body: "Captions come from the speech. There is no hook text, no title card and no description for the post.",
   },
 ];
 
-const SIGNALS = [
+const FAQ = [
   {
-    title: "Self-contained meaning",
-    body: "The strongest signal by far. If a passage needs a setup line that is not inside it, it will not work as a clip no matter how good the content is.",
+    question: "What is the best number of clips to ask for?",
+    answer:
+      "More than you will post. The cost does not change, so the question is how much reviewing you are willing to do. For a one-hour recording, ten to fifteen is a sensible request; for a twenty-minute one, five to eight.",
   },
   {
-    title: "A question and its answer",
-    body: "Interview footage clips well because the question supplies the context the viewer needs in the first few seconds, for free.",
+    question: "Should I write a prompt for every job?",
+    answer:
+      "Only when you are looking for something specific. Without a prompt Zybble looks for moments that stand on their own, which is the right default. A prompt is most useful on a second pass, when the first set missed what you wanted.",
   },
   {
-    title: "A clean start and end",
-    body: "Passages bounded by a pause, a topic change or a speaker change produce cuts that do not need trimming afterwards.",
+    question: "What happens if the recording has fewer good moments than the number I asked for?",
+    answer:
+      "You get what could be found. The number you choose is a maximum, not a quota — Zybble will not pad a set with weak moments to reach it.",
   },
   {
-    title: "Density of substance",
-    body: "A section where something specific is said beats a section of agreeable filler, even if the filler is more energetic.",
+    question: "Can I generate clips in more than one language?",
+    answer:
+      "You can set the spoken language or let Zybble detect it. Nine languages are selectable: English, Spanish, French, German, Portuguese, Italian, Dutch, Hindi and Japanese. Captions are produced in the language that is spoken; Zybble does not translate them.",
+  },
+  {
+    question: "Can I run the same video again with different settings?",
+    answer:
+      "Yes. Each run is a new job and is charged as one, because each is a full pass over the recording.",
   },
 ];
 
@@ -88,191 +116,161 @@ export default function AiClipGeneratorPage() {
     <>
       <JsonLd
         json={graph([
-          breadcrumbSchema(TRAIL),
-          softwareApplicationSchema(CREDIT_PACKS),
+          breadcrumbSchema([
+            { name: "Home", path: "/" },
+            { name: "AI clip generator", path: "/ai-clip-generator" },
+          ]),
         ])}
-      />
-      <LandingView
-        path={`/${PAGE.slug}`}
-        pageType="solution"
-        topic={PAGE.primaryTopic}
       />
 
       <PageHero
+        crumb={[
+          { label: "Home", href: "/" },
+          { label: "AI clip generator" },
+        ]}
         eyebrow="AI clip generator"
-        title="An AI clip generator that explains what it is doing."
-        lede="Upload a long video, choose how many clips you want, and let the model pick the moments. This page is about how that selection actually works — including the cases where it gets it wrong."
-        actions={
-          <>
-            <ButtonLink href="/pricing" size="lg" withArrow>
-              Start with a $9 pack
-            </ButtonLink>
-            <ButtonLink href="#stages" variant="secondary" size="lg">
-              How selection works
-            </ButtonLink>
-          </>
-        }
+        title="Tell it what a good clip is."
+        accent="It finds the rest."
+        lede="The generator has six controls and one optional prompt. This page explains what each one changes, gives you starting settings for four kinds of recording, and helps you write a prompt in under a minute."
+        actions={[
+          { label: "Build a prompt", href: "#prompt" },
+          { label: "See the settings", href: "/features#controls" },
+        ]}
+        aside={<TimelineCutIllustration />}
       />
 
-      <Container className="pt-6">
-        <Breadcrumbs trail={TRAIL} />
-      </Container>
-
-      {/* ---- the pipeline ---- */}
-      <Section id="stages">
-        <Heading
-          eyebrow="Under the hood"
-          lead="Four stages,"
-          trail="in this order."
-          align="left"
-          lede="None of this is magic, and knowing the order explains most of the results you will get — good and bad."
-        />
-        <NumberedSteps className="mt-10 max-w-[56rem]" items={STAGES} />
+      <Section
+        eyebrow="What it looks for"
+        title="Six kinds of moment"
+        accent="that survive being cut out."
+        lede="A clip works when it does not need the rest of the recording. These are the shapes that usually qualify."
+      >
+        <CardGrid columns={3}>
+          {MOMENT_TYPES.map((moment, index) => (
+            <Tile key={moment.title}>
+              <span className="flex size-9 items-center justify-center rounded-card bg-white text-sm font-semibold tabular-nums text-violet">
+                {index + 1}
+              </span>
+              <h3 className="mt-4 text-xl text-ink">{moment.title}</h3>
+              <p className="mt-2 text-base leading-relaxed text-body">{moment.body}</p>
+            </Tile>
+          ))}
+        </CardGrid>
       </Section>
 
-      {/* ---- settings panel, real UI ---- */}
-      <Section>
-        <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
-          <div>
-            <Heading
-              eyebrow="Generation settings"
-              lead="What you control"
-              trail="before the job runs."
-              align="left"
-            />
-            <div className="mt-6 flex flex-col gap-4">
-              <div>
-                <h3 className="text-lg font-semibold text-ink">
-                  How many clips
-                </h3>
-                <p className="mt-1.5 max-w-[52ch] text-base leading-relaxed text-body">
-                  Asking for more clips means the model goes further down its
-                  ranked list, so the marginal clip is always weaker than the
-                  first. Generating a generous set and discarding freely tends
-                  to beat generating four and hoping.
-                </p>
-              </div>
-              <div>
-                <h3 className="text-lg font-semibold text-ink">
-                  Which aspect ratio
-                </h3>
-                <p className="mt-1.5 max-w-[52ch] text-base leading-relaxed text-body">
-                  Chosen up front because it changes the reframing, not just
-                  the export. 9:16 is the default; the other supported ratios
-                  are there for feed placements.
-                </p>
-              </div>
-              <div>
-                <h3 className="text-lg font-semibold text-ink">
-                  Captions on or off
-                </h3>
-                <p className="mt-1.5 max-w-[52ch] text-base leading-relaxed text-body">
-                  On by default, because short-form is watched on mute. You can
-                  adjust the supported caption styling after generation.
-                </p>
-              </div>
-              <div>
-                <h3 className="text-lg font-semibold text-ink">
-                  What you do not control
-                </h3>
-                <p className="mt-1.5 max-w-[52ch] text-base leading-relaxed text-body">
-                  You cannot hand-pick timestamps. If you already know exactly
-                  which ninety seconds you want, a normal editor is faster and
-                  this is the wrong tool for that job.
-                </p>
-              </div>
-            </div>
-          </div>
+      <Section
+        id="prompt"
+        eyebrow="Prompt"
+        title="Write a prompt"
+        accent="in three choices."
+        lede="The prompt field takes up to 500 characters of plain language. Pick what you are looking for, the tone, and what to skip; the prompt is composed for you."
+      >
+        <PromptBuilder />
+      </Section>
 
-          <div className="relative flex min-h-[23.75rem] items-center justify-center overflow-hidden rounded-tile bg-surface px-6 py-10">
-            <Image
-              src="/images/backdrops/panel-b.webp"
-              alt=""
-              width={1200}
-              height={896}
-              sizes="(max-width: 1024px) 100vw, 560px"
-              className="absolute inset-0 size-full object-cover"
-            />
-            <div className="relative">
-              <GenerationSettingsPreview />
-            </div>
-          </div>
+      <Section
+        eyebrow="Recipes"
+        title="Starting settings"
+        accent="for four recordings."
+        lede="These are starting points, not rules. Change one thing at a time and keep what works."
+      >
+        <DataTable caption={RECIPES.caption} columns={RECIPES.columns} rows={RECIPES.rows} />
+        <div className="mt-6 grid gap-4 lg:grid-cols-2 lg:gap-5">
+          <Tile>
+            <h3 className="text-xl text-ink">Why the frame differs by recording</h3>
+            <p className="mt-2.5 text-base leading-relaxed text-body">
+              A two-person interview shot at a table reframes well to 9:16 because
+              the speakers are close together. A webinar where the presenter is a
+              small rectangle beside a slide deck does not — for those, keep the
+              original 16:9 frame or use 4:5 and turn reframing off.
+            </p>
+          </Tile>
+          <Tile>
+            <h3 className="text-xl text-ink">Why the lengths differ</h3>
+            <p className="mt-2.5 text-base leading-relaxed text-body">
+              A story needs room to finish: 30 to 60 seconds. A single claim does
+              not: 15 to 45. The shortest and longest settings bound every clip,
+              so a wide range lets short and long moments through, and a narrow
+              range forces a uniform length.
+            </p>
+          </Tile>
         </div>
       </Section>
 
-      {/* ---- what the model looks for ---- */}
-      <Section>
-        <Heading
-          eyebrow="Selection signals"
-          lead="What makes a passage"
-          trail="score well."
-        />
-        <BenefitGrid className="mt-10" columns={2} items={SIGNALS} />
+      <Section
+        eyebrow="Limits"
+        title="What the generator"
+        accent="cannot do."
+        lede="Knowing the edges is what makes the output predictable."
+      >
+        <CardGrid columns={2}>
+          {LIMITS.map((limit) => (
+            <Tile key={limit.title}>
+              <h3 className="text-xl text-ink">{limit.title}</h3>
+              <p className="mt-2.5 text-base leading-relaxed text-body">{limit.body}</p>
+            </Tile>
+          ))}
+        </CardGrid>
+        <Callout title="One pass, one frame" className="mt-6">
+          <p>
+            A job produces one aspect ratio. If you need the same moment in 9:16
+            and 4:5, run the job twice. That is a second charge — not because
+            Zybble wants a second charge, but because a second pass over the
+            recording is a second job.
+          </p>
+        </Callout>
       </Section>
 
-      {/* ---- honest failure modes ---- */}
-      <Section>
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-14">
-          <div>
-            <Heading
-              eyebrow="Limitations"
-              lead="Where it gets"
-              trail="things wrong."
-              align="left"
-            />
-            <p className="mt-4 max-w-[52ch] text-base leading-relaxed text-body">
-              Automatic selection is a judgment made by a model reading a
-              transcript. It has predictable blind spots, and knowing them is
-              more useful than pretending they are not there.
+      <Section
+        eyebrow="Getting better results"
+        title="Three things to try"
+        accent="before you change tools."
+      >
+        <div className="grid gap-4 lg:grid-cols-3 lg:gap-5">
+          <Tile>
+            <Pill tone="violet">Try 1</Pill>
+            <h3 className="mt-4 text-xl text-ink">Widen the length range</h3>
+            <p className="mt-2.5 text-base leading-relaxed text-body">
+              If clips keep ending mid-thought, the longest setting is too low.
+              Raise it to 90 seconds and let the short ones stay short.
             </p>
-            <div className="mt-6">
-              <Callout tone="warning" title="It cannot see what you meant">
-                The model scores what was said, not what you intended to say.
-                A moment that lands because of a look, a pause or a shared
-                reference with your audience will often be passed over — and
-                that is exactly the kind of clip worth going back for yourself.
-              </Callout>
-            </div>
-          </div>
-
-          <div className="rounded-tile bg-surface p-6 sm:p-8">
-            <h3 className="text-lg font-semibold text-ink">
-              Footage that produces weak clips
-            </h3>
-            <Checklist
-              className="mt-4"
-              columns={1}
-              items={[
-                "Heavy crosstalk — the transcript degrades and so do the cut points",
-                "Payoffs that depend on context from much earlier in the recording",
-                "Recordings with long stretches of little or no speech",
-                "Screen shares, where the important detail is unreadable once cropped to vertical",
-                "Background music loud enough to interfere with transcription",
-                "Very short source videos, where there is little to choose between",
-              ]}
-            />
-            <p className="mt-5 text-base leading-relaxed text-body">
-              The first three are fixable at the recording stage, which is the
-              cheapest place to fix anything.
+          </Tile>
+          <Tile>
+            <Pill tone="violet">Try 2</Pill>
+            <h3 className="mt-4 text-xl text-ink">Ask for double</h3>
+            <p className="mt-2.5 text-base leading-relaxed text-body">
+              If half the set is unusable, ask for twice as many next time. The
+              cost is the same and the reviewing takes a few more minutes.
             </p>
-          </div>
+          </Tile>
+          <Tile>
+            <Pill tone="violet">Try 3</Pill>
+            <h3 className="mt-4 text-xl text-ink">Name what to skip</h3>
+            <p className="mt-2.5 text-base leading-relaxed text-body">
+              “Skip sponsor reads and housekeeping” removes the passages you would
+              never post anyway, which leaves more room for the ones you would.
+            </p>
+          </Tile>
         </div>
+        <p className="mt-6 text-base text-body">
+          The{" "}
+          <Link href="/blog/how-ai-video-clipping-works" className="zy-link">
+            explainer on how AI clipping works
+          </Link>{" "}
+          goes into what the generator is actually reading.
+        </p>
       </Section>
 
-      <SampleClips />
+      <Section id="faq" eyebrow="FAQ" title="Questions about the generator.">
+        <Accordion items={FAQ} className="max-w-[56rem]" />
+      </Section>
 
-      <Faq items={SOLUTION_FAQS[PAGE.slug]} />
-
-      <RelatedLinks
-        title="Related reading"
-        lede="The pipeline in more depth, and the formats it outputs into."
-        links={SOLUTION_RELATED[PAGE.slug]}
-      />
-
-      <FinalCta
-        headingLead="See what it picks"
-        headingTrail="from your own footage."
-        body="The only test that matters is whether its choices match yours on a recording you know well."
+      <CtaBand
+        title="Six controls,"
+        accent="one recording, a set of clips."
+        body="The first job teaches you more than this page can. The Starter pack is $9 for 100 credits — a hundred minutes of source video."
+        primary={{ label: "See the packs", href: "/pricing" }}
+        secondary={{ label: "See the features", href: "/features" }}
       />
     </>
   );

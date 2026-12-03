@@ -2,77 +2,26 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { pageMetadata } from "@/lib/seo";
-import {
-  ARTICLES,
-  getArticle,
-  tableOfContents,
-  wordCount,
-} from "@/content/articles";
-import { SITE } from "@/content/site";
 import { blogPostingSchema, breadcrumbSchema, graph } from "@/lib/schema";
 import { JsonLd } from "@/components/seo/JsonLd";
-import { Breadcrumbs } from "@/components/layout/Breadcrumbs";
-import { Container } from "@/components/ui/Section";
-import { ArticleBody } from "@/components/blog/ArticleBody";
-import { ArticleEngagement } from "@/components/blog/ArticleEngagement";
-import { RelatedLinks } from "@/components/seo/Blocks";
-import { ButtonLink } from "@/components/ui/Button";
-import { FinalCta } from "@/components/marketing/FinalCta";
+import {
+  ARTICLE_SLUGS,
+  articleSections,
+  articleWordCount,
+  getArticle,
+} from "@/content/articles";
+import { ARTICLE_META } from "@/content/articles/meta";
+import { ArticleBody } from "@/components/pages/ArticleBody";
+import { TableOfContents } from "@/components/pages/TableOfContents";
+import { ArticleArt } from "@/components/pages/ArticleArt";
+import { Accordion, Crumb, CtaBand, RelatedLinks, Section } from "@/components/pages/kit";
+import { Container, Eyebrow } from "@/components/ui/Section";
+import { Clock } from "@/components/ui/Icons";
 
-type Params = { params: Promise<{ slug: string }> };
+type Params = { slug: string };
 
-/**
- * Intentionally a blocking route.
- *
- * Under Cache Components with Partial Prefetching, awaiting `params` at the
- * top of the component raises a validation insight and the suggested fix is a
- * <Suspense> boundary. That fix is wrong here: streaming the response means
- * the 200 status is already sent before notFound() runs, turning an unknown
- * slug into a soft 404. Every real slug is prerendered by
- * generateStaticParams, so there is no shell to gain — `instant = false`
- * accepts the blocking render and keeps the correct status code.
- */
-export const instant = false;
-
-export function generateStaticParams() {
-  return ARTICLES.map((article) => ({ slug: article.slug }));
-}
-
-export async function generateMetadata({ params }: Params): Promise<Metadata> {
-  const { slug } = await params;
-  const article = getArticle(slug);
-  if (!article) return {};
-
-  return {
-    ...pageMetadata({
-      title: article.title,
-      description: article.description,
-      path: `/blog/${article.slug}`,
-      ogType: "article",
-    }),
-    openGraph: {
-      type: "article",
-      title: `${article.title} | ${SITE.name}`,
-      description: article.description,
-      url: `/blog/${article.slug}`,
-      siteName: SITE.name,
-      locale: SITE.locale,
-      publishedTime: article.published,
-      modifiedTime: article.updated,
-      images: [
-        {
-          url: "/opengraph-image",
-          width: 1200,
-          height: 630,
-          alt: `${SITE.name} — ${SITE.shortDescription}`,
-        },
-      ],
-    },
-  };
-}
-
-function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString("en-GB", {
+function formatDate(iso: string): string {
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", {
     day: "numeric",
     month: "long",
     year: "numeric",
@@ -80,193 +29,137 @@ function formatDate(iso: string) {
   });
 }
 
-export default async function ArticlePage({ params }: Params) {
+export function generateStaticParams(): Params[] {
+  return ARTICLE_SLUGS.map((slug) => ({ slug }));
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<Params>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const article = getArticle(slug);
+  if (!article) return {};
+  const meta = ARTICLE_META[article.slug];
+  return pageMetadata({
+    title: meta?.title ?? article.title,
+    description: meta?.description ?? article.description,
+    keywords: meta?.keywords,
+    path: `/blog/${article.slug}`,
+    ogType: "article",
+  });
+}
+
+export default async function ArticlePage({
+  params,
+}: {
+  params: Promise<Params>;
+}) {
   const { slug } = await params;
   const article = getArticle(slug);
   if (!article) notFound();
 
-  const trail = [
-    { name: "Home", path: "/" },
-    { name: "Blog", path: "/blog" },
-    { name: article.title, path: `/blog/${article.slug}` },
-  ];
-  const toc = tableOfContents(article);
+  const sections = articleSections(article);
+  const wordCount = articleWordCount(article);
 
   return (
     <>
       <JsonLd
         json={graph([
-          breadcrumbSchema(trail),
+          breadcrumbSchema([
+            { name: "Home", path: "/" },
+            { name: "Blog", path: "/blog" },
+            { name: article.title, path: `/blog/${article.slug}` },
+          ]),
           blogPostingSchema({
             title: article.title,
             description: article.description,
             slug: article.slug,
             published: article.published,
             updated: article.updated,
-            wordCount: wordCount(article),
+            wordCount,
           }),
         ])}
       />
-      <ArticleEngagement slug={article.slug} />
 
-      {/* ---- header ---- */}
-      <header className="pt-12 pb-6 lg:pt-16 lg:pb-8">
-        <Container>
-          <Breadcrumbs trail={trail} className="mb-6" />
-          <div className="max-w-[48rem]">
-            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-body">
-              <span className="rounded-control bg-violet-light px-2.5 py-1 text-xs font-medium text-violet">
-                {article.category}
-              </span>
-              <span>{article.readingMinutes} min read</span>
-              <span aria-hidden="true">·</span>
-              <span>
-                Published{" "}
-                <time dateTime={article.published}>
-                  {formatDate(article.published)}
-                </time>
-              </span>
-              {article.updated !== article.published ? (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span>
-                    Updated{" "}
-                    <time dateTime={article.updated}>
-                      {formatDate(article.updated)}
-                    </time>
+      <article>
+        <header className="pt-8 pb-10 lg:pt-14 lg:pb-14">
+          <Container>
+            {/* Same trail as the BreadcrumbList below: Home, Blog, this article. */}
+            <Crumb
+              trail={[
+                { label: "Home", href: "/" },
+                { label: "Blog", href: "/blog" },
+                { label: article.title },
+              ]}
+            />
+
+            <div className="grid gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-center lg:gap-14">
+              <div>
+                <Eyebrow>{article.category}</Eyebrow>
+                <h1 className="text-section mt-5 text-ink">{article.title}</h1>
+                <p className="text-lede mt-6 max-w-[42rem] text-body">{article.lede}</p>
+                <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted">
+                  <span className="flex items-center gap-2">
+                    <Clock className="size-4" aria-hidden="true" />
+                    {article.readingMinutes} min read
                   </span>
-                </>
-              ) : null}
-            </p>
-
-            <h1 className="text-section mt-4 text-ink">{article.title}</h1>
-            <p className="mt-4 max-w-[56ch] text-lg leading-relaxed text-body">
-              {article.description}
-            </p>
-            <p className="mt-5 text-sm text-muted">
-              Written and edited by the {SITE.name} team. No individual byline
-              — we do not publish author profiles we cannot stand behind.
-            </p>
-          </div>
-        </Container>
-      </header>
-
-      {/* ---- body ---- */}
-      <section className="section-y">
-        <Container>
-          <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-16">
-            <article className="min-w-0">
-              <div className="rounded-tile bg-surface p-6 sm:p-7">
-                <h2 className="text-base font-semibold text-ink">
-                  Key takeaways
-                </h2>
-                <ul className="mt-3 flex flex-col gap-2.5">
-                  {article.takeaways.map((item) => (
-                    <li key={item} className="flex gap-2.5">
-                      <span
-                        aria-hidden="true"
-                        className="mt-[0.55rem] size-1.5 shrink-0 rounded-pill bg-violet"
-                      />
-                      <span className="text-base leading-relaxed text-body">
-                        {item}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="mt-10">
-                <ArticleBody blocks={article.body} />
-              </div>
-
-              {article.references && article.references.length > 0 ? (
-                <section
-                  aria-labelledby="references"
-                  className="mt-14 border-t border-line pt-8"
-                >
-                  <h2 id="references" className="text-xl font-semibold text-ink">
-                    References
-                  </h2>
-                  <ul className="mt-4 flex flex-col gap-3">
-                    {article.references.map((reference) => (
-                      <li key={reference.url} className="text-base leading-relaxed">
-                        {reference.url.startsWith("/") ? (
-                          <Link href={reference.url} className="zy-link">
-                            {reference.label}
-                          </Link>
-                        ) : (
-                          <a
-                            href={reference.url}
-                            rel="nofollow noopener noreferrer"
-                            target="_blank"
-                            className="zy-link"
-                          >
-                            {reference.label}
-                          </a>
-                        )}
-                        <span className="text-body"> — {reference.supports}.</span>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ) : null}
-
-              <div className="mt-12 rounded-tile bg-surface p-6 sm:p-8">
-                <h2 className="text-subsection text-ink">
-                  Try it on your own recording
-                </h2>
-                <p className="mt-2 max-w-[56ch] text-base leading-relaxed text-body">
-                  Zybble turns long videos into short clips with one-time
-                  credit packs — no subscription and no renewal.
-                </p>
-                <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
-                  <ButtonLink href="/pricing" size="lg" withArrow>
-                    See pricing
-                  </ButtonLink>
-                  <ButtonLink href="/examples" variant="secondary" size="lg">
-                    Watch examples
-                  </ButtonLink>
+                  <span aria-hidden="true">·</span>
+                  <span>Updated {formatDate(article.updated)}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{wordCount.toLocaleString("en-GB")} words</span>
                 </div>
               </div>
-            </article>
+              <div className="rounded-tile bg-surface p-5 sm:p-7">
+                <ArticleArt slug={article.slug} />
+              </div>
+            </div>
+          </Container>
+        </header>
 
-            {/* ---- contents ---- */}
-            {toc.length > 0 ? (
-              <aside className="lg:sticky lg:top-28 lg:self-start">
-                <nav aria-label="On this page">
-                  <h2 className="text-sm font-semibold text-ink">
-                    On this page
-                  </h2>
-                  <ul className="mt-3 flex flex-col gap-2 border-l border-line pl-4">
-                    {toc.map((item) => (
-                      <li key={item.id}>
-                        <a
-                          href={`#${item.id}`}
-                          className="text-base leading-snug text-body transition-colors duration-150 hover:text-ink"
-                        >
-                          {item.text}
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                </nav>
-              </aside>
-            ) : null}
-          </div>
-        </Container>
-      </section>
+        <div className="pb-16 lg:pb-24">
+          <Container>
+            <div className="grid gap-8 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-12">
+              <div className="lg:sticky lg:top-24 lg:self-start">
+                <TableOfContents items={sections} />
+                <div className="mt-4 rounded-tile bg-surface p-5">
+                  <p className="text-sm font-semibold text-ink">Try it on your own recording</p>
+                  <p className="mt-2 text-sm leading-relaxed text-body">
+                    One credit covers a started minute of source video. The
+                    smallest pack is $9 for 100 credits.
+                  </p>
+                  <Link href="/pricing" className="zy-link mt-3 inline-block text-sm">
+                    See the packs
+                  </Link>
+                </div>
+              </div>
+              <div className="min-w-0">
+                <ArticleBody blocks={article.body} />
+              </div>
+            </div>
+          </Container>
+        </div>
+      </article>
 
-      <RelatedLinks
-        title="Related reading"
-        lede="Other pieces on the same part of the workflow."
-        links={article.related}
-      />
+      <Section
+        id="faq"
+        eyebrow="FAQ"
+        title="Questions about this topic."
+        align="left"
+        tight
+      >
+        <Accordion items={article.faqs} className="max-w-[56rem]" />
+      </Section>
 
-      <FinalCta
-        headingLead="Stop reading."
-        headingTrail="Start with one recording."
-        body="Everything in this article is testable on a video you already have."
-        secondary={{ label: "Back to the blog", href: "/blog" }}
+      <RelatedLinks title="Related reading" links={article.related} />
+
+      <CtaBand
+        title="The fastest way to learn"
+        accent="is one recording."
+        body="Run an episode you know well and compare the clips to the ones you would have chosen. That single comparison answers more than any guide."
+        primary={{ label: "See the packs", href: "/pricing" }}
+        secondary={{ label: "Browse every article", href: "/blog" }}
       />
     </>
   );

@@ -1,78 +1,230 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { pageMetadata } from "@/lib/seo";
-import { GUIDES } from "@/content/resources";
-import { PageHero } from "@/components/layout/PageHero";
-import { Container } from "@/components/ui/Section";
-import { ButtonLink } from "@/components/ui/Button";
-import { FinalCta } from "@/components/marketing/FinalCta";
+import { breadcrumbSchema, graph } from "@/lib/schema";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { getArticle } from "@/content/articles";
+import {
+  Callout,
+  CardGrid,
+  CtaBand,
+  PageHero,
+  Section,
+  Tile,
+} from "@/components/pages/kit";
+import { LessonsIllustration } from "@/components/pages/illustrations";
+import { ChevronRight, Clock } from "@/components/ui/Icons";
 
 export const metadata: Metadata = pageMetadata({
   title: "Guides",
   description:
-    "Practical walkthroughs of the Zybble workflow: your first clip, recording better source audio, choosing what to keep and planning a credit budget.",
+    "Explore practical video repurposing guides to upload long recordings, find engaging highlights and create better short form videos.",
+  keywords:
+    "video repurposing guides, video clipping guide, AI video tutorials, content repurposing",
   path: "/guides",
 });
+
+type Step = { slug: string; why: string };
+
+type Path = {
+  id: string;
+  eyebrow: string;
+  title: string;
+  lede: string;
+  steps: Step[];
+};
+
+const PATHS: Path[] = [
+  {
+    id: "start-here",
+    eyebrow: "Path 1",
+    title: "New to repurposing",
+    lede: "Four reads, in order. By the end you will know what to cut, why the tool behaves the way it does, and how to caption the result.",
+    steps: [
+      {
+        slug: "how-to-turn-long-videos-into-short-clips",
+        why: "The whole process, decision by decision.",
+      },
+      {
+        slug: "how-ai-video-clipping-works",
+        why: "What the automated part reads, and why it sometimes misses.",
+      },
+      {
+        slug: "how-to-add-captions-to-short-videos",
+        why: "Styles, placement and the errors to check for.",
+      },
+      {
+        slug: "how-to-repurpose-youtube-videos",
+        why: "A concrete destination: turning a long-form catalogue into Shorts.",
+      },
+    ],
+  },
+  {
+    id: "by-format",
+    eyebrow: "Path 2",
+    title: "By recording format",
+    lede: "Podcasts, interviews and webinars each have a different frame decision and a different kind of moment worth cutting.",
+    steps: [
+      {
+        slug: "how-to-make-podcast-clips",
+        why: "Settings and moment types for two-speaker shows.",
+      },
+      {
+        slug: "multiple-clips-from-one-podcast",
+        why: "The batching arithmetic that turns an episode into a week.",
+      },
+      {
+        slug: "convert-interviews-into-short-videos",
+        why: "Finding answers that carry their own question, and consent.",
+      },
+      {
+        slug: "how-to-repurpose-webinars",
+        why: "Slides, small camera tiles, and why the Q&A clips best.",
+      },
+    ],
+  },
+  {
+    id: "choosing-tools",
+    eyebrow: "Path 3",
+    title: "Choosing and paying for a tool",
+    lede: "What to compare, what the two billing models really cost, and where the differences are.",
+    steps: [
+      {
+        slug: "best-ai-video-repurposing-tools",
+        why: "The seven criteria, with a neutral table.",
+      },
+      {
+        slug: "ai-video-repurposing-cost-guide",
+        why: "Subscriptions versus one-time credits, with worked examples.",
+      },
+    ],
+  },
+];
+
+const REFERENCE = [
+  {
+    title: "Tutorials",
+    body: "Step-by-step procedures you can follow with a recording open.",
+    href: "/tutorials",
+    label: "Open tutorials",
+  },
+  {
+    title: "Help Center",
+    body: "Short answers to specific questions, searchable by word.",
+    href: "/help-center",
+    label: "Open the Help Center",
+  },
+  {
+    title: "Free tools",
+    body: "Three calculators for aspect ratios, clip length and repurposing volume.",
+    href: "/tools",
+    label: "Open the tools",
+  },
+];
 
 export default function GuidesPage() {
   return (
     <>
-      <PageHero
-        eyebrow="Guides"
-        title="Walkthroughs of the Zybble workflow."
-        lede="Four guides covering the whole loop, from the recording you make to the clip you post. Each one is a checklist you can work through in order."
-        actions={
-          <ButtonLink href="/tutorials" variant="secondary" size="lg">
-            Short tutorials instead
-          </ButtonLink>
-        }
+      <JsonLd
+        json={graph([
+          breadcrumbSchema([
+            { name: "Home", path: "/" },
+            { name: "Guides", path: "/guides" },
+          ]),
+        ])}
       />
 
-      <section className="section-y">
-        <Container>
-          <ol className="flex flex-col gap-5">
-            {GUIDES.map((guide, index) => (
-              <li
-                key={guide.slug}
-                id={guide.slug}
-                className="scroll-mt-28 rounded-tile bg-surface p-6 sm:p-8"
-              >
-                <div className="flex flex-wrap items-center gap-3">
-                  <span className="rounded-control bg-violet-light px-2.5 py-1 text-xs font-medium text-violet">
-                    Guide {String(index + 1).padStart(2, "0")}
-                  </span>
-                  <span className="text-sm text-muted">
-                    About {guide.readingMinutes} minutes
-                  </span>
-                </div>
+      <PageHero
+        crumb={[
+          { label: "Home", href: "/" },
+          { label: "Guides" },
+        ]}
+        eyebrow="Guides"
+        title="Ten articles."
+        accent="Three ways through them."
+        lede="A blog is a pile; a guide is a route. These three paths take you through the same ten articles in the order that makes sense for what you are trying to do."
+        actions={[
+          { label: "Start with path 1", href: "#start-here" },
+          { label: "See every article", href: "/blog" },
+        ]}
+        aside={<LessonsIllustration />}
+      />
 
-                <h2 className="text-subsection mt-3 text-ink">{guide.title}</h2>
-                <p className="mt-2 max-w-[64ch] text-base leading-relaxed text-body">
-                  {guide.summary}
-                </p>
-
-                <ol className="mt-5 flex flex-col gap-2.5">
-                  {guide.steps.map((step, stepIndex) => (
-                    <li key={step} className="flex gap-3">
-                      <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-pill bg-surface-2 text-xs font-medium tabular-nums text-ink">
-                        {stepIndex + 1}
+      {PATHS.map((path, pathIndex) => (
+        <Section
+          key={path.id}
+          id={path.id}
+          eyebrow={path.eyebrow}
+          title={path.title}
+          lede={path.lede}
+        >
+          <ol className="grid gap-4 lg:grid-cols-2 lg:gap-5">
+            {path.steps.map((step, index) => {
+              const article = getArticle(step.slug);
+              if (!article) return null;
+              return (
+                <li key={step.slug}>
+                  <Link
+                    href={`/blog/${article.slug}`}
+                    className="group flex h-full gap-4 rounded-tile bg-surface p-6 transition-colors duration-150 hover:bg-surface-2"
+                  >
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-card bg-white text-sm font-semibold tabular-nums text-violet">
+                      {pathIndex + 1}.{index + 1}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="flex items-start gap-1.5 text-lg font-semibold leading-snug text-ink group-hover:text-violet">
+                        {article.title}
+                        <ChevronRight className="mt-1 size-4 shrink-0 text-muted transition-transform duration-200 group-hover:translate-x-0.5" />
                       </span>
-                      <span className="max-w-[62ch] text-base leading-relaxed text-body">
-                        {step}
+                      <span className="mt-2 block text-base leading-relaxed text-body">
+                        {step.why}
                       </span>
-                    </li>
-                  ))}
-                </ol>
-              </li>
-            ))}
+                      <span className="mt-3 flex items-center gap-2 text-sm text-muted">
+                        <Clock className="size-3.5" aria-hidden="true" />
+                        {article.readingMinutes} min read · {article.category}
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
           </ol>
-        </Container>
-      </section>
+        </Section>
+      ))}
 
-      <FinalCta
-        headingLead="Work through it"
-        headingTrail="on a real episode."
-        body="Guides are more useful with something running alongside them. Start with one recording and one small credit pack."
-        secondary={{ label: "Open the Help Center", href: "/help-center" }}
+      <Section
+        eyebrow="Reference"
+        title="Not reading today?"
+        lede="These three answer a question without an article in between."
+      >
+        <CardGrid columns={3}>
+          {REFERENCE.map((item) => (
+            <Tile key={item.title} className="flex flex-col">
+              <h3 className="text-xl text-ink">{item.title}</h3>
+              <p className="mt-2 text-base leading-relaxed text-body">{item.body}</p>
+              <Link href={item.href} className="zy-link mt-4 inline-block text-base">
+                {item.label}
+              </Link>
+            </Tile>
+          ))}
+        </CardGrid>
+        <Callout title="How the paths were chosen" className="mt-6">
+          <p>
+            Each path is a reading order, not a prerequisite list. Path 1 assumes
+            nothing. Path 2 assumes you have a recording in mind. Path 3 is for
+            the point where the tool works and you are deciding what to pay for
+            it. If you are in a hurry, read the first article of the path that
+            matches your situation and stop there.
+          </p>
+        </Callout>
+      </Section>
+
+      <CtaBand
+        title="Reading is optional."
+        accent="One recording is the real tutorial."
+        body="Upload something you know well, leave the settings alone, and compare the clips to the ones you would have chosen. Ten minutes, and it teaches more than ten articles."
+        primary={{ label: "See the packs", href: "/pricing" }}
+        secondary={{ label: "Open the tutorials", href: "/tutorials" }}
       />
     </>
   );

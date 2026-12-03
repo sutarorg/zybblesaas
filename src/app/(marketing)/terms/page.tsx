@@ -1,257 +1,261 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { pageMetadata } from "@/lib/seo";
+import { breadcrumbSchema, graph } from "@/lib/schema";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { SITE } from "@/content/site";
-import { PageHero, ProsePage } from "@/components/layout/PageHero";
-import {
-  LegalMeta,
-  LegalReviewNotice,
-  LegalToc,
-} from "@/components/layout/LegalNotice";
+import type { Block } from "@/content/articles/types";
+import { LegalDocument } from "@/components/pages/LegalDocument";
+import { Tile } from "@/components/pages/kit";
+import { DocumentIllustration } from "@/components/pages/illustrations";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Terms of Service",
+  title: "Terms and Conditions",
   description:
-    "The terms you agree to when using Zybble: accounts, credits, acceptable use, ownership of your content and the limits of our liability.",
+    "Review the terms governing Zybble accounts, video uploads, AI processing, credit usage, generated content, payments and service responsibilities.",
+  keywords:
+    "Zybble terms, terms and conditions, user agreement, service conditions",
   path: "/terms",
-  ogType: "article",
 });
 
-const SECTIONS = [
-  { id: "agreement", label: "The agreement" },
-  { id: "eligibility", label: "Eligibility and accounts" },
-  { id: "service", label: "What the service is" },
-  { id: "credits", label: "Credits and payment" },
-  { id: "your-content", label: "Your content and rights" },
-  { id: "acceptable-use", label: "Acceptable use" },
-  { id: "ai-output", label: "AI output" },
-  { id: "availability", label: "Availability and changes" },
-  { id: "our-ip", label: "Our intellectual property" },
-  { id: "termination", label: "Suspension and termination" },
-  { id: "warranties", label: "Disclaimers" },
-  { id: "liability", label: "Limitation of liability" },
-  { id: "consumer-rights", label: "Consumer rights" },
-  { id: "law", label: "Governing law" },
-  { id: "contact", label: "Contact" },
+const BLOCKS: Block[] = [
+  {
+    type: "h2",
+    id: "acceptance",
+    text: "Agreement to these terms",
+  },
+  {
+    type: "p",
+    text: `By creating an account or using ${SITE.name}, you agree to these terms. If you are using the service for a company, you are agreeing on its behalf and confirm you have authority to do so. If you do not agree, do not use the service.`,
+  },
+  {
+    type: "h2",
+    id: "service",
+    text: "What the service does",
+  },
+  {
+    type: "p",
+    text: "Zybble is a web application that takes a long video you provide and produces short clips from it: it transcribes the speech, selects passages, cuts them, reframes them to an aspect ratio you choose, adds captions and returns files for download.",
+  },
+  {
+    type: "p",
+    text: "Zybble is not a video editor, not a social media scheduler and not a publishing tool. It does not post content anywhere, and it does not connect to any social account. The features available at any time are those described in the application; see [Features](/features) for the current list and its limits.",
+  },
+  {
+    type: "h2",
+    id: "accounts",
+    text: "Accounts",
+  },
+  {
+    type: "ul",
+    items: [
+      "You must be old enough to enter into a contract where you live, and you must not be barred from receiving the service under applicable law.",
+      "Give accurate information and keep it up to date.",
+      "Keep your password to yourself. There are no shared or team accounts; anyone with your password has your account.",
+      "Tell us promptly if you think your account has been accessed without your permission.",
+    ],
+  },
+  {
+    type: "h2",
+    id: "your-content",
+    text: "Your content",
+  },
+  {
+    type: "p",
+    text: "You keep all rights in the videos you upload and in the clips generated from them. You grant us a limited licence to host, copy, transcribe, process and display that content only as needed to run the service for you — for example, to produce your clips and to let you download them.",
+  },
+  {
+    type: "p",
+    text: "That licence ends when the content is deleted from the service. It does not include the right to use your content to train models that serve other customers, and we do not do that.",
+  },
+  {
+    type: "h3",
+    text: "What you promise about your content",
+  },
+  {
+    type: "ul",
+    items: [
+      "You own it, or you have permission or a licence to use it and to make derivative works from it.",
+      "It does not infringe anyone's copyright, trademark, privacy or other rights.",
+      "It does not contain anything unlawful, including child sexual abuse material, credible threats, or content that is defamatory or deceptive.",
+      "If it shows other people, you have whatever consent or legal basis is needed to process their voices and images in this way.",
+    ],
+  },
+  {
+    type: "callout",
+    title: "A public link is not permission",
+    text: "Importing a video by link does not make it yours to use. You are responsible for having the right to process whatever you upload, and we may remove content or suspend an account where we reasonably believe that right does not exist.",
+  },
+  {
+    type: "h2",
+    id: "acceptable-use",
+    text: "Acceptable use",
+  },
+  {
+    type: "ul",
+    items: [
+      "Do not use the service to break the law, to harass anyone, or to create or spread deceptive content.",
+      "Do not try to access other people's accounts, jobs or files, or to bypass the limits of your account.",
+      "Do not upload malware, or use the service to distribute it.",
+      "Do not scrape, reverse engineer or overload the service, and do not resell access to it.",
+      "Do not present Zybble's output as having been produced by a person when that matters, or in a way that misleads an audience about what was said.",
+    ],
+  },
+  {
+    type: "h2",
+    id: "credits",
+    text: "Credits, payments and refunds",
+  },
+  {
+    type: "ul",
+    items: [
+      "The service is paid for with credit packs bought once. There is no subscription and no automatic renewal.",
+      "Prices are shown in US dollars before purchase. Taxes may be added by the payment provider depending on where you are.",
+      "One credit covers one started minute of source video, with a minimum of one credit per job. The number of clips you request does not change the cost.",
+      "The cost of a job is shown before you confirm it. A job cannot charge more than the amount shown.",
+      "Credits do not expire. If that ever changes, it will be stated at the point of purchase and will not apply to credits you already hold.",
+      "A job that fails, is cancelled, or returns no clips releases the credits it reserved.",
+    ],
+  },
+  {
+    type: "p",
+    text: "Refunds are governed by the [Refund Policy](/refund-policy), which also explains the rights you have under consumer law.",
+  },
+  {
+    type: "h2",
+    id: "availability",
+    text: "Availability and changes",
+  },
+  {
+    type: "p",
+    text: "We aim to keep the service available, but we do not promise uninterrupted access or any particular uptime. The service depends on third parties, including the video processing provider; a job may be delayed or fail for reasons outside our control.",
+  },
+  {
+    type: "p",
+    text: "We may change the features, limits and prices of the service. A price change applies only to purchases made after it takes effect. We may stop offering the service, in which case we will give reasonable notice and a way to download your files.",
+  },
+  {
+    type: "h2",
+    id: "output",
+    text: "About the output",
+  },
+  {
+    type: "p",
+    text: "Clips are produced by automated processing. They may be inaccurate, poorly framed, badly cut or wrongly captioned. You are responsible for reviewing every clip before you use it, and for anything you publish.",
+  },
+  {
+    type: "p",
+    text: "We do not promise any result from using the service: no number of clips, no views, no engagement, no revenue. Short-form platforms change their rules and algorithms without notice, and it is your responsibility to comply with the terms of any platform you post to.",
+  },
+  {
+    type: "h2",
+    id: "ip",
+    text: "Our intellectual property",
+  },
+  {
+    type: "p",
+    text: `The ${SITE.name} name, logo, interface and software belong to us or our licensors. These terms give you no right to use them except as needed to use the service. You may not copy the interface or present yourself as ${SITE.name}.`,
+  },
+  {
+    type: "h2",
+    id: "liability",
+    text: "Disclaimers and limitation of liability",
+  },
+  {
+    type: "p",
+    text: "The service is provided “as is” and “as available”. To the fullest extent the law allows, we exclude all implied warranties, including fitness for a particular purpose and non-infringement.",
+  },
+  {
+    type: "p",
+    text: "To the fullest extent the law allows, we are not liable for indirect, incidental, special or consequential loss, or for lost profits, lost revenue, lost data or lost opportunity. Where liability cannot be excluded, it is limited to the amount you paid us in the twelve months before the event that gave rise to the claim.",
+  },
+  {
+    type: "callout",
+    title: "To be confirmed before launch",
+    text: "The liability cap, the exclusions above and the governing-law clause must be reviewed by a lawyer for the jurisdictions the service is offered in. Nothing in these terms excludes liability that cannot lawfully be excluded, such as for death or personal injury caused by negligence, or for fraud.",
+  },
+  {
+    type: "h2",
+    id: "indemnity",
+    text: "Indemnity",
+  },
+  {
+    type: "p",
+    text: "If a third party brings a claim against us because of content you uploaded or something you did with the service, you agree to cover our reasonable costs of defending it, to the extent the law allows. We will tell you promptly and let you take part in the defence.",
+  },
+  {
+    type: "h2",
+    id: "termination",
+    text: "Ending the relationship",
+  },
+  {
+    type: "p",
+    text: "You can stop using the service and delete your account at any time. We may suspend or close an account that breaks these terms, that is being used unlawfully, or that threatens the security or stability of the service. Where we can, we will tell you why and give you a chance to fix it.",
+  },
+  {
+    type: "p",
+    text: "Sections that by their nature should survive — content ownership, disclaimers, liability, indemnity, governing law — survive the end of the agreement.",
+  },
+  {
+    type: "h2",
+    id: "law",
+    text: "Governing law and disputes",
+  },
+  {
+    type: "p",
+    text: "The governing law and the courts that have jurisdiction must be specified here before the service is offered commercially. If you are a consumer, this does not take away the protection of the mandatory law of the country you live in.",
+  },
+  {
+    type: "h2",
+    id: "changes",
+    text: "Changes to these terms",
+  },
+  {
+    type: "p",
+    text: "We may update these terms. When we do, the date at the top changes, and a material change will be announced in the application or by email. Continuing to use the service after a change means you accept the updated terms.",
+  },
+  {
+    type: "h2",
+    id: "contact",
+    text: "Contact",
+  },
+  {
+    type: "p",
+    text: `Questions about these terms go to [${SITE.supportEmail}](/contact).`,
+  },
 ];
 
 export default function TermsPage() {
   return (
     <>
-      <PageHero
-        eyebrow="Legal"
-        title="Terms of Service"
-        lede="These terms cover what Zybble provides, what you agree to when you use it, how credits work, who owns what, and where the limits of our responsibility sit."
+      <JsonLd
+        json={graph([
+          breadcrumbSchema([
+            { name: "Home", path: "/" },
+            { name: "Terms of Service", path: "/terms" },
+          ]),
+        ])}
       />
 
-      <ProsePage aside={<LegalToc items={SECTIONS} />}>
-        <LegalReviewNotice />
-        <LegalMeta updated="1 December 2026" version="1.0 (draft)" />
-
-        <h2 id="agreement">The agreement</h2>
-        <p>
-          These terms form a contract between you and the company operating
-          Zybble (to be named here before publication). By creating an account,
-          buying credits or using the service, you agree to them. If you are
-          agreeing on behalf of an organisation, you confirm you have authority
-          to bind it.
-        </p>
-        <p>
-          Our{" "}
-          <Link href="/privacy" className="zy-link">
-            Privacy Policy
-          </Link>{" "}
-          and{" "}
-          <Link href="/refund-policy" className="zy-link">
-            Refund Policy
-          </Link>{" "}
-          form part of this agreement.
-        </p>
-
-        <h2 id="eligibility">Eligibility and accounts</h2>
-        <p>
-          You must be at least 16 years old, or the age of digital consent where
-          you live if that is higher, to use Zybble. You are responsible for the
-          accuracy of your account details, for keeping your credentials
-          secure, and for everything done through your account. Tell us promptly
-          if you believe someone else has access to it.
-        </p>
-
-        <h2 id="service">What the service is</h2>
-        <p>
-          Zybble processes long-form video you upload and produces short-form
-          clips from it, with automatically generated captions and the supported
-          reframing and export options. It does not publish, schedule or
-          distribute anything to any platform on your behalf.
-        </p>
-        <p>
-          The number and quality of clips produced from any recording depends on
-          the recording itself. Zybble does not guarantee a particular number of
-          clips, a particular level of quality, or any outcome in views,
-          engagement, followers or revenue.
-        </p>
-
-        <h2 id="credits">Credits and payment</h2>
-        <ul>
-          <li>
-            Zybble is sold as one-time credit packs. There is no subscription,
-            no recurring charge and no automatic renewal.
-          </li>
-          <li>
-            Every pack unlocks the same features. Packs differ only in the
-            number of credits and the effective price per credit.
-          </li>
-          <li>
-            Credits are consumed by processing. The credit cost of a job is
-            shown before you confirm it.
-          </li>
-          <li>
-            Credits have no cash value, cannot be exchanged for money and
-            cannot be transferred between accounts. Any validity period that
-            applies to a pack is stated at the point of purchase.
-          </li>
-          <li>
-            Where a generation fails because of a fault on our side, the credits
-            it consumed are returned to your balance.
-          </li>
-          <li>
-            Prices are shown in US dollars unless stated otherwise and may
-            exclude tax, which is added at checkout where applicable. Payment is
-            handled by our payment processor; we do not store card details.
-          </li>
-          <li>
-            We may change the price of future credit packs. A change never
-            affects credits you have already bought.
-          </li>
-        </ul>
-
-        <h2 id="your-content">Your content and rights</h2>
-        <p>
-          You keep ownership of everything you upload and of the clips Zybble
-          produces from it. You grant us a limited licence to store, process,
-          transcode and display that content strictly for the purpose of
-          operating the service for you — and for no other purpose.
-        </p>
-        <p>
-          You are responsible for having the rights to the material you upload.
-          By uploading, you confirm you own it or have permission to use it,
-          including permission from anyone identifiable in the footage where the
-          law requires it. You must not upload material that infringes someone
-          else&apos;s copyright, trade mark, privacy or publicity rights.
-        </p>
-
-        <h2 id="acceptable-use">Acceptable use</h2>
-        <p>You agree not to use Zybble to:</p>
-        <ul>
-          <li>
-            process material you do not have the rights to, or that infringes
-            anyone&apos;s intellectual property or privacy;
-          </li>
-          <li>
-            create or distribute content that is unlawful, that sexualises
-            minors, that incites violence or hatred, or that harasses a person;
-          </li>
-          <li>
-            produce deceptive synthetic media of a real person presented as
-            genuine;
-          </li>
-          <li>
-            attempt to reverse-engineer, scrape, overload, probe or circumvent
-            any part of the service or its limits;
-          </li>
-          <li>
-            resell or white-label Zybble&apos;s processing as your own service
-            without a written agreement with us.
-          </li>
-        </ul>
-
-        <h2 id="ai-output">AI output</h2>
-        <p>
-          Clips, transcripts and captions are produced by automated systems.
-          Automated transcription makes mistakes, particularly with names,
-          jargon, accents and crosstalk, and highlight selection is a judgment
-          made by a model rather than a person. Review output before you publish
-          it. You remain responsible for what you post.
-        </p>
-
-        <h2 id="availability">Availability and changes</h2>
-        <p>
-          We aim to keep Zybble available and working, but we do not promise
-          uninterrupted service. We may change, add or remove features. Where a
-          change materially reduces a capability you have already paid credits
-          to use, we will tell you and act reasonably about the credits
-          affected.
-        </p>
-
-        <h2 id="our-ip">Our intellectual property</h2>
-        <p>
-          Zybble&apos;s software, brand, interface and documentation belong to
-          us and our licensors. Nothing in these terms transfers them to you.
-          You may use the service as these terms allow and nothing further.
-        </p>
-
-        <h2 id="termination">Suspension and termination</h2>
-        <p>
-          You can stop using Zybble and close your account at any time. We may
-          suspend or close an account that breaches these terms, that is used
-          unlawfully, or that puts the service or other customers at risk. Where
-          we do this and you have not breached these terms, we will refund the
-          value of unused credits.
-        </p>
-
-        <h2 id="warranties">Disclaimers</h2>
-        <p>
-          Except for the guarantees that cannot be excluded under the law that
-          applies to you, the service is provided &ldquo;as is&rdquo; and we
-          make no other warranties, express or implied, including fitness for a
-          particular purpose or that output will meet your expectations.
-        </p>
-
-        <h2 id="liability">Limitation of liability</h2>
-        <p>
-          To the extent the law allows, we are not liable for indirect or
-          consequential loss, lost profits, lost revenue, lost audience, or loss
-          of data where you have not kept your own copies of source footage. Our
-          total liability arising out of or relating to the service is limited
-          to the amount you paid us in the twelve months before the event giving
-          rise to the claim.
-        </p>
-        <p>
-          Nothing in these terms limits liability for death or personal injury
-          caused by negligence, for fraud, or for anything else that cannot be
-          limited by law.
-        </p>
-
-        <h2 id="consumer-rights">Consumer rights</h2>
-        <p>
-          If you use Zybble as a consumer, you have rights under the consumer
-          law of the country you live in. Nothing in these terms removes or
-          limits those rights. Where a term here conflicts with a mandatory
-          consumer protection that applies to you, that protection wins and the
-          rest of these terms continue to apply.
-        </p>
-
-        <h2 id="law">Governing law</h2>
-        <p>
-          The governing law and the courts with jurisdiction are to be completed
-          before publication, together with the operating entity. Whichever is
-          chosen, a consumer keeps the right to bring proceedings in their own
-          country where local law gives them that right.
-        </p>
-
-        <h2 id="contact">Contact</h2>
-        <p>
-          Questions about these terms go to{" "}
-          <a href={`mailto:${SITE.supportEmail}`} className="zy-link">
-            {SITE.supportEmail}
-          </a>{" "}
-          or through the{" "}
-          <Link href="/contact" className="zy-link">
-            contact page
-          </Link>
-          .
-        </p>
-      </ProsePage>
+      <LegalDocument
+        eyebrow="Legal"
+        title="Terms of Service"
+        lede="What the service does, what you promise about the content you upload, how credits and payments work, and the limits of what we promise in return."
+        updated="3 December 2026"
+        draftNote="This is a working draft. It has not been reviewed by a lawyer and it is not legal advice. The liability, indemnity and governing-law sections in particular must be settled for the jurisdictions the service is offered in before launch."
+        blocks={BLOCKS}
+        art={<DocumentIllustration />}
+        aside={
+          <Tile>
+            <p className="text-sm font-semibold text-ink">In plain words</p>
+            <ul className="mt-3 flex flex-col gap-2 text-sm leading-relaxed text-body">
+              <li>Your videos stay yours.</li>
+              <li>You need the right to use what you upload.</li>
+              <li>Review every clip before you post it.</li>
+              <li>Credits are bought once and do not expire.</li>
+            </ul>
+          </Tile>
+        }
+      />
     </>
   );
 }

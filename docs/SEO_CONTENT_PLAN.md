@@ -1,63 +1,70 @@
 # SEO Content Plan
 
-What was published in Phase 2, the editorial standard it was held to, and what
-comes next.
+What is published, the editorial standard it is held to, and what comes next.
 
 ---
 
-## Published in Phase 2
+## Published
+
+The 39 public pages were rebuilt in December 2026 at the same URLs. The tables
+below describe what is on them now.
 
 ### Solution pages — 7
 
-| URL | H1 | Words (approx.) | Distinct sections |
-| --- | --- | --- | --- |
-| `/ai-video-repurposing` | Repurposing software that cuts the recording, not the corners. | 900 + components | Prose split, workflow steps, clip carousel, manual-vs-automated table, full pricing, FAQ |
-| `/ai-clip-generator` | An AI clip generator that explains what it is doing. | 1,100 + components | 4-stage pipeline, settings panel, selection signals, failure modes, carousel, FAQ |
-| `/long-video-to-shorts` | Turn one long video into several vertical shorts. | 850 + tables | Conversion table, platform specs with notes, ratio table, carousel, FAQ |
-| `/podcast-clip-maker` | A podcast clip maker built for conversation, not montage. | 1,000 + components | Prose split, episode workflow, good/bad source material, carousel, FAQ |
-| `/webinar-to-clips` | Get more out of a webinar than one gated replay. | 1,000 + tables | Use-case grid, 30-day plan, clips-well/badly, callout, FAQ |
-| `/for-content-creators` | For the recordings you never get around to clipping. | 950 + tables | Weekly rhythm, four objections, real pricing table, carousel, FAQ |
-| `/for-agencies` | Clip production across a roster, without a seat licence. | 950 + tables | Prose split, billing comparison, explicit limitations, FAQ |
+| URL | H1 | Distinct sections |
+| --- | --- | --- |
+| `/ai-video-repurposing` | One recording, several short videos. | The same job in six steps · six habits that make repurposing pay · what repurposes well and what does not · what an hour costs · FAQ |
+| `/ai-clip-generator` | Tell it what a good clip is. It finds the rest. | Six kinds of moment · prompt builder · starting settings for four recordings · what the generator cannot do · three things to try · FAQ |
+| `/long-video-to-shorts` | Two hours in. A week of Shorts out. | Frame and limit table · two-hour plan · what makes a good Short · which long videos make the best Shorts · FAQ |
+| `/podcast-clip-maker` | Every episode already contains its own best clips. | Starting settings · six moments worth cutting · what helps before you upload · FAQ |
+| `/webinar-to-clips` | A webinar, segment by segment. | Segment table · five decisions before the job runs · slides or speaker · where webinar clips do the most work · FAQ |
+| `/for-content-creators` | You already made the content. Now it can do more than one job. | One recording, six posts · what a publishing rhythm costs · five habits · what Zybble does not do · FAQ |
+| `/for-agencies` | The cutting is the bottleneck. Not the ideas. | Five-step workflow · what Zybble does not have for teams · handover without a portal · cost per client · when it is the wrong tool · FAQ |
 
 ### Comparison pages — 4
 
 | URL | H1 | Contains |
 | --- | --- | --- |
-| `/compare` | AI clipping tools, compared on what they publish. | Honest framing, "Zybble is early" warning, four product summaries, 14-row matrix, three-question chooser, verification note |
-| `/compare/opusclip-alternative` | OpusClip alternative: an honest comparison | Why people search it, their published plans, Zybble prices, head-to-head, strengths, limitations, per-competitor verdict, switching notes |
-| `/compare/klap-alternative` | Klap alternative: an honest comparison | Same structure, entirely different analysis |
-| `/compare/vizard-alternative` | Vizard alternative: an honest comparison | Same structure, entirely different analysis |
+| `/compare` | Four tools. One table. No adjectives. | Nine-row four-way table, source note with the date, three competitor cards, what Zybble does not have, how to run a fair comparison, FAQ |
+| `/compare/opusclip-alternative` | Zybble and OpusClip, side by side. | Short version, both plan tables, when each is the better choice, deep dive on the 60-day credit window, caveats, FAQ |
+| `/compare/klap-alternative` | Zybble and Klap, side by side. | Same structure; deep dive is per-clip billing worked through |
+| `/compare/vizard-alternative` | Zybble and Vizard, side by side. | Same structure; deep dive is rollover and tiers |
 
-Every number on these pages was verified on **1 December 2026** from the
-vendor's own pricing page. Review cadence: **6 months**.
+Every number on these pages was read from the vendor's own pricing page on
+**3 December 2026** (`COMPETITORS_VERIFIED_ON` in
+`src/content/pages/competitors.ts`). The pages link to those sources, show the
+date, and write "not stated in the plan cards" rather than guessing. Review
+cadence: **6 months**.
 
 ### Articles — 10
 
-| URL | Category | Reading time | Takeaways | References |
-| --- | --- | --- | --- | --- |
-| `/blog/how-to-turn-long-videos-into-short-clips` | Guide | 9 min | 4 | 1 |
-| `/blog/how-ai-video-clipping-works` | Explainer | 9 min | 4 | — |
-| `/blog/how-to-make-podcast-clips` | Guide | 8 min | 4 | — |
-| `/blog/multiple-clips-from-one-podcast` | Guide | 7 min | 4 | — |
-| `/blog/convert-interviews-into-short-videos` | Guide | 7 min | 4 | — |
-| `/blog/how-to-repurpose-youtube-videos` | Guide | 8 min | 4 | 1 |
-| `/blog/how-to-repurpose-webinars` | Guide | 8 min | 4 | — |
-| `/blog/how-to-add-captions-to-short-videos` | Guide | 7 min | 4 | — |
-| `/blog/best-ai-video-repurposing-tools` | Comparison | 9 min | 4 | 3 |
-| `/blog/ai-video-repurposing-cost-guide` | Pricing | 8 min | 4 | 3 |
+| URL | Category | Reading time | Takeaways | Tables | Vendor sources |
+| --- | --- | --- | --- | --- | --- |
+| `/blog/how-to-turn-long-videos-into-short-clips` | Guide | 9 min | yes | 4 | — |
+| `/blog/how-ai-video-clipping-works` | Explainer | 10 min | yes | 2 | — |
+| `/blog/how-to-make-podcast-clips` | Guide | 9 min | yes | 2 | — |
+| `/blog/multiple-clips-from-one-podcast` | Guide | 8 min | yes | 3 | — |
+| `/blog/convert-interviews-into-short-videos` | Guide | 9 min | yes | 1 | — |
+| `/blog/how-to-repurpose-youtube-videos` | Guide | 9 min | yes | 2 | — |
+| `/blog/how-to-repurpose-webinars` | Guide | 9 min | yes | 3 | — |
+| `/blog/how-to-add-captions-to-short-videos` | Guide | 9 min | yes | 2 | — |
+| `/blog/best-ai-video-repurposing-tools` | Comparison | 11 min | yes | 1 | 3 |
+| `/blog/ai-video-repurposing-cost-guide` | Pricing | 11 min | yes | 6 | 3 |
+
+Each article has five FAQ questions (six on the tools comparison), a table of
+contents built from its own `h2` headings, and three related links. An
+article's own `description` field is 142–160 characters; the title tag, meta
+description and meta keywords come from `ARTICLE_META`.
 
 ### Free tools — 3
 
 | URL | What it computes |
 | --- | --- |
-| `/tools/video-aspect-ratio-calculator` | GCD-simplified ratio, decimal ratio, crop or fit dimensions for any target, percentage of frame area kept or padded |
-| `/tools/clip-duration-calculator` | Clock / seconds / minutes / frames at chosen fps / ISO 8601 duration, plus pass-fail against each platform's published limit, plus an adjustable word estimate |
-| `/tools/video-repurposing-calculator` | Clips per month, week and year; source hours; manual editing hours and working days |
+| `/tools/video-aspect-ratio-calculator` | Centre crop and letterboxed fit for 9:16, 4:5, 1:1 and 16:9, the share of the picture kept, and the export size |
+| `/tools/clip-duration-calculator` | Seconds, frames, timecode and ISO 8601 from one length, the words that fit, and a pass or fail against each platform limit |
+| `/tools/video-repurposing-calculator` | Credits for a publishing schedule, the cheapest pack combination, and cost per minute and per clip |
 
-All three are tested with real arithmetic assertions in `qa/tools.mjs`
-(31 assertions, all passing). None produces a decorative result.
-
----
+All three run in the browser; nothing is uploaded and no address is asked for.
 
 ## Editorial standard
 
@@ -100,14 +107,19 @@ Tools ──► Solution pages and articles
 Comparison ──► /pricing and the cost guide
 ```
 
-Rules enforced by the audit in `qa/seo.mjs`:
+Checked on the rebuilt pages:
 
-- Every page carries at least 8 unique internal links (actual minimum found:
-  well above that on every route).
-- No link text is "click here", "read more" or "here".
-- Every link has an accessible name.
-- Every page below the home page carries a visible breadcrumb **and** matching
-  `BreadcrumbList` markup.
+- Every internal link in a page body resolves to one of the 39 public routes,
+  an authentication route or a dashboard route. No "click here" or "read more"
+  link text.
+- Every page below the home page carries a visible breadcrumb trail whose
+  labels match its `BreadcrumbList` markup.
+- No `FAQPage` structured data and no `AggregateRating` or `Review` markup —
+  there is nothing verified to put in them.
+- Title, meta description and meta keywords are owner-supplied per route and
+  rendered exactly as written, with no brand suffix on a title. Two
+  descriptions are 162 characters (`/` and
+  `/blog/how-ai-video-clipping-works`); the other 37 are 159 or fewer.
 
 ---
 
@@ -115,10 +127,12 @@ Rules enforced by the audit in `qa/seo.mjs`:
 
 | Cadence | Task | Owner |
 | --- | --- | --- |
-| 6 months | Re-verify all competitor pricing against live vendor pages; update `COMPETITOR_VERIFIED_ON` | Owner |
+| 6 months | Re-verify all competitor pricing against live vendor pages; update `COMPETITORS_VERIFIED_ON` | Owner |
 | 6 months | Re-verify platform specs; update `PLATFORM_SPECS_VERIFIED_ON` | Owner |
 | Each phase | Tighten hedged capability language as `CAPABILITIES` flags flip to implemented | Build |
-| Each phase | Re-check the comparison table's Available/Planned labels | Build |
+| When payments are configured | Flip `PAYMENTS.checkoutReady` in `src/content/site.ts` so pack buttons go to the credits page | Owner |
+| When mail and database variables are set | Flip `CONTACT.endpointReady` so the contact form posts instead of preparing an email | Owner |
+| Before launch | Settle the "to be confirmed" items on `/privacy`, `/terms` and `/refund-policy` | Owner |
 | 12 months | Full content audit for decay, cannibalisation and gaps | Owner |
 
 The two verification dates are rendered on the pages themselves, so a stale

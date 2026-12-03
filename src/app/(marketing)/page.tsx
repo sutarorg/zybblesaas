@@ -15,10 +15,11 @@ import { Faq } from "@/components/marketing/Faq";
 import { FinalCta } from "@/components/marketing/FinalCta";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Turn long videos into short clips with AI",
-  absoluteTitle: "Zybble — Turn long videos into short clips with AI",
+  title: "AI Video Repurposing Tool for Short Clips",
   description:
-    "Zybble turns podcasts, interviews and long-form videos into short-form clips. Upload once, generate multiple clips and download content ready to share.",
+    "Turn podcasts, interviews, webinars and long videos into engaging short clips with AI powered highlight detection, speaker focused framing and automatic captions.",
+  keywords:
+    "AI video repurposing, video repurposing tool, AI video clips, short video generator, long video to short clips, podcast clips",
   path: "/",
 });
 

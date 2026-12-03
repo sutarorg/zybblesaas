@@ -120,7 +120,7 @@ Binding rules, derived from both the research and Google's structured data
 policies:
 
 1. **Verify before writing.** Every price, allowance and billing unit comes
-   from the vendor's own published page. `COMPETITOR_VERIFIED_ON` records the
+   from the vendor's own published page. `COMPETITORS_VERIFIED_ON` records the
    date and every page displays it.
 2. **Never invent a weakness.** Every limitation listed is a published fact or
    a direct structural consequence of the published pricing model. The pages

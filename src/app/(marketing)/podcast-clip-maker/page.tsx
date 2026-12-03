@@ -1,64 +1,115 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { pageMetadata } from "@/lib/seo";
-import { CREDIT_PACKS } from "@/content/pricing";
-import {
-  SOLUTIONS,
-  SOLUTION_FAQS,
-  SOLUTION_RELATED,
-} from "@/content/solutions";
-import {
-  breadcrumbSchema,
-  graph,
-  softwareApplicationSchema,
-} from "@/lib/schema";
+import { breadcrumbSchema, graph } from "@/lib/schema";
 import { JsonLd } from "@/components/seo/JsonLd";
-import { LandingView } from "@/components/seo/LandingView";
-import { Breadcrumbs } from "@/components/layout/Breadcrumbs";
-import { PageHero } from "@/components/layout/PageHero";
-import { ButtonLink } from "@/components/ui/Button";
-import { Container } from "@/components/ui/Section";
 import {
+  Accordion,
   Callout,
-  Checklist,
-  Heading,
-  NumberedSteps,
-  ProseSplit,
+  CardGrid,
+  CtaBand,
+  DataTable,
+  DoDont,
+  PageHero,
   RelatedLinks,
   Section,
-} from "@/components/seo/Blocks";
-import { SampleClips } from "@/components/marketing/SampleClips";
-import { Faq } from "@/components/marketing/Faq";
-import { FinalCta } from "@/components/marketing/FinalCta";
-
-const PAGE = SOLUTIONS["podcast-clip-maker"];
+  Tile,
+} from "@/components/pages/kit";
+import { PodcastIllustration, WaveformIllustration } from "@/components/pages/illustrations";
 
 export const metadata: Metadata = pageMetadata({
-  title: PAGE.title,
-  description: PAGE.description,
-  path: `/${PAGE.slug}`,
+  title: "AI Podcast Clip Maker",
+  description:
+    "Turn full podcast episodes and interviews into engaging short clips with AI highlight selection, speaker focused framing and automatic captions.",
+  keywords:
+    "AI podcast clip maker, podcast clipping software, podcast shorts generator, podcast highlights",
+  path: "/podcast-clip-maker",
 });
 
-const TRAIL = [
-  { name: "Home", path: "/" },
-  { name: PAGE.crumb, path: `/${PAGE.slug}` },
+const SETTINGS = {
+  caption: "Podcast settings, and why each one",
+  columns: ["Setting", "Starting value", "Why"],
+  rows: [
+    ["Clips", "8 to 12 per hour of episode", "Enough to choose from without reviewing for an hour"],
+    ["Shortest", "20 seconds", "Shorter than this and a story has no room to land"],
+    ["Longest", "60 seconds", "A podcast clip is a complete thought, not a teaser"],
+    ["Aspect ratio", "9:16", "The standard for short-form; 4:5 if the show is video-first on a feed"],
+    ["Reframing", "Auto", "Follows whoever is speaking between the two chairs"],
+    ["Captions", "Bold or karaoke", "Podcasts are listened to muted far more often than they are watched"],
+    ["Prompt", "“Stories, strong opinions, and answers that restate the question”", "The three things that travel from a conversation"],
+  ],
+};
+
+const MOMENTS = [
+  {
+    title: "The origin story",
+    body: "Why someone started, lost or changed something. It has a beginning and an end, so it survives the cut.",
+  },
+  {
+    title: "The disagreement",
+    body: "Two people who do not quite agree, being polite about it. The tension carries the clip.",
+  },
+  {
+    title: "The tactical answer",
+    body: "A specific thing to do, said in plain language. This is the clip people send to a colleague.",
+  },
+  {
+    title: "The confession",
+    body: "A mistake, admitted. It is the most human thirty seconds in most episodes.",
+  },
+  {
+    title: "The prediction",
+    body: "A claim about what will happen, with a reason. It invites a reply, which is the point.",
+  },
+  {
+    title: "The laugh",
+    body: "A change of register. It breaks the pattern of a talking-head clip and makes the speakers people rather than positions.",
+  },
 ];
 
-const EPISODE_FLOW = [
+const FAQ = [
   {
-    title: "Upload the finished episode",
-    body: "The published cut, with intro and outro still attached. There is no advantage to trimming first — the model uses the full conversation to tell a complete exchange from a fragment of one.",
+    question: "Can I use an audio-only episode?",
+    answer:
+      "Zybble needs a video file. If you record video alongside the audio, use that. If you only have audio, a static image with the waveform is a common way to make a video file — but a still frame gives the reframing nothing to follow, so choose centre or none and expect a plain result.",
   },
   {
-    title: "Pick a clip count and let it run",
-    body: "Generate more than you intend to post. The ranked list degrades as it gets longer, but discarding three weak candidates costs nothing and finding one unexpected keeper is common.",
+    question: "How do I stop clips ending mid-sentence?",
+    answer:
+      "Raise the longest length so the cut has room to finish the thought, and ask for more clips so a truncated one can be discarded. A clip that ends on a comma is not a clip.",
   },
   {
-    title: "Watch the first three seconds of each, muted",
-    body: "That is the condition most people will meet the clip in. If it does not hold without sound and without the episode around it, it will not hold in a feed.",
+    question: "Two speakers, one vertical frame — what should I choose?",
+    answer:
+      "Auto reframing, which follows whoever is speaking. If the two are seated far apart, the crop will have to jump; in that case 4:5 or 1:1 holds both people better than 9:16.",
   },
   {
-    title: "Read the captions before exporting",
-    body: "Guest names, company names and jargon are where automatic transcription fails most reliably. Fix those, then download the MP4 and the caption file if your destination accepts one.",
+    question: "Should I cut the intro and outro?",
+    answer:
+      "Yes, with the prompt. “Skip introductions, housekeeping and sponsor reads” is the single most useful line to add, because those passages are never the clip.",
+  },
+  {
+    question: "How many clips will an hour-long episode give me?",
+    answer:
+      "Up to twenty, if you ask for twenty. How many are worth posting depends on the episode. A dense conversation may yield a dozen; a scripted monologue may yield three.",
+  },
+];
+
+const RELATED = [
+  {
+    label: "How to make podcast clips",
+    href: "/blog/how-to-make-podcast-clips",
+    description: "A step-by-step guide from episode to posted clip.",
+  },
+  {
+    label: "Multiple clips from one podcast",
+    href: "/blog/multiple-clips-from-one-podcast",
+    description: "How to plan a batch so one episode fills a week.",
+  },
+  {
+    label: "Examples",
+    href: "/examples",
+    description: "A worked example of a 42-minute episode with five moments marked.",
   },
 ];
 
@@ -67,149 +118,145 @@ export default function PodcastClipMakerPage() {
     <>
       <JsonLd
         json={graph([
-          breadcrumbSchema(TRAIL),
-          softwareApplicationSchema(CREDIT_PACKS),
+          breadcrumbSchema([
+            { name: "Home", path: "/" },
+            { name: "Podcast clip maker", path: "/podcast-clip-maker" },
+          ]),
         ])}
-      />
-      <LandingView
-        path={`/${PAGE.slug}`}
-        pageType="solution"
-        topic={PAGE.primaryTopic}
       />
 
       <PageHero
+        crumb={[
+          { label: "Home", href: "/" },
+          { label: "Podcast clip maker" },
+        ]}
         eyebrow="Podcast clip maker"
-        title="A podcast clip maker built for conversation, not montage."
-        lede="Interview shows are the best possible source material for automatic clipping, because a question supplies the context an answer needs. Zybble is built around that — and honest about what it needs from your audio."
-        actions={
-          <>
-            <ButtonLink href="/pricing" size="lg" withArrow>
-              Clip one episode for $9
-            </ButtonLink>
-            <ButtonLink href="/examples" variant="secondary" size="lg">
-              Watch sample clips
-            </ButtonLink>
-          </>
-        }
+        title="Every episode already contains"
+        accent="its own best clips."
+        lede="An hour of conversation holds a handful of moments that would work as short videos on their own. This page is about finding them consistently: the settings that suit a two-speaker show, the six kinds of moment worth cutting, and what to do if you only have the audio."
+        actions={[
+          { label: "See a worked example", href: "/examples" },
+          { label: "See the packs", href: "/pricing" },
+        ]}
+        aside={<PodcastIllustration />}
       />
 
-      <Container className="pt-6">
-        <Breadcrumbs trail={TRAIL} />
-      </Container>
-
-      {/* ---- why interview audio is the best case ---- */}
-      <Section>
-        <ProseSplit
-          aside={
-            <Callout title="The structural advantage">
-              In an interview, the question is the hook. A viewer who lands on
-              &ldquo;so why did you actually leave?&rdquo; has everything they
-              need to understand the next forty seconds. Monologue has to build
-              that context itself, which is harder for a model to find and
-              harder for a clip to carry.
-            </Callout>
-          }
-        >
-          <h2 className="!mt-0">Why conversation clips better than monologue</h2>
-          <p>
-            Automatic clip selection works by reading a transcript for passages
-            that make sense on their own. Interview and panel footage is full
-            of those by construction: a question is asked, an answer is given,
-            and the pair is self-contained. The format does half the work
-            before the model starts.
-          </p>
-          <p>
-            That is also why a solo monologue episode usually yields fewer
-            usable clips from the same runtime. Nothing is wrong with the
-            recording — there are simply fewer natural boundaries to cut on.
-          </p>
-
-          <h2>What this needs from your recording</h2>
-          <p>
-            Everything downstream reads the transcript, so audio quality
-            matters more than camera quality. A show recorded on two decent
-            microphones with people taking turns will produce noticeably better
-            clips than the same conversation captured on a single room mic with
-            constant interruption, regardless of how good the cameras were.
-          </p>
-          <p>
-            Zybble needs video, not just audio. If your show is audio-only
-            there is nothing to reframe or caption on screen — an audiogram
-            tool is the right category for that, not a clipper.
-          </p>
-        </ProseSplit>
-      </Section>
-
-      {/* ---- episode workflow ---- */}
-      <Section id="workflow">
-        <Heading
-          eyebrow="Episode workflow"
-          lead="From published episode"
-          trail="to posted clip."
-          align="left"
-        />
-        <NumberedSteps className="mt-10 max-w-[56rem]" items={EPISODE_FLOW} />
-      </Section>
-
-      {/* ---- source material quality ---- */}
-      <Section>
-        <div className="grid gap-10 lg:grid-cols-2 lg:gap-14">
-          <div className="rounded-tile bg-surface p-6 sm:p-8">
-            <h2 className="text-subsection text-ink">
-              Recordings that clip well
-            </h2>
-            <Checklist
-              className="mt-5"
-              columns={1}
-              items={[
-                "A separate microphone per speaker, close to the mouth",
-                "A separate audio track per speaker where your setup allows it",
-                "Guests who let a sentence finish before replying",
-                "Names and technical terms said clearly the first time",
-                "A beat of silence between topics",
-                "Video of everyone speaking, not just the host",
-              ]}
-            />
-          </div>
-
-          <div className="rounded-tile bg-surface p-6 sm:p-8">
-            <h2 className="text-subsection text-ink">
-              Recordings that fight back
-            </h2>
-            <Checklist
-              className="mt-5"
-              columns={1}
-              items={[
-                "One room microphone shared between three people",
-                "Constant friendly interruption and talking over each other",
-                "Background music playing under the conversation",
-                "Running jokes that only make sense to regular listeners",
-                "Long screen-share segments with nothing to reframe around",
-                "Audio-only shows with a static cover image",
-              ]}
-            />
-            <p className="mt-5 text-base leading-relaxed text-body">
-              None of these make clipping impossible. They just mean more of
-              the generated set gets discarded.
-            </p>
+      <Section
+        eyebrow="The shape of a podcast clip"
+        title="It starts on a sentence"
+        accent="and ends on one."
+        lede="A podcast clip is not a preview of the episode. It is a short conversation that happens to have been recorded inside a longer one."
+      >
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-5">
+          <Tile tone="white">
+            <WaveformIllustration />
+          </Tile>
+          <div className="flex flex-col gap-4">
+            <Tile>
+              <h3 className="text-xl text-ink">Start</h3>
+              <p className="mt-2.5 text-base leading-relaxed text-body">
+                On the first word of the thought, not on the breath before it or
+                the “so” that introduces it. A listener decides in about a second
+                whether to stay.
+              </p>
+            </Tile>
+            <Tile>
+              <h3 className="text-xl text-ink">Middle</h3>
+              <p className="mt-2.5 text-base leading-relaxed text-body">
+                One idea. If the speaker changes subject halfway, the clip should
+                have ended at the change.
+              </p>
+            </Tile>
+            <Tile>
+              <h3 className="text-xl text-ink">End</h3>
+              <p className="mt-2.5 text-base leading-relaxed text-body">
+                On the last word of the thought. A clip that stops early feels
+                like an advert for the episode, which is the opposite of what you
+                want.
+              </p>
+            </Tile>
           </div>
         </div>
       </Section>
 
-      <SampleClips />
+      <Section
+        eyebrow="Settings"
+        title="Starting settings"
+        accent="for a podcast."
+        lede="These suit a two-person video podcast. Change one at a time and keep what improves the set."
+      >
+        <DataTable caption={SETTINGS.caption} columns={SETTINGS.columns} rows={SETTINGS.rows} />
+      </Section>
 
-      <Faq items={SOLUTION_FAQS[PAGE.slug]} />
+      <Section
+        eyebrow="Selection"
+        title="Six moments"
+        accent="worth cutting."
+        lede="They are not all in every episode. A good set has variety, not six of the same."
+      >
+        <CardGrid columns={3}>
+          {MOMENTS.map((moment, index) => (
+            <Tile key={moment.title}>
+              <span className="flex size-9 items-center justify-center rounded-card bg-white text-sm font-semibold tabular-nums text-violet">
+                {index + 1}
+              </span>
+              <h3 className="mt-4 text-xl text-ink">{moment.title}</h3>
+              <p className="mt-2 text-base leading-relaxed text-body">{moment.body}</p>
+            </Tile>
+          ))}
+        </CardGrid>
+      </Section>
 
-      <RelatedLinks
-        title="For podcasters"
-        lede="Guides written for interview and conversation formats."
-        links={SOLUTION_RELATED[PAGE.slug]}
-      />
+      <Section
+        eyebrow="Recording"
+        title="What helps before"
+        accent="you upload anything."
+        lede="A few minutes of care at recording time saves a lot of clipping later."
+      >
+        <DoDont
+          doesTitle="At the recording"
+          dontTitle="What costs you clips"
+          does={[
+            "Record video with both speakers in frame, seated close enough to share a vertical crop.",
+            "Leave a beat between topics. The pause is where a clean cut lives.",
+            "Restate the question before answering — it makes the answer portable.",
+            "Keep the room quiet. Transcription accuracy drives everything downstream.",
+            "Record at a normal bitrate; a 5 GB limit is generous for an hour of talk.",
+          ]}
+          donts={[
+            "A wide shot with the speakers at opposite edges: no crop holds both.",
+            "Talking over each other. Crosstalk has no clean sentence to cut on.",
+            "Music beds under speech. It is audible in the transcript and in the clip.",
+            "A cold open that runs into housekeeping before the first real topic.",
+            "Cutting the only take. Record the story twice if it matters.",
+          ]}
+        />
+        <Callout title="If you only have the audio" className="mt-6">
+          <p>
+            A video file is required. Many shows pair the audio with a still
+            image and a waveform to make one. That works, but the result is a
+            clip of a picture that never moves: choose centre reframing or none,
+            and expect the captions to do the work. The{" "}
+            <Link href="/blog/how-to-add-captions-to-short-videos" className="zy-link">
+              guide to captions
+            </Link>{" "}
+            is worth reading for exactly this case.
+          </p>
+        </Callout>
+      </Section>
 
-      <FinalCta
-        headingLead="Start with"
-        headingTrail="last week's episode."
-        body="One you already know well is the fastest way to judge whether the moments it picks are the ones you would have picked."
+      <Section id="faq" eyebrow="FAQ" title="Questions about podcast clips.">
+        <Accordion items={FAQ} className="max-w-[56rem]" />
+      </Section>
+
+      <RelatedLinks links={RELATED} />
+
+      <CtaBand
+        title="Your back catalogue"
+        accent="is already recorded."
+        body="The episodes you published a year ago are the cheapest content you own: they are finished, they are specific, and nobody has cut them yet. One credit per started minute."
+        primary={{ label: "See the packs", href: "/pricing" }}
+        secondary={{ label: "Read the podcast guide", href: "/blog/how-to-make-podcast-clips" }}
       />
     </>
   );

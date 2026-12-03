@@ -1,110 +1,82 @@
 /**
  * Article content model.
  *
- * Articles are typed data rather than MDX so that every piece can be linted,
- * type-checked, counted and linked programmatically — and so a renderer
- * change applies to all of them at once.
+ * Articles are structured data rather than MDX: the renderer in
+ * `components/pages/ArticleBody.tsx` turns blocks into the page's own
+ * components, so an article can never drift from the design system or ship
+ * raw HTML.
  *
- * Editorial rules for anything added here:
- *  - Original analysis, not a summary of the top search results.
- *  - No invented statistics, no fabricated case studies, no made-up quotes.
- *  - Factual claims about third parties carry a reference to a primary source.
- *  - Author is the organisation. No fabricated personal bylines — Google's
- *    October 2026 helpful-content guidance names those as a quality signal
- *    working against you.
+ * Inline markup inside text is deliberately tiny:
+ *   [label](/path)   an internal link
+ *   **bold**         emphasis
  */
 
 export type Block =
-  | { t: "p"; text: string }
-  | { t: "h2"; text: string; id: string }
-  | { t: "h3"; text: string }
-  | { t: "ul"; items: string[] }
-  | { t: "ol"; items: string[] }
-  | { t: "steps"; items: Array<{ title: string; body: string }> }
-  | {
-      t: "callout";
-      title: string;
-      text: string;
-      tone?: "info" | "warning";
-    }
-  | {
-      t: "table";
-      caption: string;
-      columns: string[];
-      rows: string[][];
-    }
-  | { t: "clips"; heading?: string }
-  | { t: "product"; preview: ProductPreviewId; caption: string };
-
-export type ProductPreviewId =
-  | "clips-workspace"
-  | "generation-settings"
-  | "captions"
-  | "export"
-  | "multi-clip";
-
-export type Reference = {
-  label: string;
-  url: string;
-  /** What specifically this source supports. */
-  supports: string;
-};
+  | { type: "p"; text: string }
+  | { type: "h2"; text: string; id: string }
+  | { type: "h3"; text: string }
+  | { type: "ul"; items: string[] }
+  | { type: "ol"; items: string[] }
+  | { type: "table"; caption: string; columns: string[]; rows: string[][] }
+  | { type: "callout"; title: string; text: string }
+  | { type: "takeaways"; items: string[] };
 
 export type Article = {
   slug: string;
   title: string;
-  /** 140–160 characters. Used verbatim as the meta description. */
+  /** 140–160 characters, used for the meta description and the lede fallback. */
   description: string;
-  /** Short label for cards and breadcrumbs. */
   category: "Guide" | "Explainer" | "Comparison" | "Pricing";
-  /** ISO 8601 with timezone, required by Article structured data. */
+  /** One-sentence promise shown under the title. */
+  lede: string;
   published: string;
   updated: string;
-  /** Rounded from the rendered word count; see wordCount(). */
+  /** Used for the reading-time label and the BlogPosting wordCount. */
   readingMinutes: number;
-  /** Three or four sentences a reader can act on without reading the piece. */
-  takeaways: string[];
   body: Block[];
-  references?: Reference[];
-  /** Slugs of other articles, plus product routes. */
+  faqs: Array<{ question: string; answer: string }>;
   related: Array<{ label: string; href: string; description: string }>;
 };
 
-/** Counts words in the prose blocks, for Article structured data. */
-export function wordCount(article: Article): number {
-  let text = `${article.title} ${article.description} ${article.takeaways.join(" ")}`;
-
+/** Every word a reader sees, for the wordCount in structured data. */
+export function articleText(article: Article): string {
+  const parts: string[] = [article.title, article.lede];
   for (const block of article.body) {
-    switch (block.t) {
+    switch (block.type) {
       case "p":
       case "h2":
       case "h3":
-        text += ` ${block.text}`;
+        parts.push(block.text);
         break;
       case "ul":
       case "ol":
-        text += ` ${block.items.join(" ")}`;
-        break;
-      case "steps":
-        text += ` ${block.items.map((i) => `${i.title} ${i.body}`).join(" ")}`;
+      case "takeaways":
+        parts.push(...block.items);
         break;
       case "callout":
-        text += ` ${block.title} ${block.text}`;
+        parts.push(block.title, block.text);
         break;
       case "table":
-        text += ` ${block.caption} ${block.columns.join(" ")} ${block.rows.flat().join(" ")}`;
-        break;
-      default:
+        parts.push(block.caption, ...block.columns);
+        for (const row of block.rows) parts.push(...row);
         break;
     }
   }
-
-  return text.trim().split(/\s+/).length;
+  for (const faq of article.faqs) parts.push(faq.question, faq.answer);
+  return parts.join(" ");
 }
 
-/** Headings marked with an id, for the on-page contents list. */
-export function tableOfContents(article: Article) {
+export function articleWordCount(article: Article): number {
+  return articleText(article)
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/\*\*/g, "")
+    .split(/\s+/)
+    .filter(Boolean).length;
+}
+
+/** The h2 headings, for the table of contents. */
+export function articleSections(article: Article): Array<{ id: string; text: string }> {
   return article.body
-    .filter((block): block is Extract<Block, { t: "h2" }> => block.t === "h2")
+    .filter((block): block is Extract<Block, { type: "h2" }> => block.type === "h2")
     .map((block) => ({ id: block.id, text: block.text }));
 }

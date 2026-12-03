@@ -1,78 +1,333 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { pageMetadata } from "@/lib/seo";
-import { PageHero } from "@/components/layout/PageHero";
-import { Pricing } from "@/components/marketing/Pricing";
-import { Faq } from "@/components/marketing/Faq";
-import { FinalCta } from "@/components/marketing/FinalCta";
-import { Container } from "@/components/ui/Section";
+import {
+  breadcrumbSchema,
+  graph,
+  softwareApplicationSchema,
+} from "@/lib/schema";
+import { JsonLd } from "@/components/seo/JsonLd";
+import {
+  CREDIT_EXPLAINER,
+  CREDIT_PACKS,
+  INCLUDED_IN_EVERY_PACK,
+  pricePerCredit,
+} from "@/content/pricing";
 import { FAQ_ITEMS } from "@/content/faq";
+import { buyCreditsHref, packHref } from "@/content/site";
+import { CREDIT_POLICY, CREDIT_RULES } from "@/lib/dashboard/credits";
+import { ButtonLink } from "@/components/ui/Button";
+import {
+  Accordion,
+  Callout,
+  CheckList,
+  CrossList,
+  CtaBand,
+  PageHero,
+  Pill,
+  Section,
+  Tile,
+} from "@/components/pages/kit";
+import { PackPlanner } from "@/components/pages/PackPlanner";
+import { CreditsIllustration } from "@/components/pages/illustrations";
+import { Check } from "@/components/ui/Icons";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Pricing",
+  title: "AI Video Repurposing Pricing",
   description:
-    "Three one-time credit packs from $9. No subscription, no renewals, no feature tiers — every pack includes the complete Zybble product.",
+    "Explore affordable one time credit packs for turning long videos into short clips with AI powered highlight detection, captions and video reframing.",
+  keywords:
+    "AI video pricing, video clipping cost, AI clip generator pricing, video editing credits, video repurposing cost",
   path: "/pricing",
 });
+
+const NEVER_CHARGED = [
+  "A monthly fee",
+  "An automatic renewal",
+  "A seat or team-member fee",
+  "An overage for a job that ran over its estimate",
+  "A fee to download the clips you generated",
+  "A higher price for more clips from the same recording",
+];
+
+const PACK_FACTS: Record<string, string> = {
+  starter: "About an hour and forty minutes of source video.",
+  creator: "A little over four hours of source video.",
+  studio: "Ten hours of source video.",
+};
 
 export default function PricingPage() {
   return (
     <>
-      <PageHero
-        eyebrow="Pricing"
-        title="Everything included. Just choose your credits."
-        lede="All features, one simple price structure. Buy credits once and use them whenever you need. There is no monthly subscription, no renewal and no cheaper tier with the good parts removed."
-        align="center"
+      <JsonLd
+        json={graph([
+          breadcrumbSchema([
+            { name: "Home", path: "/" },
+            { name: "Pricing", path: "/pricing" },
+          ]),
+          softwareApplicationSchema(CREDIT_PACKS),
+        ])}
       />
 
-      <Pricing withHeading={false} />
+      <PageHero
+        crumb={[
+          { label: "Home", href: "/" },
+          { label: "Pricing" },
+        ]}
+        align="center"
+        eyebrow="Pricing"
+        title="Three packs."
+        accent="Everything included in each."
+        lede="You buy credits once and spend them when you run a video. There is no subscription, no renewal and no feature tier — the only difference between the packs is how many credits you get."
+        actions={[
+          { label: "Work out what you need", href: "#planner" },
+          { label: "How credits are spent", href: "#credits" },
+        ]}
+        meta={
+          <>
+            <span>One-time purchase</span>
+            <span aria-hidden="true">·</span>
+            <span>Credits do not expire</span>
+            <span aria-hidden="true">·</span>
+            <span>US dollars</span>
+          </>
+        }
+      />
 
-      <section className="section-y pt-0">
-        <Container>
-          <div className="grid gap-4 lg:grid-cols-3 lg:gap-5">
-            {[
-              {
-                title: "No subscription",
-                body: "Nothing recurs. You are never charged again unless you choose to buy another pack.",
-              },
-              {
-                title: "No feature tiers",
-                body: "Starter, Creator and Studio unlock exactly the same product. Only the credit balance differs.",
-              },
-              {
-                title: "Cost shown up front",
-                body: "The credit cost of a generation appears before you confirm it, so a job never spends more than you agreed to.",
-              },
-            ].map((item) => (
-              <div key={item.title} className="rounded-tile bg-surface p-6 lg:p-8">
-                <h2 className="text-[1.3125rem] font-semibold tracking-[-0.024em] text-ink">
-                  {item.title}
-                </h2>
-                <p className="mt-2 text-[1.125rem] leading-[1.6] text-body">
-                  {item.body}
+      <Section id="packs" title="Choose your credits." lede="Every pack unlocks the same product.">
+        <div className="grid gap-4 lg:grid-cols-3 lg:gap-5">
+          {CREDIT_PACKS.map((pack) => (
+            <article
+              key={pack.id}
+              className="flex flex-col rounded-tile bg-surface p-7 lg:p-9"
+            >
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="text-2xl font-semibold tracking-[-0.02em] text-ink">
+                  {pack.name}
+                </h3>
+                {pack.badge ? (
+                  <Pill tone="violet">{pack.badge}</Pill>
+                ) : (
+                  <Pill>One-time</Pill>
+                )}
+              </div>
+
+              <p className="mt-6 flex items-baseline gap-2">
+                <span className="text-[3.75rem] font-semibold leading-none tracking-[-0.05em] tabular-nums text-ink">
+                  ${pack.priceUsd}
+                </span>
+                <span className="text-lg text-body">once</span>
+              </p>
+
+              <div className="mt-6 rounded-card bg-white p-5">
+                <p className="text-2xl font-semibold tabular-nums text-ink">
+                  {pack.credits} credits
+                </p>
+                <p className="mt-1 text-sm text-muted">
+                  about {pricePerCredit(pack)} each
+                </p>
+                <p className="mt-3 text-sm leading-relaxed text-body">
+                  {PACK_FACTS[pack.id]}
                 </p>
               </div>
+
+              <p className="mt-5 text-base leading-relaxed text-body">{pack.summary}</p>
+
+              <div className="mt-7 border-t border-line pt-6">
+                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
+                  Includes
+                </p>
+                <ul className="mt-4 flex flex-col gap-2.5">
+                  {INCLUDED_IN_EVERY_PACK.map((feature) => (
+                    <li key={feature} className="flex gap-3 text-base leading-snug text-body">
+                      <Check className="mt-1 size-4 shrink-0 text-violet" />
+                      <span>{feature}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="mt-8">
+                <ButtonLink
+                  href={packHref(pack.id)}
+                  variant={pack.highlighted ? "primary" : "secondary"}
+                  size="lg"
+                  className="w-full"
+                >
+                  Buy {pack.credits} credits
+                </ButtonLink>
+              </div>
+            </article>
+          ))}
+        </div>
+        <p className="mt-6 text-center text-base text-body">
+          Prices are in US dollars. The cost of a job is shown before you
+          confirm it, and a failed job releases the credits it held.
+        </p>
+      </Section>
+
+      <Section
+        id="planner"
+        eyebrow="Planner"
+        title="How many credits"
+        accent="do you actually need?"
+        lede="One credit covers a started minute of source video. Move the first slider to the amount of video you plan to run."
+      >
+        <PackPlanner />
+      </Section>
+
+      <Section
+        id="credits"
+        eyebrow="How credits work"
+        title="What happens to your credits"
+        accent="when a job runs."
+        lede="The rules below are the ones the app enforces. They are written out here so nothing about the charge is a surprise."
+      >
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] lg:gap-5">
+          <div className="flex flex-col gap-4">
+            {CREDIT_RULES.map((rule, index) => (
+              <Tile key={rule.id} className="flex gap-4">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-card bg-white text-base font-semibold tabular-nums text-violet">
+                  {index + 1}
+                </span>
+                <div>
+                  <h3 className="text-xl text-ink">{rule.title}</h3>
+                  <p className="mt-2 text-base leading-relaxed text-body">{rule.body}</p>
+                </div>
+              </Tile>
             ))}
           </div>
-        </Container>
-      </section>
+          <div className="flex flex-col gap-4">
+            <Tile tone="white">
+              <CreditsIllustration />
+            </Tile>
+            <Tile>
+              <h3 className="text-xl text-ink">The arithmetic</h3>
+              <dl className="mt-4 flex flex-col gap-3 text-base">
+                <div className="flex justify-between gap-4">
+                  <dt className="text-muted">Rate</dt>
+                  <dd className="font-medium tabular-nums text-ink">
+                    {CREDIT_POLICY.creditsPerSourceMinute} credit per started minute
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4">
+                  <dt className="text-muted">Minimum</dt>
+                  <dd className="font-medium tabular-nums text-ink">
+                    {CREDIT_POLICY.minimumCredits} credit
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4">
+                  <dt className="text-muted">Reservation buffer</dt>
+                  <dd className="font-medium tabular-nums text-ink">
+                    {CREDIT_POLICY.reservationBufferPercent}%, capped at{" "}
+                    {CREDIT_POLICY.reservationBufferMaxCredits}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4">
+                  <dt className="text-muted">Clips per job</dt>
+                  <dd className="font-medium tabular-nums text-ink">No effect</dd>
+                </div>
+              </dl>
+              <p className="mt-5 text-sm leading-relaxed text-muted">
+                A 61-second video costs 2 credits. A 42-minute video costs 42.
+                A source longer than three hours is billed only for the three
+                hours that are processed.
+              </p>
+            </Tile>
+          </div>
+        </div>
+      </Section>
 
-      <Faq
-        items={FAQ_ITEMS.filter((item) =>
-          [
-            "credit-calculation",
-            "credit-validity",
-            "one-time-purchase",
-            "failed-generations",
-            "refunds",
-          ].includes(item.id),
-        )}
-      />
+      <Section
+        id="no-subscription"
+        eyebrow="The model"
+        title="What you are never charged for."
+        lede="The pack is the whole price. These are not features of a higher tier; they do not exist."
+      >
+        <div className="grid gap-4 lg:grid-cols-2 lg:gap-5">
+          <Tile>
+            <h3 className="text-xl text-ink">There is no charge for</h3>
+            <CrossList items={NEVER_CHARGED} className="mt-4" />
+          </Tile>
+          <Tile>
+            <h3 className="text-xl text-ink">What you get instead</h3>
+            <CheckList
+              items={CREDIT_EXPLAINER.points.map((point) => (
+                <span key={point.title}>
+                  <strong className="font-semibold text-ink">{point.title}.</strong>{" "}
+                  {point.body}
+                </span>
+              ))}
+              className="mt-4"
+            />
+          </Tile>
+        </div>
+        <Callout title="When would you buy again?" className="mt-6">
+          <p>
+            When the balance runs low. That is the only trigger — nothing renews
+            on its own, so an account you stop using simply stops being charged.
+            If you are not sure how far a pack goes, the{" "}
+            <Link href="/tools/video-repurposing-calculator" className="zy-link">
+              repurposing calculator
+            </Link>{" "}
+            turns a publishing schedule into a credit estimate.
+          </p>
+        </Callout>
+      </Section>
 
-      <FinalCta
-        headingLead="Pick a pack."
-        headingTrail="Start with one recording."
-        body="Every pack includes the complete product. Start small, and buy more credits only if Zybble earns it."
-        secondary={{ label: "Read the refund policy", href: "/refund-policy" }}
+      <Section
+        id="refunds"
+        eyebrow="Refunds"
+        title="The short version"
+        accent="of the refund policy."
+        lede="Credits are delivered at once and are spent by processing, so Zybble does not give discretionary refunds after purchase. Your statutory rights are not affected."
+      >
+        <div className="grid gap-4 lg:grid-cols-3 lg:gap-5">
+          <Tile>
+            <h3 className="text-xl text-ink">What is not refundable</h3>
+            <p className="mt-2.5 text-base leading-relaxed text-body">
+              A pack you have started to use, and a change of mind after the
+              credits have been delivered.
+            </p>
+          </Tile>
+          <Tile>
+            <h3 className="text-xl text-ink">What is always put right</h3>
+            <p className="mt-2.5 text-base leading-relaxed text-body">
+              A duplicate charge, a billing error, and credits lost to a fault on
+              our side. Contact support with the job or the receipt.
+            </p>
+          </Tile>
+          <Tile>
+            <h3 className="text-xl text-ink">Where the detail is</h3>
+            <p className="mt-2.5 text-base leading-relaxed text-body">
+              The{" "}
+              <Link href="/refund-policy" className="zy-link">
+                Refund Policy
+              </Link>{" "}
+              sets out the full position, including the consumer-law rights that
+              apply where you live.
+            </p>
+          </Tile>
+        </div>
+      </Section>
+
+      <Section id="faq" eyebrow="FAQ" title="Pricing questions.">
+        <Accordion
+          items={FAQ_ITEMS.map((item) => ({
+            id: item.id,
+            question: item.question,
+            answer: item.answer,
+          }))}
+          className="max-w-[56rem]"
+        />
+      </Section>
+
+      <CtaBand
+        title="Buy once."
+        accent="Use it whenever you like."
+        body="The Starter pack is $9 for 100 credits — enough for a hundred minutes of source video, with the complete product included."
+        primary={{ label: "Buy credits", href: buyCreditsHref }}
+        secondary={{ label: "Estimate your credits", href: "#planner" }}
       />
     </>
   );

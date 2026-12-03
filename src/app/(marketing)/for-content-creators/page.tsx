@@ -1,188 +1,256 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { pageMetadata } from "@/lib/seo";
-import { CREDIT_PACKS, pricePerCredit } from "@/content/pricing";
-import {
-  SOLUTIONS,
-  SOLUTION_FAQS,
-  SOLUTION_RELATED,
-} from "@/content/solutions";
 import { breadcrumbSchema, graph } from "@/lib/schema";
 import { JsonLd } from "@/components/seo/JsonLd";
-import { LandingView } from "@/components/seo/LandingView";
-import { Breadcrumbs } from "@/components/layout/Breadcrumbs";
-import { PageHero } from "@/components/layout/PageHero";
-import { ButtonLink } from "@/components/ui/Button";
-import { Container } from "@/components/ui/Section";
 import {
-  BenefitGrid,
+  Accordion,
   Callout,
+  CardGrid,
+  CheckList,
+  CtaBand,
   DataTable,
-  Heading,
   NumberedSteps,
+  PageHero,
   RelatedLinks,
   Section,
-} from "@/components/seo/Blocks";
-import { SampleClips } from "@/components/marketing/SampleClips";
-import { Faq } from "@/components/marketing/Faq";
-import { FinalCta } from "@/components/marketing/FinalCta";
-
-const PAGE = SOLUTIONS["for-content-creators"];
+  Tile,
+} from "@/components/pages/kit";
+import { BacklogIllustration, CreatorIllustration } from "@/components/pages/illustrations";
 
 export const metadata: Metadata = pageMetadata({
-  title: PAGE.title,
-  description: PAGE.description,
-  path: `/${PAGE.slug}`,
+  title: "AI Video Repurposing for Content Creators",
+  description:
+    "Turn podcasts, interviews and long videos into multiple short clips without manually editing every moment and spend more time creating content.",
+  keywords:
+    "AI tools for content creators, video repurposing for creators, creator video editing, short form content",
+  path: "/for-content-creators",
 });
 
-const TRAIL = [
-  { name: "Home", path: "/" },
-  { name: PAGE.crumb, path: `/${PAGE.slug}` },
+const WEEK = {
+  caption: "One 60-minute recording, one possible week",
+  columns: ["Day", "What goes out", "Where it came from"],
+  rows: [
+    ["Monday", "The framing clip: why the topic matters", "The opening section of the recording"],
+    ["Tuesday", "The story", "A moment with a beginning and an end"],
+    ["Wednesday", "The tactical answer", "A how-to passage, cut to the steps"],
+    ["Thursday", "The disagreement or the turn", "Where the conversation changed direction"],
+    ["Friday", "The short claim", "One sentence, delivered cleanly"],
+    ["Weekend", "A recap, or the best of the week again", "The close of the recording"],
+  ],
+};
+
+const CADENCE = {
+  caption: "Publishing cadence, credits and cost",
+  columns: ["What you run", "Credits", "Cheapest pack", "Cost"],
+  rows: [
+    ["One hour a month", "60", "Starter ($9, 100 credits)", "$9"],
+    ["One hour a week", "About 260 a month", "Creator ($19) plus Starter ($9)", "$28"],
+    ["Two hours a week", "About 520 a month", "Studio ($39, 600 credits)", "$39"],
+    ["A back catalogue of 10 hours", "600", "Studio ($39, 600 credits)", "$39"],
+  ],
+};
+
+const ROUTINE = [
+  {
+    title: "Record once, long",
+    body: "One 45-to-60-minute conversation or monologue gives you more raw material than a week of short recordings. Long form is also where the unscripted moments come from.",
+  },
+  {
+    title: "Run it the same day",
+    body: "While you still remember what was good, run the job and review the clips. The context is fresh, so judging takes minutes instead of a second listen.",
+  },
+  {
+    title: "Keep four, schedule three",
+    body: "Ask for ten or twelve. Keep the four that pass the test, and post three of them. The fourth is your spare for a week that goes wrong.",
+  },
+  {
+    title: "Write the post text yourself",
+    body: "Zybble does not write captions for the post, and it should not: the line that makes someone stop is a human line. One sentence per clip is enough.",
+  },
+  {
+    title: "Post the same file in more than one place",
+    body: "A 9:16 clip is valid on Shorts, Reels and TikTok. The frame is the same; the caption and cover are different. That is a few minutes of work, not a new production.",
+  },
 ];
 
-const WEEK = [
+const NOT_FOR = [
+  "Writing the post, the title or the hook. Those need your voice.",
+  "Posting, scheduling or queuing. Zybble has no account access at all.",
+  "Designing a thumbnail. It gives you a poster frame; the design is yours.",
+  "Telling you what your audience wants. It finds what stands alone, not what will perform.",
+  "Replacing a camera, a microphone or a quiet room.",
+];
+
+const FAQ = [
   {
-    title: "You record the thing you were going to record anyway",
-    body: "Nothing about your production changes. Zybble sits after the recording, not before it, and it has no opinion about your format.",
+    question: "Is one credit a minute of the video I upload or of the clips I get?",
+    answer:
+      "Of the video you upload. A 60-minute recording costs 60 credits whether it yields two usable clips or fifteen. That is why asking for more clips than you need costs nothing extra.",
   },
   {
-    title: "Upload once, while you are exporting the main cut",
-    body: "The job runs in the background. There is nothing to supervise and nothing to sit through.",
+    question: "Do I need to post every day?",
+    answer:
+      "No. Consistency matters more than frequency, and three good clips a week beats six mediocre ones. The table above is a plan, not a rule.",
   },
   {
-    title: "Review the set in the time it takes to drink a coffee",
-    body: "Watch each candidate muted from the top. Keep the ones that hold, discard the rest without guilt — a smaller set of good clips beats a full set of adequate ones.",
+    question: "What if I do not have a video of my recording?",
+    answer:
+      "Zybble needs a video file. If you record audio only, you can pair it with a still image and a waveform — the clips will be plain, but the captions and the selection still work.",
   },
   {
-    title: "Download and post on your own schedule",
-    body: "Zybble gives you files. Where they go, when, and with what caption is entirely yours — it does not touch your accounts.",
+    question: "Is there a free plan?",
+    answer:
+      "No. There are three one-time packs, starting at $9 for 100 credits. There is no trial tier and no monthly plan, so there is nothing to cancel.",
+  },
+  {
+    question: "What happens to my credits if I take a break?",
+    answer:
+      "Nothing. Credits do not expire and there is no renewal, so an account you do not use costs nothing and keeps its balance.",
   },
 ];
 
-const OBJECTIONS = [
+const RELATED = [
   {
-    title: "“AI clips all look the same”",
-    body: "A fair complaint about tools that add stock B-roll, synthetic voiceover and the same bouncing caption preset to everything. Zybble cuts your footage and captions what you said. The only editorial decision it makes is where to start and stop.",
+    label: "Podcast clip maker",
+    href: "/podcast-clip-maker",
+    description: "Settings and moment types for two-speaker shows.",
   },
   {
-    title: "“It will pick the wrong moments”",
-    body: "Sometimes it will. It reads a transcript, so it misses anything that lands because of a look or a shared reference with your audience. Generate more than you need and discard — the cost of a weak candidate is a few seconds of your attention.",
+    label: "Long video to Shorts",
+    href: "/long-video-to-shorts",
+    description: "The frame, the limit and the plan for a two-hour recording.",
   },
   {
-    title: "“I do not want another subscription”",
-    body: "Neither did we. Credit packs are bought once, sit on the account, and never renew. In a month where you record nothing, Zybble costs nothing.",
-  },
-  {
-    title: "“I already have an editor”",
-    body: "Then this is probably not for you, and that is a reasonable outcome. Zybble is for people whose clips do not get made because there is no editor and no spare afternoon.",
+    label: "Repurposing calculator",
+    href: "/tools/video-repurposing-calculator",
+    description: "Turn your publishing rhythm into a credit estimate.",
   },
 ];
 
 export default function ForContentCreatorsPage() {
-  const starter = CREDIT_PACKS[0];
-  const creator = CREDIT_PACKS[1];
-  const studio = CREDIT_PACKS[2];
-
   return (
     <>
-      <JsonLd json={graph([breadcrumbSchema(TRAIL)])} />
-      <LandingView
-        path={`/${PAGE.slug}`}
-        pageType="solution"
-        topic={PAGE.primaryTopic}
+      <JsonLd
+        json={graph([
+          breadcrumbSchema([
+            { name: "Home", path: "/" },
+            { name: "For content creators", path: "/for-content-creators" },
+          ]),
+        ])}
       />
 
       <PageHero
+        crumb={[
+          { label: "Home", href: "/" },
+          { label: "For content creators" },
+        ]}
         eyebrow="For creators"
-        title="For the recordings you never get around to clipping."
-        lede="If you publish long-form regularly, you already know the clips would help. The reason they do not exist is not that you disagree — it is that the week runs out. Zybble removes the part of that job that is purely mechanical."
-        actions={
-          <>
-            <ButtonLink href="/pricing" size="lg" withArrow>
-              Start Creating Free
-            </ButtonLink>
-            <ButtonLink href="/examples" variant="secondary" size="lg">
-              Watch examples
-            </ButtonLink>
-          </>
-        }
+        title="You already made the content."
+        accent="Now it can do more than one job."
+        lede="If you record anything long — a podcast, an interview, a livestream, a course — the raw material for weeks of short posts is already on your drive. This page is a routine for getting it out, with real numbers."
+        actions={[
+          { label: "See the numbers", href: "#cadence" },
+          { label: "See the packs", href: "/pricing" },
+        ]}
+        aside={<CreatorIllustration />}
       />
 
-      <Container className="pt-6">
-        <Breadcrumbs trail={TRAIL} />
-      </Container>
-
-      {/* ---- the week ---- */}
-      <Section>
-        <Heading
-          eyebrow="The rhythm"
-          lead="Where this fits"
-          trail="in a normal week."
-          align="left"
-          lede="Deliberately boring. A repurposing tool that requires you to change how you record has already failed."
-        />
-        <NumberedSteps className="mt-10 max-w-[56rem]" items={WEEK} />
-      </Section>
-
-      {/* ---- objections ---- */}
-      <Section>
-        <Heading
-          eyebrow="Honestly"
-          lead="The four objections"
-          trail="we hear most."
-          lede="Two of them are right some of the time. Here they are with straight answers rather than reassurance."
-        />
-        <BenefitGrid className="mt-10" columns={2} items={OBJECTIONS} />
-      </Section>
-
-      {/* ---- the money, using only real numbers ---- */}
-      <Section id="cost">
-        <Heading
-          eyebrow="What it costs"
-          lead="Three packs."
-          trail="No renewal, no tiers."
-          lede="These are the only prices. Every pack unlocks the entire product — the difference is how many credits you get and what each one effectively costs."
-        />
-
-        <DataTable
-          className="mt-10"
-          caption="Zybble credit packs and effective price per credit"
-          columns={["Pack", "One-time price", "Credits", "Effective per credit"]}
-          rows={CREDIT_PACKS.map((pack) => [
-            pack.name,
-            `$${pack.priceUsd}`,
-            `${pack.credits}`,
-            pricePerCredit(pack),
-          ])}
-        />
-
-        <div className="mx-auto mt-8 max-w-[72ch]">
-          <Callout title="How to think about which pack">
-            Start with {starter.name} at ${starter.priceUsd}. Run one real
-            recording through it and note what the job reported — that single
-            number tells you more about your own cost per episode than any
-            estimate here could. If the output is worth repeating,{" "}
-            {creator.name} at ${creator.priceUsd} is the pack most people move
-            to, and {studio.name} at ${studio.priceUsd} exists for working
-            through a back catalogue. Nothing expires at the end of the month,
-            so there is no reason to buy ahead.
-          </Callout>
+      <Section
+        eyebrow="The week"
+        title="One recording,"
+        accent="six posts."
+        lede="This is a plan, not a promise. A recording with six distinct moments can fill a week; a scripted talk may fill two days."
+      >
+        <DataTable caption={WEEK.caption} columns={WEEK.columns} rows={WEEK.rows} />
+        <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-5">
+          <Tile tone="white">
+            <BacklogIllustration />
+          </Tile>
+          <Tile className="flex flex-col justify-between">
+            <div>
+              <h3 className="text-xl text-ink">The test for each one</h3>
+              <p className="mt-2.5 text-base leading-relaxed text-body">
+                Would this make sense to someone who has never heard of you? If
+                the answer is no, the clip is a teaser, not a post — and teasers
+                are the reason people unfollow.
+              </p>
+            </div>
+            <CheckList
+              items={[
+                "Starts on a sentence, not a greeting",
+                "One idea, finished",
+                "Readable with the sound off",
+                "Ends where the thought ends",
+              ]}
+              className="mt-6"
+            />
+          </Tile>
         </div>
       </Section>
 
-      <SampleClips />
+      <Section
+        id="cadence"
+        eyebrow="The numbers"
+        title="What a publishing rhythm costs."
+        lede="Credits follow the length of what you upload. The table assumes one credit per started minute and shows the cheapest way to cover each rhythm."
+      >
+        <DataTable caption={CADENCE.caption} columns={CADENCE.columns} rows={CADENCE.rows} />
+        <Callout title="The back catalogue is the cheapest content you own" className="mt-6">
+          <p>
+            Ten hours of old episodes cost 600 credits — one Studio pack, $39.
+            They are finished, they are specific, and in most cases nobody has
+            cut them. If you are starting from zero, start there rather than
+            recording something new.
+          </p>
+        </Callout>
+      </Section>
 
-      <Faq items={SOLUTION_FAQS[PAGE.slug]} />
+      <Section
+        eyebrow="The routine"
+        title="Five habits"
+        accent="that keep it sustainable."
+        lede="The goal is a process you will still be doing in three months, not a burst followed by silence."
+      >
+        <NumberedSteps items={ROUTINE} />
+      </Section>
 
-      <RelatedLinks
-        title="Next"
-        lede="Format guides, the category landscape, and a calculator for your own numbers."
-        links={SOLUTION_RELATED[PAGE.slug]}
-      />
+      <Section
+        eyebrow="The boundary"
+        title="What Zybble does not do"
+        accent="for a creator."
+        lede="It is a clip-making tool. These five stay with you, on purpose."
+      >
+        <CardGrid columns={2}>
+          {NOT_FOR.map((item) => (
+            <Tile key={item}>
+              <p className="text-base leading-relaxed text-body">{item}</p>
+            </Tile>
+          ))}
+        </CardGrid>
+        <p className="mt-6 text-base text-body">
+          If you are deciding whether the tool is worth it, the honest answer is
+          that it replaces the watching, cutting, cropping and captioning — the
+          hours — and none of the thinking. The{" "}
+          <Link href="/ai-video-repurposing" className="zy-link">
+            repurposing overview
+          </Link>{" "}
+          sets out that split step by step.
+        </p>
+      </Section>
 
-      <FinalCta
-        headingLead="The recording"
-        headingTrail="is already made."
-        body="Everything after it is the part that keeps not happening. That is the part this is for."
+      <Section id="faq" eyebrow="FAQ" title="Questions from creators.">
+        <Accordion items={FAQ} className="max-w-[56rem]" />
+      </Section>
+
+      <RelatedLinks links={RELATED} />
+
+      <CtaBand
+        title="Start with the episode"
+        accent="you can judge."
+        body="Not your best one — the one you remember well enough to know whether the clips are right. One credit per started minute, and the credits do not expire."
+        primary={{ label: "See the packs", href: "/pricing" }}
+        secondary={{ label: "Estimate your credits", href: "/tools/video-repurposing-calculator" }}
       />
     </>
   );

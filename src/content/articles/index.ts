@@ -1,27 +1,20 @@
 import type { Article } from "./types";
-import {
-  convertInterviewsIntoShortVideos,
-  howToMakePodcastClips,
-  howToTurnLongVideosIntoShortClips,
-  multipleClipsFromOnePodcast,
-} from "./workflow";
-import {
-  howToAddCaptionsToShortVideos,
-  howToRepurposeWebinars,
-  howToRepurposeYoutubeVideos,
-} from "./formats";
-import {
-  aiVideoRepurposingCostGuide,
-  bestAiVideoRepurposingTools,
-  howAiVideoClippingWorks,
-} from "./strategy";
+import howToTurnLongVideosIntoShortClips from "./how-to-turn-long-videos-into-short-clips";
+import howAiVideoClippingWorks from "./how-ai-video-clipping-works";
+import howToMakePodcastClips from "./how-to-make-podcast-clips";
+import multipleClipsFromOnePodcast from "./multiple-clips-from-one-podcast";
+import convertInterviewsIntoShortVideos from "./convert-interviews-into-short-videos";
+import howToRepurposeYoutubeVideos from "./how-to-repurpose-youtube-videos";
+import howToRepurposeWebinars from "./how-to-repurpose-webinars";
+import howToAddCaptionsToShortVideos from "./how-to-add-captions-to-short-videos";
+import bestAiVideoRepurposingTools from "./best-ai-video-repurposing-tools";
+import aiVideoRepurposingCostGuide from "./ai-video-repurposing-cost-guide";
 
 /**
- * The published set, in the order the blog index presents them.
+ * The article registry.
  *
- * Adding an article here publishes it: it appears on /blog, gets a route at
- * /blog/<slug>, and enters the sitemap. There is no draft state — a page is
- * either complete and indexable or it is not in this array.
+ * Order is editorial: the general guide first, the explainer second, then the
+ * format-specific guides, then the comparison and the cost guide.
  */
 export const ARTICLES: Article[] = [
   howToTurnLongVideosIntoShortClips,
@@ -36,16 +29,13 @@ export const ARTICLES: Article[] = [
   aiVideoRepurposingCostGuide,
 ];
 
+export const ARTICLE_SLUGS: string[] = ARTICLES.map((article) => article.slug);
+
+export const ARTICLE_CATEGORIES = ["Guide", "Explainer", "Comparison", "Pricing"] as const;
+
 export function getArticle(slug: string): Article | undefined {
   return ARTICLES.find((article) => article.slug === slug);
 }
 
-export const ARTICLE_CATEGORIES = [
-  "Guide",
-  "Explainer",
-  "Comparison",
-  "Pricing",
-] as const;
-
 export type { Article } from "./types";
-export { tableOfContents, wordCount } from "./types";
+export { articleSections, articleWordCount } from "./types";

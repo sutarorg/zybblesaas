@@ -125,7 +125,7 @@ export type CaptionStyleValue =
  * NOTE FOR THE OWNER: importing from a third-party platform relies on
  * ClipSDK's arrangement with that platform, not Zybble's. The separate
  * question of whether Zybble should *market* a YouTube workflow is still
- * open — see DEFERRED_ROUTES in content/solutions.ts.
+ * open — no marketing page advertises link import until the owner decides.
  */
 export const URL_IMPORT = {
   enabled: true,

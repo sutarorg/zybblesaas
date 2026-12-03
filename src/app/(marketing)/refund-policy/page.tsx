@@ -1,207 +1,186 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { pageMetadata } from "@/lib/seo";
+import { breadcrumbSchema, graph } from "@/lib/schema";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { SITE } from "@/content/site";
-import { PageHero, ProsePage } from "@/components/layout/PageHero";
-import {
-  LegalMeta,
-  LegalReviewNotice,
-  LegalToc,
-} from "@/components/layout/LegalNotice";
+import type { Block } from "@/content/articles/types";
+import { LegalDocument } from "@/components/pages/LegalDocument";
+import { Tile } from "@/components/pages/kit";
+import { DocumentIllustration } from "@/components/pages/illustrations";
 
 export const metadata: Metadata = pageMetadata({
   title: "Refund Policy",
   description:
-    "Zybble sells one-time credit packs and does not offer discretionary refunds. What is always put right, and the consumer rights this policy cannot override.",
+    "Understand Zybble refund conditions for one time credit purchases, failed video generations, duplicate payments, billing errors and applicable consumer rights.",
+  keywords:
+    "Zybble refund policy, video credit refunds, payment refunds, billing corrections",
   path: "/refund-policy",
-  ogType: "article",
 });
 
-const SECTIONS = [
-  { id: "summary", label: "The short version" },
-  { id: "why", label: "Why the policy is this way" },
-  { id: "no-discretionary", label: "No discretionary refunds" },
-  { id: "always-fixed", label: "What we always put right" },
-  { id: "statutory", label: "Your statutory rights" },
-  { id: "eu-uk", label: "EU and UK consumers" },
-  { id: "chargebacks", label: "Chargebacks" },
-  { id: "how-to-ask", label: "How to raise a claim" },
+const BLOCKS: Block[] = [
+  {
+    type: "h2",
+    id: "summary",
+    text: "The short version",
+  },
+  {
+    type: "p",
+    text: "Zybble sells one-time credit packs. Credits are delivered to your account immediately and are spent by processing, so we do not give refunds for a change of mind once a pack has been purchased. That does not affect the rights you have under consumer law, and it does not cover the cases where something went wrong — those are always put right.",
+  },
+  {
+    type: "takeaways",
+    items: [
+      "A change of mind after the credits are delivered is not refundable.",
+      "A duplicate charge, a billing error or a fault on our side is always put right.",
+      "Your statutory rights, including any cooling-off period, are not affected.",
+      "Credits do not expire, so an unused balance is not lost.",
+    ],
+  },
+  {
+    type: "h2",
+    id: "not-refundable",
+    text: "What is not refundable",
+  },
+  {
+    type: "ul",
+    items: [
+      "**A change of mind.** Once a pack has been purchased and the credits are in your account, we do not refund it because you decided not to use it.",
+      "**Credits you have spent.** A job that has run and produced clips has used its credits. Asking for more clips, a different frame or a different caption style is a new job, not a refund case.",
+      "**Dissatisfaction with a particular clip.** Clips are produced by automated processing and vary in quality. The remedy is to change the settings and run the job again — see [how it works](/how-it-works) — not a refund of the credits already spent.",
+      "**A pack bought by mistake for a different account.** Credits cannot be transferred between accounts, but we can usually help if you contact us quickly; write to support before spending any of the credits.",
+    ],
+  },
+  {
+    type: "h2",
+    id: "always-put-right",
+    text: "What is always put right",
+  },
+  {
+    type: "p",
+    text: "These are not discretionary. If any of them has happened, contact us and we will correct it.",
+  },
+  {
+    type: "ul",
+    items: [
+      "**A duplicate charge.** You were charged twice for the same pack, or a retry created two payments.",
+      "**A billing error.** The amount charged does not match the price shown at checkout.",
+      "**Credits lost to a fault on our side.** A job failed and its reservation was not released, a payment succeeded and the credits did not arrive, or a balance is wrong for any other reason.",
+      "**A service that was not delivered.** You paid and received nothing, for example because the service was unavailable after purchase.",
+    ],
+  },
+  {
+    type: "h2",
+    id: "how-to-ask",
+    text: "How to ask",
+  },
+  {
+    type: "ol",
+    items: [
+      `Write to [${SITE.supportEmail}](/contact) from the email address on the account, with “Credits or billing” as the subject.`,
+      "Include the date of the purchase, the pack, and what went wrong. A receipt or the payment provider's reference helps. Do not send card details.",
+      "We will confirm by email what we are doing and, where a refund is due, the amount.",
+      "If you are asking about a job rather than a payment, include the source you uploaded and the settings you chose so we can find it.",
+    ],
+  },
+  {
+    type: "callout",
+    title: "Please talk to us before disputing a charge",
+    text: "A card dispute takes weeks and can freeze the account while it is open. A message to support is usually resolved the same way, faster, and without the freeze.",
+  },
+  {
+    type: "h2",
+    id: "consumer-law",
+    text: "Your rights under consumer law",
+  },
+  {
+    type: "p",
+    text: "Nothing in this policy limits or excludes the rights you have under the consumer law that applies where you live. Depending on your country, these may include:",
+  },
+  {
+    type: "ul",
+    items: [
+      "A cooling-off period for a distance purchase, which may be reduced or lost once you have started using a digital service with your express consent.",
+      "The right to a remedy when a digital service does not conform to the contract or is not delivered.",
+      "The right to a refund for a payment taken without your authorisation.",
+    ],
+  },
+  {
+    type: "p",
+    text: "Where the law gives you a right that this policy does not, the law applies. If you are in the European Union or the United Kingdom, the mandatory consumer protections of your country are unaffected.",
+  },
+  {
+    type: "h2",
+    id: "credits",
+    text: "Credits, expiry and unused balances",
+  },
+  {
+    type: "ul",
+    items: [
+      "Credits do not expire. There is no monthly reset, so an unused balance is not lost.",
+      "Credits cannot be transferred to another account and have no cash value outside the service.",
+      "If you close your account, any unused credits are forfeited. If you are considering closing an account with a balance, spend them first or ask us whether a refund is possible in your situation.",
+    ],
+  },
+  {
+    type: "h2",
+    id: "timing",
+    text: "How long it takes",
+  },
+  {
+    type: "p",
+    text: "We do not publish a guaranteed timescale for refunds, because the time a refund takes to appear on a statement depends on your bank and the payment provider. We will confirm by email when a refund has been issued.",
+  },
+  {
+    type: "h2",
+    id: "changes",
+    text: "Changes to this policy",
+  },
+  {
+    type: "p",
+    text: "The policy in force is the one that was published when you made the purchase. A later change does not apply retroactively to a purchase you already made.",
+  },
+  {
+    type: "h2",
+    id: "contact",
+    text: "Contact",
+  },
+  {
+    type: "p",
+    text: `Write to [${SITE.supportEmail}](/contact). The [Terms](/terms) and [Privacy Policy](/privacy) are the other two documents that apply.`,
+  },
 ];
 
 export default function RefundPolicyPage() {
   return (
     <>
-      <PageHero
-        eyebrow="Legal"
-        title="Refund Policy"
-        lede="Zybble sells one-time credit packs that are delivered immediately. This page says plainly when money comes back, when it does not, and which rights no policy of ours can take away."
+      <JsonLd
+        json={graph([
+          breadcrumbSchema([
+            { name: "Home", path: "/" },
+            { name: "Refund Policy", path: "/refund-policy" },
+          ]),
+        ])}
       />
 
-      <ProsePage aside={<LegalToc items={SECTIONS} />}>
-        <LegalReviewNotice />
-        <LegalMeta updated="1 December 2026" version="1.0 (draft)" />
-
-        <h2 id="summary">The short version</h2>
-        <ul>
-          <li>
-            Credit packs are <strong>non-refundable at our discretion</strong>.
-            We do not offer change-of-mind refunds once credits have been
-            delivered.
-          </li>
-          <li>
-            We <strong>do</strong> return credits consumed by a generation that
-            failed because of a fault on our side, and we{" "}
-            <strong>do</strong> refund duplicate charges and billing errors.
-          </li>
-          <li>
-            This policy <strong>does not override</strong> the refund rights you
-            have under the consumer law where you live. Those rights apply
-            regardless of what this page says.
-          </li>
-        </ul>
-
-        <h2 id="why">Why the policy is this way</h2>
-        <p>
-          Credits are delivered to your account the moment a purchase
-          completes, and they are spent on processing that costs us real compute
-          the moment you run a job. Unlike a subscription, there is no unused
-          remaining period to pro-rate and nothing to cancel.
-        </p>
-        <p>
-          We would rather be explicit about that before you buy than
-          accommodating about it afterwards. That is also why the smallest pack
-          is small: it exists so you can test Zybble on a real recording at low
-          cost before committing more.
-        </p>
-
-        <h2 id="no-discretionary">No discretionary refunds</h2>
-        <p>
-          Outside the statutory rights described below and the situations in the
-          next section, we do not refund:
-        </p>
-        <ul>
-          <li>credits you bought and then decided not to use;</li>
-          <li>
-            credits already consumed by generations that completed
-            successfully, including where you did not like the clips the model
-            selected;
-          </li>
-          <li>
-            purchases made by mistake on the wrong account, where the credits
-            have since been used;
-          </li>
-          <li>
-            dissatisfaction with results that fall within the limits described
-            on this site — for example a sparse recording producing few usable
-            moments, or transcription errors in difficult audio.
-          </li>
-        </ul>
-        <p>
-          Zybble makes no promise about how many clips a recording will yield,
-          and nothing on this site should be read as one. The{" "}
-          <Link href="/examples" className="zy-link">
-            examples page
-          </Link>{" "}
-          and the{" "}
-          <Link href="/how-it-works" className="zy-link">
-            how it works page
-          </Link>{" "}
-          exist so you can judge the output before buying.
-        </p>
-
-        <h2 id="always-fixed">What we always put right</h2>
-        <p>
-          None of the following depends on goodwill. If any of them happens,
-          contact us and we will fix it:
-        </p>
-        <ul>
-          <li>
-            <strong>Failed generations.</strong> Credits consumed by a job that
-            failed because of a fault on our side are returned to your balance.
-            If that does not happen automatically, tell us and we will do it
-            manually.
-          </li>
-          <li>
-            <strong>Duplicate charges.</strong> Charged twice for the same pack,
-            we refund the duplicate.
-          </li>
-          <li>
-            <strong>Billing errors.</strong> Charged the wrong amount, or
-            charged for credits that never arrived, we correct it.
-          </li>
-          <li>
-            <strong>Unauthorised payments.</strong> If a payment was made
-            without the cardholder&apos;s authority, tell us and we will
-            investigate and refund where that is the case.
-          </li>
-          <li>
-            <strong>Accounts we close.</strong> If we close your account and you
-            have not breached our{" "}
-            <Link href="/terms" className="zy-link">
-              Terms
-            </Link>
-            , we refund the value of unused credits.
-          </li>
-        </ul>
-
-        <h2 id="statutory">Your statutory rights</h2>
-        <p>
-          Consumer law in many countries gives you refund rights that a seller
-          cannot sign away in its own terms, and we are not attempting to. Where
-          a mandatory statutory right applies to your purchase, it takes
-          precedence over everything on this page.
-        </p>
-        <p>
-          In Australia, for example, our goods and services come with
-          guarantees that cannot be excluded under the Australian Consumer Law.
-          In the United States, rights vary by state. Wherever you are, if the
-          service is not delivered as described or is not of the quality the law
-          requires, you are entitled to the remedy that law provides.
-        </p>
-
-        <h2 id="eu-uk">EU and UK consumers</h2>
-        <p>
-          If you are a consumer in the EU or the UK, you normally have a
-          14-day right to withdraw from a distance contract. For digital
-          content supplied immediately, that right can be lost — but only if you
-          gave express consent to immediate supply and acknowledged that you
-          would lose the right to withdraw.
-        </p>
-        <p>
-          At checkout we ask for that consent and that acknowledgement
-          explicitly, as a separate step rather than buried in a terms link. If
-          you did not give it, your withdrawal right is unaffected and you can
-          exercise it in the normal way.
-        </p>
-
-        <h2 id="chargebacks">Chargebacks</h2>
-        <p>
-          If you think a charge is wrong, contact us first — it is faster than a
-          chargeback and we will resolve a genuine error quickly. We may suspend
-          an account while a chargeback relating to it is open, and we will
-          restore it once the matter is settled.
-        </p>
-
-        <h2 id="how-to-ask">How to raise a claim</h2>
-        <p>
-          Email{" "}
-          <a href={`mailto:${SITE.supportEmail}`} className="zy-link">
-            {SITE.supportEmail}
-          </a>{" "}
-          or use the{" "}
-          <Link href="/contact" className="zy-link">
-            contact form
-          </Link>
-          . Include the account email, the receipt or transaction reference, and
-          what happened. We acknowledge claims promptly and give you a decision
-          with a reason — not a template.
-        </p>
-        <p>
-          Approved refunds are returned to the original payment method. How long
-          the money takes to appear is set by your bank or card issuer, not by
-          us.
-        </p>
-      </ProsePage>
+      <LegalDocument
+        eyebrow="Legal"
+        title="Refund Policy"
+        lede="What is not refundable, what is always put right, how to ask, and how your statutory rights apply."
+        updated="3 December 2026"
+        draftNote="This is a working draft. It has not been reviewed by a lawyer and it is not legal advice. The consumer-law section in particular must be checked for every market the service is sold in."
+        blocks={BLOCKS}
+        art={<DocumentIllustration />}
+        aside={
+          <Tile>
+            <p className="text-sm font-semibold text-ink">Why no discretionary refunds?</p>
+            <p className="mt-2 text-sm leading-relaxed text-body">
+              Credits are delivered at once and are consumed by processing that
+              has already happened. The protection that matters is the list of
+              things we always put right — and credits that never expire.
+            </p>
+          </Tile>
+        }
+      />
     </>
   );
 }

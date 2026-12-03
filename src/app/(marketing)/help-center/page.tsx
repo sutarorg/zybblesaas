@@ -1,116 +1,110 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { pageMetadata } from "@/lib/seo";
-import { HELP_TOPICS } from "@/content/resources";
-import { PageHero } from "@/components/layout/PageHero";
-import { Container } from "@/components/ui/Section";
-import { ButtonLink } from "@/components/ui/Button";
-import { Plus } from "@/components/ui/Icons";
+import { breadcrumbSchema, graph } from "@/lib/schema";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { SITE } from "@/content/site";
+import { HELP_ARTICLES, HELP_CATEGORIES } from "@/content/pages/help-center";
+import { HelpCenterBrowser } from "@/components/pages/HelpCenterBrowser";
+import {
+  CardGrid,
+  CtaBand,
+  IconBadge,
+  PageHero,
+  Section,
+  Tile,
+} from "@/components/pages/kit";
+import { QuestionIllustration } from "@/components/pages/illustrations";
+import { LifeBuoy, Mail, Scroll } from "@/components/ui/Icons";
 
 export const metadata: Metadata = pageMetadata({
   title: "Help Center",
   description:
-    "Answers on uploads, credits, generations, captions, exports and your account — written as straight answers, not deflections.",
+    "Find answers about getting started, video uploads, generation credits, automatic captions, clip exports, account management and billing.",
+  keywords:
+    "Zybble help center, video repurposing help, account support, video export support",
   path: "/help-center",
 });
+
+const ELSEWHERE = [
+  {
+    icon: <Scroll className="size-5" />,
+    title: "Tutorials",
+    body: "Step-by-step procedures for the first job, a second pass and a batch of clips.",
+    href: "/tutorials",
+    label: "Open tutorials",
+  },
+  {
+    icon: <LifeBuoy className="size-5" />,
+    title: "Guides",
+    body: "Longer reads on choosing moments, framing and captions, in a suggested order.",
+    href: "/guides",
+    label: "Open guides",
+  },
+  {
+    icon: <Mail className="size-5" />,
+    title: "Contact",
+    body: `Still stuck? Write to ${SITE.supportEmail} with what you uploaded and what happened.`,
+    href: "/contact",
+    label: "Contact support",
+  },
+];
 
 export default function HelpCenterPage() {
   return (
     <>
-      <PageHero
-        eyebrow="Help Center"
-        title="Straight answers about using Zybble."
-        lede="Five topics covering everything the product does. If your question isn't answered here, send it to us — a person reads every message and the answer usually ends up on this page."
-        actions={
-          <ButtonLink href="/contact" size="lg" withArrow>
-            Contact support
-          </ButtonLink>
-        }
+      <JsonLd
+        json={graph([
+          breadcrumbSchema([
+            { name: "Home", path: "/" },
+            { name: "Help Center", path: "/help-center" },
+          ]),
+        ])}
       />
 
-      <section className="section-y">
-        <Container>
-          <div className="grid gap-10 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-14">
-            <nav
-              aria-label="Help topics"
-              className="lg:sticky lg:top-28 lg:self-start"
-            >
-              <h2 className="text-sm font-semibold text-ink">Topics</h2>
-              <ul className="mt-3 flex flex-col gap-2">
-                {HELP_TOPICS.map((topic) => (
-                  <li key={topic.id}>
-                    <a
-                      href={`#${topic.id}`}
-                      className="text-base text-body transition-colors duration-150 hover:text-ink"
-                    >
-                      {topic.title}
-                    </a>
-                  </li>
-                ))}
-              </ul>
+      <PageHero
+        crumb={[
+          { label: "Home", href: "/" },
+          { label: "Help Center" },
+        ]}
+        eyebrow="Help Center"
+        title="Answers, not articles."
+        accent="Search for the word you are thinking."
+        lede="Every answer here describes what the product actually does — the real limits, the real credit arithmetic and the real reasons a job can fail. If something is not covered, the contact page is one click away."
+        aside={<QuestionIllustration />}
+      />
 
-              <div className="mt-8 rounded-tile bg-surface p-5">
-                <h2 className="text-base font-semibold text-ink">
-                  Still stuck?
-                </h2>
-                <p className="mt-1.5 text-base leading-relaxed text-body">
-                  Send the project name and what you expected to happen.
-                </p>
-                <Link href="/contact" className="zy-link mt-3 inline-block text-base">
-                  Contact support
-                </Link>
-              </div>
-            </nav>
+      <Section id="browse" title="Browse or search." lede="Type a word, or pick a topic.">
+        <HelpCenterBrowser articles={HELP_ARTICLES} categories={HELP_CATEGORIES} />
+      </Section>
 
-            <div className="flex flex-col gap-12">
-              {HELP_TOPICS.map((topic) => (
-                <section
-                  key={topic.id}
-                  id={topic.id}
-                  aria-labelledby={`${topic.id}-heading`}
-                  className="scroll-mt-28"
-                >
-                  <h2
-                    id={`${topic.id}-heading`}
-                    className="text-subsection text-ink"
-                  >
-                    {topic.title}
-                  </h2>
-                  <p className="mt-2 max-w-[62ch] text-base leading-relaxed text-body">
-                    {topic.intro}
-                  </p>
+      <Section
+        eyebrow="Elsewhere"
+        title="When the answer"
+        accent="is a procedure, not a fact."
+      >
+        <CardGrid columns={3}>
+          {ELSEWHERE.map((item) => (
+            <Tile key={item.title} className="flex flex-col">
+              <IconBadge>{item.icon}</IconBadge>
+              <h3 className="mt-5 text-xl text-ink">{item.title}</h3>
+              <p className="mt-2 text-base leading-relaxed text-body">{item.body}</p>
+              <Link href={item.href} className="zy-link mt-4 inline-block text-base">
+                {item.label}
+              </Link>
+            </Tile>
+          ))}
+        </CardGrid>
+      </Section>
 
-                  <ul className="mt-5 flex flex-col gap-2.5">
-                    {topic.entries.map((entry) => (
-                      <li key={entry.id}>
-                        <details
-                          id={entry.id}
-                          className="group scroll-mt-28 rounded-tile bg-surface transition-colors duration-200 hover:bg-surface-2"
-                        >
-                          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-md font-medium text-ink [&::-webkit-details-marker]:hidden">
-                            {entry.question}
-                            <span
-                              aria-hidden="true"
-                              className="flex size-6 shrink-0 items-center justify-center rounded-pill text-body transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-open:rotate-45 group-open:text-violet"
-                            >
-                              <Plus className="size-4" />
-                            </span>
-                          </summary>
-                          <div className="px-5 pb-5">
-                            <p className="max-w-[62ch] text-base leading-relaxed text-body">
-                              {entry.answer}
-                            </p>
-                          </div>
-                        </details>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ))}
-            </div>
-          </div>
-        </Container>
-      </section>
+      <CtaBand
+        eyebrow="Still stuck?"
+        title="Tell us what you uploaded"
+        accent="and what came back."
+        body="Include the format, the length and the settings you chose. That is usually enough to answer in one reply."
+        primary={{ label: "Contact support", href: "/contact" }}
+        secondary={{ label: "See the features", href: "/features" }}
+      />
     </>
   );
 }
