@@ -3,8 +3,11 @@
 /* ==========================================================================
    ZYBBLE DESIGN SYSTEM — tokens
    Brand colours are non-negotiable and defined once here.
-   Density target: ~90% of the supplied reference screenshot's visual scale,
-   achieved through the type/space scale (never a global zoom or transform).
+
+   The marketing pages follow the supplied reference composition: a near-white
+   canvas, flat borderless grey tiles, one accent used sparingly, full-bleed
+   photography and Figtree throughout. The display sizes below were measured
+   from that reference at a 1920px viewport (1520px content column).
    ========================================================================== */
 
 @theme {
@@ -15,17 +18,19 @@
   --color-violet-tint: #f4f1ff;
   --color-violet-deep: #1f1540;
   --color-violet-deep-2: #2b1f58;
+  /* Marker-style highlight behind a quoted phrase */
+  --color-highlight: #ded8f5;
 
   /* ---- Neutrals ------------------------------------------------------- */
-  --color-canvas: #ffffff;
-  --color-surface: #f8f7fc;
-  --color-surface-2: #f3f1fa;
-  --color-ink: #171525;
-  --color-body: #646174;
-  /* 5.0:1 on white and 4.7:1 on --color-surface — passes AA as body text */
-  --color-muted: #706d83;
-  --color-line: #eae8f0;
-  --color-line-strong: #ddd9e8;
+  --color-canvas: #fbfbfd;
+  --color-surface: #f4f4f5;
+  --color-surface-2: #ececef;
+  --color-ink: #101013;
+  --color-body: #484851;
+  /* 4.9:1 on --color-canvas and 4.6:1 on --color-surface — passes AA as body text */
+  --color-muted: #707078;
+  --color-line: #e6e6e8;
+  --color-line-strong: #d6d6db;
 
   /* ---- Status --------------------------------------------------------- */
   --color-success: #16a34a;
@@ -42,12 +47,12 @@
   --color-error-ink: #b62e2e;
 
   /* ---- Typography ----------------------------------------------------- */
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system,
+  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, -apple-system,
     "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo,
     monospace;
 
-  /* 1.25 major third, tuned to ~90% of the reference density */
+  /* Working scale used by the inner pages and the app */
   --text-micro: 0.6875rem; /* 11   */
   --text-xs: 0.75rem; /* 12   */
   --text-eyebrow: 0.78125rem; /* 12.5 */
@@ -62,23 +67,51 @@
   --text-5xl: 2.625rem; /* 42   */
   --text-6xl: 3.75rem; /* 60   */
 
+  /* ---- Display scale (measured from the reference at 1920px) ------------
+     Each step is fluid and tops out at the reference size, so a 1920px
+     viewport reproduces it exactly and smaller screens scale down in step. */
+  --text-display: clamp(2.25rem, 1.1rem + 4.1vw, 5.5rem); /* 88 */
+  --text-display--line-height: 1.02;
+  --text-display--letter-spacing: -0.036em;
+
+  --text-section: clamp(2rem, 1.2rem + 2.3vw, 3.4375rem); /* 55 */
+  --text-section--line-height: 1.06;
+  --text-section--letter-spacing: -0.035em;
+
+  --text-feature: clamp(1.75rem, 1.3rem + 1.3vw, 2.53125rem); /* 40.5 */
+  --text-feature--line-height: 1.15;
+  --text-feature--letter-spacing: -0.035em;
+
+  --text-step: clamp(1.625rem, 1.35rem + 0.7vw, 2.03125rem); /* 32.5 */
+  --text-step--line-height: 1.15;
+  --text-step--letter-spacing: -0.025em;
+
+  --text-lede: clamp(1.125rem, 0.95rem + 0.55vw, 1.5rem); /* 24 */
+  --text-lede--line-height: 1.65;
+
+  --text-copy: clamp(1.0625rem, 1rem + 0.2vw, 1.21875rem); /* 19.5 */
+  --text-copy--line-height: 1.75;
+
   /* ---- Radii ---------------------------------------------------------- */
-  --radius-control: 0.625rem; /* 10 */
+  --radius-control: 0.75rem; /* 12 */
   --radius-card: 1rem; /* 16 */
   --radius-panel: 1.25rem; /* 20 */
+  --radius-tile: 1.5625rem; /* 25 — marketing cards */
+  --radius-photo: 1.75rem; /* 28 — full-bleed photo panels */
   --radius-pill: 999px;
 
   /* ---- Shadows (restrained) ------------------------------------------- */
-  --shadow-xs: 0 1px 2px rgba(23, 21, 37, 0.05);
-  --shadow-sm: 0 1px 2px rgba(23, 21, 37, 0.04), 0 1px 1px rgba(23, 21, 37, 0.03);
-  --shadow-card: 0 1px 2px rgba(23, 21, 37, 0.04),
-    0 10px 24px -16px rgba(23, 21, 37, 0.18);
-  --shadow-float: 0 2px 4px rgba(23, 21, 37, 0.04),
-    0 18px 40px -22px rgba(23, 21, 37, 0.3);
+  --shadow-xs: 0 1px 2px rgba(16, 16, 19, 0.05);
+  --shadow-sm: 0 1px 2px rgba(16, 16, 19, 0.04), 0 1px 1px rgba(16, 16, 19, 0.03);
+  --shadow-card: 0 1px 2px rgba(16, 16, 19, 0.04),
+    0 10px 24px -16px rgba(16, 16, 19, 0.18);
+  --shadow-float: 0 2px 4px rgba(16, 16, 19, 0.04),
+    0 18px 40px -22px rgba(16, 16, 19, 0.3);
   --shadow-violet: 0 10px 24px -14px rgba(103, 69, 245, 0.55);
 
   /* ---- Layout --------------------------------------------------------- */
-  --container-site: 75rem; /* 1200 */
+  /* 1600px box less 2 × 40px padding = the reference's 1520px column at 1920 */
+  --container-site: 100rem;
   --container-prose: 46rem; /* 736  */
 
   /* ---- Motion --------------------------------------------------------- */
@@ -99,8 +132,8 @@
 
   html {
     -webkit-text-size-adjust: 100%;
-    /* keeps focused elements clear of the 68px sticky header — WCAG 2.4.11 */
-    scroll-padding-top: 6rem;
+    /* keeps focused elements clear of the sticky header — WCAG 2.4.11 */
+    scroll-padding-top: 6.5rem;
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -115,7 +148,6 @@
     font-family: var(--font-sans);
     font-size: var(--text-base);
     line-height: 1.6;
-    font-feature-settings: "cv11", "ss01";
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -130,7 +162,7 @@
   h6 {
     color: var(--color-ink);
     font-weight: 600;
-    letter-spacing: -0.022em;
+    letter-spacing: -0.025em;
     line-height: 1.15;
     text-wrap: balance;
   }
@@ -177,21 +209,7 @@
   }
 }
 
-/* Fluid display type — never overflows 360px, tops out at the desktop size */
-@utility text-display {
-  font-size: clamp(2.125rem, 1.05rem + 4.78vw, 3.75rem);
-  line-height: 1.04;
-  letter-spacing: -0.032em;
-  font-weight: 600;
-}
-
-@utility text-section {
-  font-size: clamp(1.75rem, 1.18rem + 2.53vw, 2.625rem);
-  line-height: 1.08;
-  letter-spacing: -0.028em;
-  font-weight: 600;
-}
-
+/* Third-level heading used across the inner pages */
 @utility text-subsection {
   font-size: clamp(1.375rem, 1.1rem + 1.22vw, 1.875rem);
   line-height: 1.14;
@@ -199,16 +217,16 @@
   font-weight: 600;
 }
 
-/* Vertical rhythm between major page sections (~90% of reference) */
+/* Vertical rhythm between major page sections */
 @utility section-y {
   padding-block: 4.5rem;
 
   @media (width >= 48rem) {
-    padding-block: 5.5rem;
+    padding-block: 6rem;
   }
 
   @media (width >= 64rem) {
-    padding-block: 7rem;
+    padding-block: 8.5rem;
   }
 }
 
@@ -232,6 +250,20 @@
   &::-webkit-scrollbar {
     display: none;
   }
+}
+
+/* ==========================================================================
+   UI mocks
+   ========================================================================== */
+
+/* The product mocks are authored once, at a fixed size, so their type stays
+   crisp and their internal proportions stay true. This scales one to fill
+   --fit percent of its container's width at every breakpoint, with no
+   per-breakpoint tuning: tan(atan2(a, b)) is the unitless ratio a / b, and
+   1cqw is one percent of the nearest @container's inline size. Browsers
+   without tan()/atan2() drop the declaration and render the mock at 1:1. */
+.mock-fit {
+  scale: tan(atan2(calc(var(--fit, 80) * 1cqw), var(--mock-w, 20.625rem)));
 }
 
 /* ==========================================================================

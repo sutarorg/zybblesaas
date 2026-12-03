@@ -1,12 +1,30 @@
 import Image from "next/image";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { FORMATS } from "@/content/formats";
 import { Container, SectionHeading } from "@/components/ui/Section";
+import {
+  Broadcast,
+  Cap,
+  Messages,
+  Mic,
+  Presentation,
+  Users,
+} from "@/components/ui/Icons";
 import {
   DownloadStepPreview,
   GenerateStepPreview,
   UploadStepPreview,
 } from "@/components/product/ProductPreviews";
+
+const FORMAT_ICONS = {
+  mic: Mic,
+  messages: Messages,
+  presentation: Presentation,
+  users: Users,
+  cap: Cap,
+  broadcast: Broadcast,
+} as const;
 
 type Step = {
   number: string;
@@ -15,36 +33,45 @@ type Step = {
   backdrop: string;
   preview: ReactNode;
   /** The reference alternates which half of the card carries the artwork. */
-  mediaFirst: boolean;
+  textFirst: boolean;
 };
 
 const STEPS: Step[] = [
   {
-    number: "Step 01",
+    number: "Step 1",
     title: "Upload",
     body: "Upload your podcast, interview or long-form video.",
     backdrop: "/images/backdrops/panel-a.webp",
     preview: <UploadStepPreview />,
-    mediaFirst: true,
+    textFirst: false,
   },
   {
-    number: "Step 02",
+    number: "Step 2",
     title: "Generate",
     body: "Let AI identify the most interesting moments and turn them into short clips.",
     backdrop: "/images/backdrops/panel-b.webp",
     preview: <GenerateStepPreview />,
-    mediaFirst: false,
+    textFirst: true,
   },
   {
-    number: "Step 03",
+    number: "Step 3",
     title: "Download",
     body: "Preview and download your ready-to-share videos.",
     backdrop: "/images/backdrops/panel-c.webp",
     preview: <DownloadStepPreview />,
-    mediaFirst: true,
+    textFirst: false,
   },
 ];
 
+/**
+ * "Three steps": chips naming what Zybble is for, then three photo cards.
+ *
+ * The cards alternate the order of their two halves the way the reference
+ * does: the outer cards lead with the photo, the middle card leads with the
+ * copy, so the eye zig-zags across the row. All three share one height — the
+ * photo is a fixed 373px and the copy takes the rest — so their tops and
+ * bottoms line up. Below `lg` the cards stack.
+ */
 export function WorkflowSteps({
   heading = true,
   /** Set on pages where this section sits above the fold, so the first
@@ -57,7 +84,7 @@ export function WorkflowSteps({
   return (
     <section
       id="how-it-works"
-      className="section-y scroll-mt-24 bg-surface"
+      className="section-y scroll-mt-24"
       aria-labelledby={heading ? "workflow-heading" : undefined}
     >
       <Container>
@@ -70,22 +97,55 @@ export function WorkflowSteps({
           />
         ) : null}
 
-        <ol
+        <ul
           className={cn(
-            "grid gap-5 lg:grid-cols-3 lg:gap-6",
+            "flex flex-wrap items-center justify-center gap-3",
             heading && "mt-10 lg:mt-12",
           )}
         >
+          {FORMATS.map((format) => {
+            const Icon = FORMAT_ICONS[format.icon];
+            return (
+              <li
+                key={format.id}
+                className="flex h-[2.8125rem] items-center gap-2.5 rounded-pill bg-surface px-5 text-[1.1875rem] font-medium text-ink"
+              >
+                <Icon className="size-5 text-violet" />
+                {format.label}
+              </li>
+            );
+          })}
+        </ul>
+
+        <ol className="mx-auto mt-12 grid max-w-[31rem] gap-5 lg:mt-16 lg:max-w-none lg:grid-cols-3">
           {STEPS.map((step, index) => {
             const eager = eagerFirstImage && index === 0;
             return (
-              <li
-                key={step.number}
-                className="flex flex-col overflow-hidden rounded-panel border border-line bg-white"
-              >
-                {step.mediaFirst ? <StepMedia step={step} eager={eager} /> : null}
-                <StepCopy step={step} />
-                {step.mediaFirst ? null : <StepMedia step={step} eager={eager} />}
+              <li key={step.number} className="flex flex-col">
+                {step.textFirst ? (
+                  // Stacked below `lg` the middle card leads with its photo
+                  // like the other two; the copy-first order is the `lg` row's.
+                  <>
+                    <StepCopy
+                      step={step}
+                      className="order-last rounded-b-tile lg:order-none lg:rounded-t-tile"
+                    />
+                    <StepMedia
+                      step={step}
+                      eager={eager}
+                      className="order-first rounded-t-photo lg:order-none lg:rounded-b-photo"
+                    />
+                  </>
+                ) : (
+                  <>
+                    <StepMedia
+                      step={step}
+                      eager={eager}
+                      className="rounded-t-photo"
+                    />
+                    <StepCopy step={step} className="rounded-b-tile" />
+                  </>
+                )}
               </li>
             );
           })}
@@ -95,31 +155,48 @@ export function WorkflowSteps({
   );
 }
 
-function StepMedia({ step, eager }: { step: Step; eager?: boolean }) {
+function StepMedia({
+  step,
+  eager,
+  className,
+}: {
+  step: Step;
+  eager?: boolean;
+  className?: string;
+}) {
   return (
-    <div className="relative flex min-h-[268px] flex-1 items-center justify-center overflow-hidden px-5 py-7">
+    <div
+      className={cn(
+        "@container relative flex aspect-[493/373] shrink-0 items-center justify-center overflow-hidden lg:aspect-auto lg:h-[23.3125rem]",
+        className,
+      )}
+    >
       <Image
         src={step.backdrop}
         alt=""
-        width={1200}
-        height={896}
-        sizes="(max-width: 1024px) 100vw, 380px"
+        fill
+        sizes="(max-width: 1024px) 100vw, 493px"
         priority={eager}
-        className="absolute inset-0 size-full object-cover"
+        className="object-cover saturate-[1.5] contrast-[1.06]"
       />
-      <div className="relative flex w-full justify-center">{step.preview}</div>
+      <div
+        className="mock-fit relative w-full max-w-[17.5rem]"
+        style={{ "--fit": 83, "--mock-w": "17.5rem" } as CSSProperties}
+      >
+        {step.preview}
+      </div>
     </div>
   );
 }
 
-function StepCopy({ step }: { step: Step }) {
+function StepCopy({ step, className }: { step: Step; className?: string }) {
   return (
-    <div className="px-5 py-6 sm:px-6">
-      <p className="text-xs font-medium uppercase tracking-[0.08em] text-muted">
+    <div className={cn("flex flex-1 flex-col bg-surface px-6 py-7 lg:p-[1.875rem]", className)}>
+      <p className="text-[0.875rem] font-bold uppercase leading-none tracking-[0.157em] text-body">
         {step.number}
       </p>
-      <h3 className="mt-2 text-2xl text-ink">{step.title}</h3>
-      <p className="mt-2 text-base leading-relaxed text-body">{step.body}</p>
+      <h3 className="text-step mt-3.5 text-ink">{step.title}</h3>
+      <p className="text-copy mt-3 text-body">{step.body}</p>
     </div>
   );
 }

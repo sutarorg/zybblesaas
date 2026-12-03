@@ -25,7 +25,7 @@ export function PageHero({
   return (
     <section
       className={cn(
-        "border-b border-line bg-surface py-14 lg:py-18",
+        "bg-surface py-14 lg:py-18",
         className,
       )}
     >
@@ -40,7 +40,7 @@ export function PageHero({
         >
           <Eyebrow>{eyebrow}</Eyebrow>
           <h1 className="text-section text-ink">{title}</h1>
-          <p className="max-w-[56ch] text-lg leading-relaxed text-body">
+          <p className="text-lede max-w-[56ch] text-body">
             {lede}
           </p>
           {actions ? (

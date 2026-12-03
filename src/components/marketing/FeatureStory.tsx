@@ -1,5 +1,5 @@
 import Image from "next/image";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { ButtonLink } from "@/components/ui/Button";
 import { Container, SectionHeading } from "@/components/ui/Section";
@@ -70,6 +70,15 @@ export const FEATURE_BLOCKS: FeatureBlock[] = [
   },
 ];
 
+/**
+ * "One upload": three alternating rows, each a grey text tile beside a photo
+ * tile carrying a floating product card.
+ *
+ * The rows alternate sides and are spaced so the eye reads them one at a
+ * time. The bullet list is off by default — the homepage rows are copy,
+ * action, picture — and `/features` switches it back on, where the detail is
+ * the point of the page.
+ */
 export function FeatureStorySection({
   blocks = FEATURE_BLOCKS,
   withHeading = true,
@@ -88,7 +97,12 @@ export function FeatureStorySection({
           />
         ) : null}
 
-        <div className={cn("flex flex-col gap-5 lg:gap-6", withHeading && "mt-10 lg:mt-12")}>
+        <div
+          className={cn(
+            "flex flex-col gap-10 lg:gap-16",
+            withHeading && "mt-12 lg:mt-14",
+          )}
+        >
           {blocks.map((block) => (
             <FeatureRow key={block.id} block={block} />
           ))}
@@ -98,40 +112,46 @@ export function FeatureStorySection({
   );
 }
 
-export function FeatureRow({ block }: { block: FeatureBlock }) {
+export function FeatureRow({
+  block,
+  showPoints = false,
+}: {
+  block: FeatureBlock;
+  showPoints?: boolean;
+}) {
   return (
     <article
       id={block.id}
-      className="grid scroll-mt-28 overflow-hidden rounded-panel border border-line bg-surface lg:grid-cols-2"
+      className="grid scroll-mt-28 overflow-hidden rounded-tile lg:grid-cols-2"
     >
       <div
         className={cn(
-          "flex flex-col justify-center px-6 py-9 sm:px-9 lg:px-11 lg:py-12",
+          "flex flex-col justify-center bg-surface px-6 py-10 sm:px-10 lg:px-[3.125rem] lg:py-12",
           block.reversed && "lg:order-2",
         )}
       >
-        <p className="text-xs font-medium uppercase tracking-[0.08em] text-muted">
+        <p className="text-[0.875rem] font-bold uppercase leading-none tracking-[0.111em] text-body">
           {block.eyebrow}
         </p>
-        <h3 className="text-subsection mt-2.5 text-ink">{block.title}</h3>
-        <p className="mt-3 max-w-[46ch] text-base leading-relaxed text-body">
-          {block.body}
-        </p>
+        <h3 className="text-feature mt-4 text-ink">{block.title}</h3>
+        <p className="text-copy mt-5 max-w-[40rem] text-body">{block.body}</p>
 
-        <ul className="mt-5 flex flex-col gap-2">
-          {block.points.map((point) => (
-            <li key={point} className="flex gap-2.5 text-base text-body">
-              <span
-                aria-hidden="true"
-                className="mt-[0.5rem] size-1.5 shrink-0 rounded-pill bg-violet"
-              />
-              <span className="max-w-[46ch]">{point}</span>
-            </li>
-          ))}
-        </ul>
+        {showPoints ? (
+          <ul className="mt-5 flex flex-col gap-2">
+            {block.points.map((point) => (
+              <li key={point} className="text-copy flex gap-2.5 text-body">
+                <span
+                  aria-hidden="true"
+                  className="mt-[0.6rem] size-1.5 shrink-0 rounded-pill bg-violet"
+                />
+                <span className="max-w-[46ch]">{point}</span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
 
-        <div className="mt-7">
-          <ButtonLink href={block.cta.href} withArrow>
+        <div className="mt-8">
+          <ButtonLink href={block.cta.href} size="lg" withArrow>
             {block.cta.label}
           </ButtonLink>
         </div>
@@ -139,19 +159,21 @@ export function FeatureRow({ block }: { block: FeatureBlock }) {
 
       <div
         className={cn(
-          "relative flex min-h-[280px] items-center justify-center overflow-hidden px-6 py-10 sm:px-10 lg:min-h-[400px]",
+          "@container relative flex aspect-[760/534] items-center justify-center overflow-hidden lg:aspect-auto lg:h-[33.375rem]",
           block.reversed && "lg:order-1",
         )}
       >
         <Image
           src={block.backdrop}
           alt=""
-          width={1200}
-          height={896}
-          sizes="(max-width: 1024px) 100vw, 600px"
-          className="absolute inset-0 size-full object-cover"
+          fill
+          sizes="(max-width: 1024px) 100vw, 760px"
+          className="object-cover saturate-[1.5] contrast-[1.06]"
         />
-        <div className="relative flex w-full justify-center">
+        <div
+          className="mock-fit relative w-full max-w-[20.625rem]"
+          style={{ "--fit": 80, "--mock-w": "20.625rem" } as CSSProperties}
+        >
           {block.preview}
         </div>
       </div>

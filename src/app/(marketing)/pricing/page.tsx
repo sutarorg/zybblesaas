@@ -43,14 +43,11 @@ export default function PricingPage() {
                 body: "The credit cost of a generation appears before you confirm it, so a job never spends more than you agreed to.",
               },
             ].map((item) => (
-              <div
-                key={item.title}
-                className="rounded-card border border-line bg-white p-6"
-              >
-                <h2 className="text-lg font-semibold text-ink">
+              <div key={item.title} className="rounded-tile bg-surface p-6 lg:p-8">
+                <h2 className="text-[1.3125rem] font-semibold tracking-[-0.024em] text-ink">
                   {item.title}
                 </h2>
-                <p className="mt-2 text-base leading-relaxed text-body">
+                <p className="mt-2 text-[1.125rem] leading-[1.6] text-body">
                   {item.body}
                 </p>
               </div>

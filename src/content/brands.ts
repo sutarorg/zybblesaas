@@ -13,10 +13,9 @@
  *   approvedBy            — the person who signed that off
  *   published             — the final publish switch
  *
- * `<BrandStrip />` renders the dark-violet monochrome wordmark strip the moment
- * entries pass all four checks, and renders an honest, non-claiming band in the
- * same visual slot until then. Names and spellings are preserved exactly as
- * supplied.
+ * The names and spellings are preserved exactly as supplied. The homepage no
+ * longer renders a brand strip; when one is wanted, render the approved
+ * entries as a monochrome wordmark row.
  */
 
 export type BrandEntry = {
@@ -126,17 +125,3 @@ export function publishableBrands(): BrandEntry[] {
       brand.published,
   );
 }
-
-/**
- * Honest stand-in for the same dark-violet band while the brand strip is gated.
- * These are statements about what Zybble is built for, not claims about who
- * uses it, so they are safe to publish today.
- */
-export const BUILT_FOR = [
-  "Podcasts",
-  "Interviews",
-  "Webinars",
-  "Panel talks",
-  "Course recordings",
-  "Livestream replays",
-];
