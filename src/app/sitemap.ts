@@ -1,18 +1,12 @@
 import type { MetadataRoute } from "next";
 import { SITE } from "@/content/site";
-import { ARTICLES } from "@/content/articles";
-import { COMPETITORS } from "@/content/competitors";
-import { TOOLS } from "@/content/tools";
 
 /**
- * Every public route, generated from the same content modules the pages
- * render from — so a new article or comparison page cannot be published
- * without appearing here.
+ * Every public route. Keep this file, docs/ROUTE_MANIFEST.md and the
+ * footer/nav in sync: a route in one and not the others is a bug.
  *
- * Private application routes (Phase 2+ of the product build: /app/*, auth,
- * billing) must never be added. Nothing in this file touches them.
- *
- * Keep in sync with docs/ROUTE_MANIFEST.md.
+ * Private application routes (/dashboard/*, /admin/*, /api/*) must never be
+ * added. Nothing in this file touches them.
  */
 
 type Entry = {
@@ -38,7 +32,7 @@ const CORE: Entry[] = [
   { path: "/refund-policy", priority: 0.3, changeFrequency: "yearly" },
 ];
 
-/** Phase 2 search-intent landing pages. */
+/** Search-intent landing pages. */
 const SOLUTIONS: Entry[] = [
   { path: "/ai-video-repurposing", priority: 0.9, changeFrequency: "monthly" },
   { path: "/ai-clip-generator", priority: 0.9, changeFrequency: "monthly" },
@@ -49,13 +43,38 @@ const SOLUTIONS: Entry[] = [
   { path: "/for-agencies", priority: 0.8, changeFrequency: "monthly" },
 ];
 
+const COMPARISON_SLUGS = [
+  "opusclip-alternative",
+  "klap-alternative",
+  "vizard-alternative",
+];
+
+const TOOL_SLUGS = [
+  "clip-duration-calculator",
+  "video-aspect-ratio-calculator",
+  "video-repurposing-calculator",
+];
+
+const ARTICLE_SLUGS = [
+  "how-to-turn-long-videos-into-short-clips",
+  "how-ai-video-clipping-works",
+  "how-to-make-podcast-clips",
+  "multiple-clips-from-one-podcast",
+  "convert-interviews-into-short-videos",
+  "how-to-repurpose-youtube-videos",
+  "how-to-repurpose-webinars",
+  "how-to-add-captions-to-short-videos",
+  "best-ai-video-repurposing-tools",
+  "ai-video-repurposing-cost-guide",
+];
+
 export default function sitemap(): MetadataRoute.Sitemap {
-  const defaultModified = new Date("2026-12-01T00:00:00+00:00");
+  const defaultModified = new Date("2026-12-03T00:00:00+00:00");
 
   const comparison: Entry[] = [
     { path: "/compare", priority: 0.8, changeFrequency: "monthly" },
-    ...COMPETITORS.map((competitor) => ({
-      path: `/compare/${competitor.slug}-alternative`,
+    ...COMPARISON_SLUGS.map((slug) => ({
+      path: `/compare/${slug}`,
       priority: 0.8,
       changeFrequency: "monthly" as const,
     })),
@@ -63,8 +82,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const tools: Entry[] = [
     { path: "/tools", priority: 0.6, changeFrequency: "monthly" },
-    ...TOOLS.map((tool) => ({
-      path: `/tools/${tool.slug}`,
+    ...TOOL_SLUGS.map((slug) => ({
+      path: `/tools/${slug}`,
       priority: 0.7,
       changeFrequency: "monthly" as const,
     })),
@@ -72,11 +91,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const blog: Entry[] = [
     { path: "/blog", priority: 0.7, changeFrequency: "weekly" },
-    ...ARTICLES.map((article) => ({
-      path: `/blog/${article.slug}`,
+    ...ARTICLE_SLUGS.map((slug) => ({
+      path: `/blog/${slug}`,
       priority: 0.7,
       changeFrequency: "monthly" as const,
-      lastModified: article.updated,
     })),
   ];
 
