@@ -240,7 +240,7 @@ export function ClipCarousel({
           type="button"
           onClick={() => scrollToIndex(firstVisible - 1)}
           disabled={!canPrev}
-          className="flex size-10 items-center justify-center rounded-pill border border-line bg-white text-ink transition-colors duration-150 hover:bg-surface disabled:opacity-40 disabled:hover:bg-white"
+          className="flex size-10 items-center justify-center rounded-control border border-line bg-white text-ink transition-colors duration-150 hover:bg-surface disabled:opacity-40 disabled:hover:bg-white"
         >
           <span className="sr-only">Previous clips</span>
           <ChevronLeft className="size-4" />
@@ -249,7 +249,7 @@ export function ClipCarousel({
           type="button"
           onClick={() => scrollToIndex(firstVisible + 1)}
           disabled={!canNext}
-          className="flex size-10 items-center justify-center rounded-pill border border-line bg-white text-ink transition-colors duration-150 hover:bg-surface disabled:opacity-40 disabled:hover:bg-white"
+          className="flex size-10 items-center justify-center rounded-control border border-line bg-white text-ink transition-colors duration-150 hover:bg-surface disabled:opacity-40 disabled:hover:bg-white"
         >
           <span className="sr-only">Next clips</span>
           <ChevronRight className="size-4" />
@@ -270,6 +270,11 @@ export function ClipCarousel({
           tabIndex={0}
           className={cn(
             "no-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain scroll-smooth",
+            // The track is wider than the page. `contain: paint` keeps that
+            // width out of the document's scrollable area, so the page itself
+            // never reports a horizontal overflow (and full-page captures,
+            // 100vw calculations and centring stay honest).
+            "[contain:paint]",
             // Edge bleed on mobile communicates that the row scrolls. The
             // matching scroll-padding stops snap-align from eating the gutter.
             "px-5 pb-2 scroll-pl-5 sm:px-0 sm:scroll-pl-0",
@@ -297,7 +302,7 @@ export function ClipCarousel({
                 )}
               >
                 <article
-                  className="group relative overflow-hidden rounded-panel border border-line bg-surface shadow-card"
+                  className="group relative overflow-hidden rounded-photo bg-surface"
                   aria-roledescription="slide"
                   aria-label={`${clip.category}: ${clip.title}`}
                 >
@@ -383,14 +388,14 @@ export function ClipCarousel({
 
                 {/* Title sits under the frame: the source clips already carry
                     burned-in captions, so an overlaid title would collide. */}
-                <p className="mt-3 min-h-[2.75rem] text-base font-medium leading-snug text-ink">
+                <p className="text-copy mt-3 min-h-[2.75rem] font-medium leading-snug text-ink">
                   {clip.title}
                 </p>
 
                 <button
                   type="button"
                   onClick={() => openLightbox(clip)}
-                  className="mt-2.5 flex min-h-10 w-full items-center justify-center rounded-pill border border-line bg-white text-sm font-medium text-body transition-colors duration-150 hover:border-line-strong hover:text-ink"
+                  className="mt-2.5 flex min-h-10 w-full items-center justify-center rounded-control bg-surface px-4 text-[1rem] font-medium text-body transition-colors duration-150 hover:bg-surface-2 hover:text-ink"
                 >
                   Open larger preview
                   <span className="sr-only"> of {clip.title}</span>
@@ -413,7 +418,7 @@ export function ClipCarousel({
           if (event.target === dialogRef.current) setLightbox(null);
         }}
         aria-label="Clip preview"
-        className="m-auto max-h-[92dvh] w-[min(92vw,420px)] rounded-panel border border-line bg-white p-0 shadow-float backdrop:bg-ink/55 backdrop:backdrop-blur-sm"
+        className="m-auto max-h-[92dvh] w-[min(92vw,420px)] rounded-tile bg-white p-0 shadow-float backdrop:bg-ink/55 backdrop:backdrop-blur-sm"
       >
         {lightbox ? (
           <div className="flex flex-col">
@@ -429,7 +434,7 @@ export function ClipCarousel({
               <button
                 type="button"
                 onClick={() => setLightbox(null)}
-                className="flex size-9 shrink-0 items-center justify-center rounded-pill border border-line text-body transition-colors duration-150 hover:bg-surface hover:text-ink"
+                className="flex size-9 shrink-0 items-center justify-center rounded-control border border-line text-body transition-colors duration-150 hover:bg-surface hover:text-ink"
               >
                 <span className="sr-only">Close preview</span>
                 <Close className="size-4" />

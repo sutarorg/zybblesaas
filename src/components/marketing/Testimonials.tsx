@@ -1,6 +1,8 @@
 import Image from "next/image";
 import { publishedTestimonials } from "@/content/testimonials";
+import { cn } from "@/lib/cn";
 import { Container, SectionHeading } from "@/components/ui/Section";
+import { QuoteMark } from "@/components/ui/Icons";
 
 /**
  * Nine owner-supplied quotes, rendered verbatim.
@@ -15,7 +17,14 @@ import { Container, SectionHeading } from "@/components/ui/Section";
  *  - the name stays in text, which is the only identity claim on the card.
  *
  * Still deliberately absent: job titles, employers, handles, locations and
- * star ratings. None were supplied, so none is invented.
+ * star ratings. None were supplied, so none is invented. The reference shows
+ * a handle under each name; add `handle` to the content file when the owner
+ * supplies real ones.
+ *
+ * Layout is CSS multi-column. From `xl` two forced breaks make the cards read
+ * 1-2-3 / 4-5-6 / 7-8-9 down three columns, with the middle column starting
+ * 50px lower as the reference staggers it. From `md` there are two columns
+ * (5 + 4) and no stagger; below that, one column.
  */
 export function Testimonials() {
   const testimonials = publishedTestimonials();
@@ -24,7 +33,7 @@ export function Testimonials() {
   return (
     <section
       id="testimonials"
-      className="section-y scroll-mt-24 bg-surface"
+      className="section-y scroll-mt-24"
       aria-labelledby="testimonials-heading"
     >
       <Container>
@@ -35,33 +44,40 @@ export function Testimonials() {
           id="testimonials-heading"
         />
 
-        <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:mt-12 lg:grid-cols-3 lg:gap-5">
-          {testimonials.map((testimonial) => (
-            <li key={testimonial.id}>
-              <figure className="flex h-full flex-col rounded-card border border-line bg-white p-5 sm:p-6">
-                <span
-                  aria-hidden="true"
-                  className="text-[1.5rem] font-semibold leading-none text-violet"
-                >
-                  &ldquo;
-                </span>
-                <blockquote className="mt-3 flex-1">
-                  <p className="text-base leading-relaxed text-body">
-                    {testimonial.quote}
+        <ul className="mt-12 columns-1 gap-5 md:columns-2 lg:mt-14 xl:columns-3">
+          {testimonials.map((testimonial, index) => (
+            <li
+              key={testimonial.id}
+              className={cn(
+                "mb-5 break-inside-avoid",
+                // Two columns from `md`: 5 + 4 cards.
+                index === 4 && "md:break-after-column xl:break-after-auto",
+                // Three columns from `xl`: 3 + 3 + 3, middle column 50px lower.
+                index === 3 && "xl:break-before-column xl:pt-[3.125rem]",
+                index === 5 && "xl:break-after-column",
+              )}
+            >
+              <figure className="rounded-tile bg-surface p-6 lg:p-[1.5625rem]">
+                <QuoteMark className="h-3 w-4 text-violet" />
+                <blockquote className="mt-4">
+                  <p className="text-[1.25rem] leading-[1.65] text-ink">
+                    <HighlightedQuote
+                      quote={testimonial.quote}
+                      highlight={testimonial.highlight}
+                    />
                   </p>
                 </blockquote>
-                <figcaption className="mt-5 flex items-center gap-3 border-t border-line pt-4">
-                  <span className="relative size-10 shrink-0 overflow-hidden rounded-pill bg-violet-light">
+                <figcaption className="mt-6 flex items-center gap-3.5 border-t border-line pt-5">
+                  <span className="relative size-[2.8125rem] shrink-0 overflow-hidden rounded-pill bg-violet-light">
                     <Image
-                      src={testimonial.avatar}
+                      src={testimonial.avatarSmall}
                       alt=""
-                      width={40}
-                      height={40}
-                      sizes="40px"
-                      className="size-full object-cover"
+                      fill
+                      sizes="45px"
+                      className="object-cover"
                     />
                   </span>
-                  <span className="text-base font-medium text-ink">
+                  <span className="text-[1.1875rem] font-bold tracking-[-0.01em] text-ink">
                     {testimonial.name}
                   </span>
                 </figcaption>
@@ -71,5 +87,31 @@ export function Testimonials() {
         </ul>
       </Container>
     </section>
+  );
+}
+
+/**
+ * Marks one phrase inside a quote with a highlighter. The words are never
+ * changed — only wrapped — and a phrase that is not found verbatim renders
+ * the quote plain rather than guessing.
+ */
+function HighlightedQuote({
+  quote,
+  highlight,
+}: {
+  quote: string;
+  highlight?: string;
+}) {
+  const index = highlight ? quote.indexOf(highlight) : -1;
+  if (!highlight || index === -1) return <>{quote}</>;
+
+  return (
+    <>
+      {quote.slice(0, index)}
+      <mark className="rounded-[0.1875rem] bg-highlight px-1 text-ink [box-decoration-break:clone]">
+        {highlight}
+      </mark>
+      {quote.slice(index + highlight.length)}
+    </>
   );
 }

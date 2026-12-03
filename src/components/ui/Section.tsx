@@ -27,7 +27,7 @@ export function Eyebrow({
   return (
     <p
       className={cn(
-        "flex items-center gap-2 text-eyebrow font-medium tracking-[0.01em]",
+        "flex items-center gap-3.5 text-[1.0625rem] font-bold leading-none tracking-[0.016em]",
         tone === "onDark" ? "text-white/70" : "text-body",
         className,
       )}
@@ -35,8 +35,8 @@ export function Eyebrow({
       <span
         aria-hidden="true"
         className={cn(
-          "h-[3px] w-3.5 rounded-pill",
-          tone === "onDark" ? "bg-white/45" : "bg-violet",
+          "h-[4.5px] w-3 shrink-0 rounded-pill",
+          tone === "onDark" ? "bg-white/45" : "bg-body",
         )}
       />
       {children}
@@ -70,7 +70,7 @@ export function SectionHeading({
   return (
     <div
       className={cn(
-        "flex flex-col gap-3",
+        "flex flex-col gap-4",
         align === "center" ? "items-center text-center" : "items-start",
         className,
       )}
@@ -79,7 +79,7 @@ export function SectionHeading({
       <Tag
         id={id}
         className={cn(
-          "text-section max-w-[18ch] sm:max-w-none",
+          "text-section",
           tone === "onDark" ? "text-white" : "text-ink",
         )}
       >
@@ -114,7 +114,7 @@ export function SectionLede({
   return (
     <p
       className={cn(
-        "max-w-[58ch] text-lg leading-relaxed text-body",
+        "text-lede max-w-[46rem] text-body",
         align === "center" && "mx-auto text-center",
         className,
       )}

@@ -81,23 +81,26 @@ export default function HowItWorksPage() {
             {DETAIL.map((item) => (
               <li
                 key={item.step}
-                className="rounded-panel border border-line bg-white p-6 sm:p-8"
+                className="rounded-tile bg-surface p-6 sm:p-8 lg:p-10"
               >
                 <div className="flex items-baseline gap-4">
-                  <span className="text-xl font-semibold tabular-nums text-violet">
+                  <span className="text-[1.3125rem] font-semibold tabular-nums text-violet">
                     {item.step}
                   </span>
-                  <h3 className="text-2xl text-ink">{item.title}</h3>
+                  <h3 className="text-subsection text-ink">{item.title}</h3>
                 </div>
-                <p className="mt-3 text-base leading-relaxed text-body">
+                <p className="mt-3 text-[1.125rem] leading-[1.6] text-body">
                   {item.body}
                 </p>
                 <ul className="mt-4 flex flex-col gap-2">
                   {item.notes.map((note) => (
-                    <li key={note} className="flex gap-2.5 text-base text-body">
+                    <li
+                      key={note}
+                      className="flex gap-2.5 text-[1.0625rem] leading-[1.6] text-body"
+                    >
                       <span
                         aria-hidden="true"
-                        className="mt-[0.5rem] size-1.5 shrink-0 rounded-pill bg-violet"
+                        className="mt-[0.55rem] size-1.5 shrink-0 rounded-pill bg-violet"
                       />
                       {note}
                     </li>

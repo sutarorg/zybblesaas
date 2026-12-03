@@ -1,10 +1,27 @@
 import type { Metadata, Viewport } from "next";
-import { GeistSans } from "geist/font/sans";
+import localFont from "next/font/local";
 import { GeistMono } from "geist/font/mono";
 import "./globals.css";
 import { SITE } from "@/content/site";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { graph, organizationSchema, websiteSchema } from "@/lib/schema";
+
+/**
+ * Figtree, self-hosted from the static files in ./fonts (copied from the
+ * @fontsource/figtree package, SIL OFL 1.1 — see ./fonts/FIGTREE-LICENSE.txt).
+ * Loaded through next/font/local rather than next/font/google so the build
+ * never depends on reaching Google, and so the browser never does either.
+ */
+const Figtree = localFont({
+  src: [
+    { path: "./fonts/figtree-latin-400-normal.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/figtree-latin-500-normal.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/figtree-latin-600-normal.woff2", weight: "600", style: "normal" },
+    { path: "./fonts/figtree-latin-700-normal.woff2", weight: "700", style: "normal" },
+  ],
+  variable: "--font-figtree",
+  display: "swap",
+});
 
 /**
  * Root layout: document shell only.
@@ -34,7 +51,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#ffffff",
+  themeColor: "#fbfbfd",
   colorScheme: "light",
 };
 
@@ -44,7 +61,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${GeistSans.variable} ${GeistMono.variable} h-full`}
+      className={`${Figtree.variable} ${GeistMono.variable} h-full`}
       suppressHydrationWarning
     >
       <body className="flex min-h-full flex-col bg-canvas">

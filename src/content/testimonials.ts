@@ -30,6 +30,19 @@ export type Testimonial = {
    * in here and add the permission to `authorisedByAuthor`.
    */
   avatar: string;
+  /**
+   * 192px WebP derivative of `avatar`, used wherever the avatar is drawn
+   * small (the hero stack and the cards). The 1024px originals are ~850KB
+   * each, which is far too much to ship for a 45px circle.
+   */
+  avatarSmall: string;
+  /**
+   * A phrase from `quote` to mark with a highlighter behind it.
+   *
+   * Must be an exact substring of the quote — the words are never changed,
+   * only marked. If it is missing or does not match, the quote renders plain.
+   */
+  highlight?: string;
   /** Owner has confirmed this is a real quote from a real customer. */
   verifiedGenuine: boolean;
   /** The person named has authorised publication of their name and quote. */
@@ -44,6 +57,9 @@ export const TESTIMONIALS: Testimonial[] = [
     id: "sarah-mitchell",
     name: "Sarah Mitchell",
     avatar: "/images/avatars/testimonial-01.png",
+    avatarSmall: "/images/avatars/sm/testimonial-01.webp",
+    highlight:
+      "a week's worth of content",
     quote:
       "Honestly, Zybble has saved me so many hours. I turn one video into a week's worth of content without the usual headache. Not sure how I managed before it.",
     verifiedGenuine: false,
@@ -56,6 +72,9 @@ export const TESTIMONIALS: Testimonial[] = [
     id: "jake-thompson",
     name: "Jake Thompson",
     avatar: "/images/avatars/testimonial-02.png",
+    avatarSmall: "/images/avatars/sm/testimonial-02.webp",
+    highlight:
+      "Sunday is officially mine again",
     quote:
       "I used to spend my Sundays repurposing content. Now Zybble handles most of it in minutes. Sunday is officially mine again.",
     verifiedGenuine: false,
@@ -68,6 +87,9 @@ export const TESTIMONIALS: Testimonial[] = [
     id: "emily-carter",
     name: "Emily Carter",
     avatar: "/images/avatars/testimonial-03.png",
+    avatarSmall: "/images/avatars/sm/testimonial-03.webp",
+    highlight:
+      "part of my daily workflow",
     quote:
       "As a solo creator, wearing 10 different hats gets exhausting. Zybble makes content repurposing feel effortless. It's become part of my daily workflow.",
     verifiedGenuine: false,
@@ -80,6 +102,9 @@ export const TESTIMONIALS: Testimonial[] = [
     id: "brandon-wilson",
     name: "Brandon Wilson",
     avatar: "/images/avatars/testimonial-04.png",
+    avatarSmall: "/images/avatars/sm/testimonial-04.webp",
+    highlight:
+      "sounds like me",
     quote:
       "Didn't expect to like it this much. The content actually sounds like me, not some generic AI robot. That's what sold me.",
     verifiedGenuine: false,
@@ -92,6 +117,9 @@ export const TESTIMONIALS: Testimonial[] = [
     id: "olivia-bennett",
     name: "Olivia Bennett",
     avatar: "/images/avatars/testimonial-05.png",
+    avatarSmall: "/images/avatars/sm/testimonial-05.webp",
+    highlight:
+      "One recording, multiple platforms",
     quote:
       "We started getting so much more mileage out of every podcast episode. One recording, multiple platforms, endless possibilities. Zybble just makes sense.",
     verifiedGenuine: false,
@@ -104,6 +132,9 @@ export const TESTIMONIALS: Testimonial[] = [
     id: "ryan-cooper",
     name: "Ryan Cooper",
     avatar: "/images/avatars/testimonial-06.png",
+    avatarSmall: "/images/avatars/sm/testimonial-06.webp",
+    highlight:
+      "content ready to go almost immediately",
     quote:
       "Simple, fast, and actually useful. No complicated setup or learning curve. I uploaded my first video and had content ready to go almost immediately.",
     verifiedGenuine: false,
@@ -116,6 +147,9 @@ export const TESTIMONIALS: Testimonial[] = [
     id: "jessica-morgan",
     name: "Jessica Morgan",
     avatar: "/images/avatars/testimonial-07.png",
+    avatarSmall: "/images/avatars/sm/testimonial-07.webp",
+    highlight:
+      "Absolute game changer!",
     quote:
       "Content consistency used to be my biggest struggle. Now I've got posts ready before I even think about what to publish. Absolute game changer!",
     verifiedGenuine: false,
@@ -128,6 +162,9 @@ export const TESTIMONIALS: Testimonial[] = [
     id: "tyler-brooks",
     name: "Tyler Brooks",
     avatar: "/images/avatars/testimonial-08.png",
+    avatarSmall: "/images/avatars/sm/testimonial-08.webp",
+    highlight:
+      "written by AI",
     quote:
       "I'm pretty picky about AI tools, but Zybble genuinely impressed me. It gets the job done without making everything sound like it was written by AI.",
     verifiedGenuine: false,
@@ -140,6 +177,9 @@ export const TESTIMONIALS: Testimonial[] = [
     id: "amanda-foster",
     name: "Amanda Foster",
     avatar: "/images/avatars/testimonial-09.png",
+    avatarSmall: "/images/avatars/sm/testimonial-09.webp",
+    highlight:
+      "without constantly adding to our workload",
     quote:
       "Running a small marketing agency means juggling a million things. Zybble helps us create more content for clients without constantly adding to our workload. Love it.",
     verifiedGenuine: false,

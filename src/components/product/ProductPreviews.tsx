@@ -89,10 +89,13 @@ export function ClipsWorkspacePreview({ className }: { className?: string }) {
         </span>
       </div>
 
-      <div className="grid grid-cols-4 gap-2">
+      {/* Five columns of slightly cropped vertical clips on wide screens, so
+          all ten fit in two rows and the whole window sits inside the hero
+          photo instead of running off it. */}
+      <div className="grid grid-cols-4 gap-2 lg:grid-cols-5">
         {SAMPLE_CLIPS.map((clip, index) => (
           <figure key={clip.id} className="min-w-0">
-            <ClipThumb index={index} className="aspect-[9/16]" />
+            <ClipThumb index={index} className="aspect-[9/16] lg:aspect-[9/14]" />
             <figcaption className="mt-1.5">
               <p className="truncate text-[10px] font-medium text-ink">
                 Clip {String(index + 1).padStart(2, "0")}
@@ -270,7 +273,7 @@ export function MultiClipPreview() {
       </div>
 
       <div className="mt-2 grid grid-cols-4 gap-1.5">
-        {SAMPLE_CLIPS.map((clip, index) => (
+        {SAMPLE_CLIPS.slice(0, 4).map((clip, index) => (
           <ClipThumb
             key={clip.id}
             index={index}
@@ -396,7 +399,7 @@ export function ProjectReadyPreview() {
       </p>
 
       <div className="mt-2.5 grid grid-cols-4 gap-1.5">
-        {SAMPLE_CLIPS.map((clip, index) => (
+        {SAMPLE_CLIPS.slice(0, 4).map((clip, index) => (
           <ClipThumb key={clip.id} index={index} className="aspect-[9/16]" />
         ))}
       </div>

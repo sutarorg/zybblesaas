@@ -1,15 +1,22 @@
 import Image from "next/image";
+import type { CSSProperties } from "react";
 import { ButtonLink } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Section";
 import { ProjectReadyPreview } from "@/components/product/ProductPreviews";
 
+/**
+ * Closing panel: copy and one action on grey, a product card on a photo.
+ *
+ * One button by default. Pages that have a genuine second destination pass
+ * `secondary`.
+ */
 export function FinalCta({
   headingLead = "Your next great",
   headingTrail = "clip starts here.",
   body = "Stop spending hours manually repurposing videos. Let Zybble help you create more from every recording.",
   ctaLabel = "Start Creating Free",
   ctaHref = "/pricing",
-  secondary = { label: "Watch examples", href: "/examples" },
+  secondary = null,
 }: {
   headingLead?: string;
   headingTrail?: string;
@@ -19,40 +26,40 @@ export function FinalCta({
   secondary?: { label: string; href: string } | null;
 }) {
   return (
-    <section className="section-y pt-0" aria-labelledby="final-cta-heading">
+    <section className="section-y" aria-labelledby="final-cta-heading">
       <Container>
-        <div className="grid overflow-hidden rounded-panel border border-line bg-surface lg:grid-cols-2">
-          <div className="flex flex-col justify-center px-6 py-10 sm:px-10 lg:px-12 lg:py-14">
+        <div className="grid overflow-hidden rounded-tile lg:grid-cols-2">
+          <div className="flex flex-col justify-center bg-surface px-6 py-10 sm:px-10 lg:px-[3.125rem] lg:py-14">
             <h2 id="final-cta-heading" className="text-section text-ink">
               {headingLead}
               <br />
               <span className="font-normal text-body">{headingTrail}</span>
             </h2>
-            <p className="mt-4 max-w-[44ch] text-base leading-relaxed text-body">
-              {body}
-            </p>
-            <div className="mt-7 flex flex-col gap-2.5 sm:flex-row">
-              <ButtonLink href={ctaHref} size="lg" withArrow>
+            <p className="text-copy mt-5 max-w-[30rem] text-body">{body}</p>
+            <div className="mt-8 flex flex-col gap-2.5 sm:flex-row">
+              <ButtonLink href={ctaHref} withArrow>
                 {ctaLabel}
               </ButtonLink>
               {secondary ? (
-                <ButtonLink href={secondary.href} variant="secondary" size="lg">
+                <ButtonLink href={secondary.href} variant="secondary">
                   {secondary.label}
                 </ButtonLink>
               ) : null}
             </div>
           </div>
 
-          <div className="relative flex min-h-[300px] items-center justify-center overflow-hidden px-6 py-10 sm:px-10 lg:min-h-[380px]">
+          <div className="@container relative flex aspect-[760/547] items-center justify-center overflow-hidden lg:aspect-auto lg:h-[34.1875rem]">
             <Image
               src="/images/backdrops/cta-backdrop.webp"
               alt=""
-              width={1264}
-              height={848}
-              sizes="(max-width: 1024px) 100vw, 600px"
-              className="absolute inset-0 size-full object-cover"
+              fill
+              sizes="(max-width: 1024px) 100vw, 760px"
+              className="object-cover saturate-[1.5] contrast-[1.06]"
             />
-            <div className="relative">
+            <div
+              className="mock-fit relative w-full max-w-[18.75rem]"
+              style={{ "--fit": 80, "--mock-w": "18.75rem" } as CSSProperties}
+            >
               <ProjectReadyPreview />
             </div>
           </div>

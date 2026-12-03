@@ -571,3 +571,136 @@ export function History(props: IconProps) {
     </svg>
   );
 }
+
+/* ==========================================================================
+   Recording formats (hero row and the chips under "Three steps")
+   ========================================================================== */
+
+export function Mic(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <rect x="5.6" y="1.8" width="4.8" height="7.6" rx="2.4" />
+      <path d="M3.4 7.6a4.6 4.6 0 0 0 9.2 0M8 12.2v2" />
+    </svg>
+  );
+}
+
+export function Messages(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M2.2 4.2a1.6 1.6 0 0 1 1.6-1.6h6a1.6 1.6 0 0 1 1.6 1.6v3.6a1.6 1.6 0 0 1-1.6 1.6H6l-2.6 2v-2A1.6 1.6 0 0 1 2.2 7.8z" />
+      <path d="M11.4 6.2h.8a1.6 1.6 0 0 1 1.6 1.6v2.6a1.6 1.6 0 0 1-1.6 1.6h-.4v1.8l-2.2-1.8H8" />
+    </svg>
+  );
+}
+
+export function Presentation(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <rect x="1.8" y="2.4" width="12.4" height="8" rx="1.6" />
+      <path d="M8 10.4v3.2M5.4 13.6h5.2M5.6 7.6l1.8-2 1.6 1.4 1.8-2.4" />
+    </svg>
+  );
+}
+
+export function Users(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <circle cx="6" cy="5.4" r="2.4" />
+      <path d="M1.8 13.2a4.2 4.2 0 0 1 8.4 0" />
+      <path d="M10.4 3.4a2.2 2.2 0 0 1 0 4.2M11.6 9.6a4 4 0 0 1 2.6 3.6" />
+    </svg>
+  );
+}
+
+export function Cap(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M1.6 6.2 8 3l6.4 3.2L8 9.4z" />
+      <path d="M4.2 7.6v3.2c0 .9 1.7 1.8 3.8 1.8s3.8-.9 3.8-1.8V7.6M14.4 6.2v4" />
+    </svg>
+  );
+}
+
+export function Broadcast(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <circle cx="8" cy="8" r="1.8" />
+      <path d="M4.6 4.6a4.8 4.8 0 0 0 0 6.8M11.4 4.6a4.8 4.8 0 0 1 0 6.8M2.6 2.6a7.6 7.6 0 0 0 0 10.8M13.4 2.6a7.6 7.6 0 0 1 0 10.8" />
+    </svg>
+  );
+}
+
+/* ==========================================================================
+   Marks
+   ========================================================================== */
+
+/** The opening double quote that sits above every testimonial. */
+export function QuoteMark(props: IconProps) {
+  return (
+    <svg
+      width={16}
+      height={12}
+      viewBox="0 0 16 12"
+      fill="currentColor"
+      aria-hidden
+      focusable={false}
+      {...props}
+    >
+      <path d="M0 7.4C0 3.4 2.2.9 5.6 0l.7 1.9C4.3 2.6 3.2 4 3.1 5.6c1.4.1 2.5 1.2 2.5 2.6C5.6 9.8 4.6 11 3.2 11 1.3 11 0 9.6 0 7.4z" />
+      <path d="M10.4 7.4c0-4 2.2-6.5 5.6-7.4l.7 1.9c-2 .7-3.1 2.1-3.2 3.7 1.4.1 2.5 1.2 2.5 2.6 0 1.6-1 2.8-2.4 2.8-1.9 0-3.2-1.4-3.2-3.6z" />
+    </svg>
+  );
+}
+
+/* ==========================================================================
+   Social marks (only rendered when a real, verified profile URL exists)
+   ========================================================================== */
+
+export function XSocial(props: IconProps) {
+  return (
+    <svg
+      width={16}
+      height={16}
+      viewBox="0 0 16 16"
+      fill="currentColor"
+      aria-hidden
+      focusable={false}
+      {...props}
+    >
+      <path d="M12.3 1.5h2.3L9.9 7.2l5.5 7.3h-4.3L7.7 10.4 3.9 14.5H1.6l5-5.8L1.3 1.5h4.4l3 4 3.6-4zM11.6 13h1.3L4.9 2.9H3.5z" />
+    </svg>
+  );
+}
+
+export function YouTubeSocial(props: IconProps) {
+  return (
+    <svg
+      width={16}
+      height={16}
+      viewBox="0 0 16 16"
+      fill="currentColor"
+      aria-hidden
+      focusable={false}
+      {...props}
+    >
+      <path d="M15.2 4.6a1.9 1.9 0 0 0-1.3-1.3C12.7 3 8 3 8 3s-4.7 0-5.9.3a1.9 1.9 0 0 0-1.3 1.3C.5 5.8.5 8 .5 8s0 2.2.3 3.4a1.9 1.9 0 0 0 1.3 1.3C3.3 13 8 13 8 13s4.7 0 5.9-.3a1.9 1.9 0 0 0 1.3-1.3c.3-1.2.3-3.4.3-3.4s0-2.2-.3-3.4zM6.5 10.3V5.7L10.4 8z" />
+    </svg>
+  );
+}
+
+export function LinkedInSocial(props: IconProps) {
+  return (
+    <svg
+      width={16}
+      height={16}
+      viewBox="0 0 16 16"
+      fill="currentColor"
+      aria-hidden
+      focusable={false}
+      {...props}
+    >
+      <path d="M3.4 14.5H.9V5.4h2.5zM2.2 4.1a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zM14.5 14.5H12V10c0-1.1-.4-1.8-1.4-1.8-.7 0-1.2.5-1.4 1-.1.2-.1.5-.1.8v4.5H6.7V5.4h2.4v1.2c.3-.5 1.1-1.3 2.6-1.3 1.9 0 2.8 1.2 2.8 3.7z" />
+    </svg>
+  );
+}

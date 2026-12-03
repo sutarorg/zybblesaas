@@ -77,3 +77,25 @@ export const FAQ_ITEMS: FaqItem[] = [
       "Your uploads are used to produce your clips. They are not sold, and they are not used to train models that serve other customers. Files are stored only as long as needed to run the service and to let you download your results, and you can delete a project and its files from your account. The Privacy Policy explains what is stored, for how long and who processes it.",
   },
 ];
+
+/**
+ * The six questions the homepage shows. The full list stays on /pricing,
+ * /how-it-works and the Help Center; the homepage answers the ones a first
+ * visit actually asks and points at the contact form for the rest.
+ */
+export const HOME_FAQ_IDS = [
+  "what-is-zybble",
+  "supported-videos",
+  "credit-calculation",
+  "clip-generation",
+  "downloads",
+  "one-time-purchase",
+] as const;
+
+export function homeFaqItems(): FaqItem[] {
+  return HOME_FAQ_IDS.map((id) => {
+    const item = FAQ_ITEMS.find((entry) => entry.id === id);
+    if (!item) throw new Error(`Unknown FAQ id: ${id}`);
+    return item;
+  });
+}
