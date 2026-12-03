@@ -1,0 +1,66 @@
+import type { Metadata, Viewport } from "next";
+import { GeistSans } from "geist/font/sans";
+import { GeistMono } from "geist/font/mono";
+import "./globals.css";
+import { SITE } from "@/content/site";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { graph, organizationSchema, websiteSchema } from "@/lib/schema";
+
+/**
+ * Root layout: document shell only.
+ *
+ * The site header and footer live in `(marketing)/layout.tsx` rather than
+ * here, so the authentication pages in `(auth)` can present a focused,
+ * distraction-free surface without the marketing navigation. Route groups do
+ * not appear in the URL, so every public path is unchanged.
+ */
+
+export const metadata: Metadata = {
+  metadataBase: new URL(SITE.url),
+  title: {
+    default: `${SITE.name} — ${SITE.shortDescription}`,
+    template: `%s | ${SITE.name}`,
+  },
+  description: SITE.description,
+  applicationName: SITE.name,
+  openGraph: {
+    type: "website",
+    siteName: SITE.name,
+    locale: SITE.locale,
+  },
+  twitter: { card: "summary_large_image" },
+  robots: { index: true, follow: true },
+  formatDetection: { telephone: false },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#ffffff",
+  colorScheme: "light",
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{ children: React.ReactNode }>) {
+  return (
+    <html
+      lang="en"
+      className={`${GeistSans.variable} ${GeistMono.variable} h-full`}
+      suppressHydrationWarning
+    >
+      <body className="flex min-h-full flex-col bg-canvas">
+        {/* Site-wide identity. Page graphs reference these by @id rather than
+            repeating them. */}
+        <JsonLd json={graph([organizationSchema(), websiteSchema()])} />
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-control focus:bg-violet focus:px-4 focus:py-2.5 focus:text-base focus:font-medium focus:text-white"
+        >
+          Skip to content
+        </a>
+        <main id="main" className="flex flex-1 flex-col">
+          {children}
+        </main>
+      </body>
+    </html>
+  );
+}

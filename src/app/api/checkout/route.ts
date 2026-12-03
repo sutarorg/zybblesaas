@@ -1,0 +1,158 @@
+import { connection } from "next/server";
+import { z } from "zod";
+import { requireUser } from "@/lib/authz";
+import {
+  fail,
+  created as createdResponse,
+  methodNotAllowed,
+  parseBody,
+  toResponse,
+} from "@/lib/api/respond";
+import { createAdminClient } from "@/lib/supabase/admin";
+import {
+  CheckoutError,
+  createCheckout,
+} from "@/lib/payments/dodo";
+import { expectedAmountCents, findPack } from "@/lib/payments/catalog";
+import { serverEnv } from "@/lib/env";
+
+/**
+ * Starts a purchase.
+ *
+ * The request carries a **package slug** and nothing else. Product id,
+ * price and credit quantity all come from the server-side catalogue, so a
+ * tampered request can at most name a pack that exists — and even then the
+ * credits that arrive are decided by the webhook after it has verified the
+ * payment against that same catalogue.
+ *
+ * Order of operations matters:
+ *
+ *   1. the order row is created and marked pending;
+ *   2. the Dodo session is created;
+ *   3. the session id is written back to the order.
+ *
+ * If step 2 fails, the order is left pending with no session — which is
+ * visible and reconcilable. If the order were created only after the
+ * provider accepted, a provider timeout would leave us with nothing to
+ * investigate.
+ *
+ * Nothing here grants credits. A redirect back from checkout is not proof
+ * of payment.
+ */
+
+const schema = z.object({
+  pack: z.enum(["starter", "creator", "studio"]),
+});
+
+export async function POST(request: Request) {
+
+  // Marks the handler as request-scoped under Cache Components, which
+  // forbid the `dynamic` segment config. These routes authenticate a caller
+  // and call external services; none of that can happen at build time.
+  await connection();
+  try {
+  // Marks the handler as request-scoped under Cache Components, which
+  // forbid the `dynamic` segment config. These routes authenticate a caller
+  // and call external services; none of that can happen at build time.
+  await connection();
+
+    const user = await requireUser();
+    const parsed = await parseBody(request, schema);
+    if (!parsed.ok) return parsed.response;
+
+    const pack = findPack(parsed.data.pack);
+    if (!pack) {
+      return fail(400, "unknown_pack", "That credit pack does not exist.");
+    }
+
+    const env = serverEnv();
+    const productId = env[pack.envKey];
+    if (!productId) {
+      return fail(
+        503,
+        "not_configured",
+        "Payments are not configured yet. Nothing was charged.",
+      );
+    }
+
+    const db = createAdminClient();
+
+    // The customer's name and email come from their own profile, not from
+    // the request. What is shown at checkout should match the account.
+    const { data: profile } = await db
+      .from("profiles")
+      .select("email, full_name")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    const orderId = crypto.randomUUID();
+    const { error: orderError } = await db.from("checkout_orders").insert({
+      id: orderId,
+      user_id: user.id,
+      pack_slug: pack.slug,
+      dodo_product_id: productId,
+      credits: pack.credits,
+      amount_usd: pack.priceUsd,
+      currency: "USD",
+      status: "pending",
+    });
+
+    if (orderError) {
+      console.error("[checkout] could not create the order:", orderError);
+      return fail(500, "internal_error", "The order could not be created.");
+    }
+
+    const appUrl = env.APP_BASE_URL.replace(/\/$/, "");
+    let session: { sessionId: string; checkoutUrl: string };
+    try {
+      session = await createCheckout({
+        orderId,
+        packSlug: pack.slug,
+        userId: user.id,
+        email: profile?.email ?? user.email,
+        name: profile?.full_name ?? null,
+        successUrl: `${appUrl}/dashboard/purchases?order=${orderId}&status=returning`,
+      });
+    } catch (error) {
+      if (error instanceof CheckoutError) {
+        return fail(
+          error.kind === "not_configured" ? 503 : 502,
+          error.kind === "not_configured" ? "not_configured" : "provider_error",
+          error.message,
+        );
+      }
+      throw error;
+    }
+
+    await db
+      .from("checkout_orders")
+      .update({ dodo_checkout_session_id: session.sessionId })
+      .eq("id", orderId);
+
+    return createdResponse({
+      orderId,
+      checkoutUrl: session.checkoutUrl,
+      pack: {
+        slug: pack.slug,
+        name: pack.name,
+        priceUsd: pack.priceUsd,
+        credits: pack.credits,
+      },
+      expectedAmountCents: expectedAmountCents(pack),
+      // Said out loud because it is the promise: credits arrive from the
+      // payment webhook, not from coming back to this page.
+      note: "Credits are added when the payment is confirmed, not when you return from checkout.",
+    });
+  } catch (error) {
+    return toResponse(error, "api/checkout");
+  }
+}
+
+export async function GET() {
+
+  // Marks the handler as request-scoped under Cache Components, which
+  // forbid the `dynamic` segment config. These routes authenticate a caller
+  // and call external services; none of that can happen at build time.
+  await connection();
+  return methodNotAllowed(["POST"]);
+}

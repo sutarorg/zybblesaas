@@ -1,0 +1,541 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { adminActions } from "@/lib/admin/actions";
+import { ADMIN_BACKEND } from "@/lib/dashboard/capabilities";
+import type { AdminUser, Page, Query } from "@/lib/admin/types";
+import { formatCredits, formatDate } from "@/lib/dashboard/format";
+import { ConfirmAction } from "./ConfirmAction";
+import { Search, Check, Alert, User, Wallet } from "@/components/ui/Icons";
+import { cn } from "@/lib/cn";
+
+/**
+ * Credit adjustment, as a three-step flow.
+ *
+ * Moving a customer's balance is the single most consequential routine action
+ * in this panel, so it is deliberately not a one-line form. Search the
+ * customer, confirm you have the right one, then state what you are changing
+ * and why. Each step is a chance to notice you are in the wrong place.
+ *
+ * The rule the whole flow exists to protect:
+ *
+ *   **There is no silent balance edit.**
+ *
+ * Every change posts an immutable ledger transaction carrying the operator's
+ * name and a written reason. The previous balance is preserved in the
+ * transaction record. Nothing anywhere in this interface writes to a balance
+ * column directly, because a balance that can be edited in place cannot be
+ * audited afterwards.
+ */
+export function CreditAdjustTool() {
+  const [search, setSearch] = useState("");
+  const [selected, setSelected] = useState<AdminUser | null>(null);
+  const [mode, setMode] = useState<"grant" | "adjust">("grant");
+  const [amount, setAmount] = useState("");
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [result, setResult] = useState<{
+    tone: "success" | "warning" | "error";
+    message: string;
+    reference: string | null;
+  } | null>(null);
+
+  // Phase 6 replaces this with a server lookup against the selected search
+  // term. Today it resolves to the unavailable shape, and the interface says
+  // so rather than offering a search box that silently returns nobody.
+  const users = useCustomerLookup(search);
+
+  const results = users.state === "ready" ? users.data.items : [];
+  const needle = search.trim().toLowerCase();
+  const matches = needle
+    ? results.filter(
+        (user) =>
+          user.email.toLowerCase().includes(needle) ||
+          (user.fullName ?? "").toLowerCase().includes(needle),
+      )
+    : results;
+
+  const parsed = Number(amount);
+  const validAmount =
+    amount.trim() !== "" &&
+    Number.isFinite(parsed) &&
+    Number.isInteger(parsed) &&
+    parsed > 0 &&
+    parsed <= 10_000;
+
+  const submit = async (reason: string) => {
+    if (!selected || !validAmount) return;
+
+    // The reason the dialog collected becomes the audit record, so it
+    // travels with the request rather than being written separately.
+    const outcome =
+      mode === "grant"
+        ? await adminActions.grantCredits(selected.id, parsed, reason)
+        : await adminActions.adjustCredits(selected.id, parsed, reason);
+
+    if (outcome.status === "ok") {
+      setResult({
+        tone: "success",
+        message: "The ledger transaction was posted and is visible in the audit log.",
+        reference: "data" in outcome ? (outcome.data as { transactionId?: string })?.transactionId ?? null : null,
+      });
+      setDialogOpen(false);
+      setAmount("");
+      return;
+    }
+
+    setResult({
+      tone: outcome.status === "unavailable" ? "warning" : "error",
+      message: outcome.message ?? "That did not go through.",
+      reference: null,
+    });
+    setDialogOpen(false);
+  };
+
+  return (
+    <div className="flex flex-col gap-5">
+      {/* ---- step 1: find the customer ---- */}
+      <section>
+        <div className="flex items-baseline gap-3">
+          <span className="flex size-7 shrink-0 items-center justify-center rounded-pill bg-violet-light text-sm font-medium text-violet">
+            1
+          </span>
+          <div>
+            <h2 className="text-lg font-semibold text-ink">Find the customer</h2>
+            <p className="mt-0.5 text-base leading-relaxed text-body">
+              Search by email address or name, then select the account.
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-3 rounded-panel border border-line bg-white p-5">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => {
+                setSearch(event.target.value);
+                setSelected(null);
+              }}
+              placeholder="Search by email or name"
+              aria-label="Search customers"
+              className="h-11 w-full rounded-control border border-line bg-white pl-9 pr-3 text-base text-ink transition-colors duration-150 hover:border-line-strong placeholder:text-muted focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
+            />
+          </div>
+
+          {users.state === "unavailable" ? (
+            <div className="mt-4 rounded-card border border-dashed border-line-strong px-4 py-8 text-center">
+              <span className="mx-auto flex size-10 items-center justify-center rounded-pill bg-surface-2 text-muted">
+                <User className="size-4" />
+              </span>
+              <p className="mt-3 text-base font-medium text-ink">
+                No customer directory to search.
+              </p>
+              <p className="mx-auto mt-1.5 max-w-[46ch] text-sm leading-relaxed text-body">
+                Customer search reads from the authentication database, which
+                is not connected in this build. The rest of this flow is
+                complete and will work the moment it is.
+              </p>
+            </div>
+          ) : matches.length === 0 ? (
+            <div className="mt-4 rounded-card bg-surface px-4 py-8 text-center">
+              <p className="text-base font-medium text-ink">
+                {needle ? "No customer matches that." : "No customer accounts yet."}
+              </p>
+              <p className="mx-auto mt-1.5 max-w-[46ch] text-sm leading-relaxed text-body">
+                {needle
+                  ? "Try a different email fragment, or clear the search to see everyone."
+                  : "Accounts appear here as people sign up."}
+              </p>
+            </div>
+          ) : (
+            <ul className="mt-4 flex flex-col gap-2">
+              {matches.slice(0, 8).map((user) => {
+                const active = selected?.id === user.id;
+                return (
+                  <li key={user.id}>
+                    <button
+                      type="button"
+                      onClick={() => setSelected(user)}
+                      aria-pressed={active}
+                      className={cn(
+                        "flex w-full items-center gap-3 rounded-control border p-3.5 text-left transition-colors duration-150",
+                        active
+                          ? "border-violet bg-violet-light"
+                          : "border-line bg-white hover:border-line-strong hover:bg-surface",
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "flex size-8 shrink-0 items-center justify-center rounded-pill",
+                          active ? "bg-white text-violet" : "bg-surface-2 text-muted",
+                        )}
+                      >
+                        {active ? (
+                          <Check className="size-4" />
+                        ) : (
+                          <User className="size-4" />
+                        )}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-base font-medium text-ink">
+                          {user.email}
+                        </span>
+                        <span className="block truncate text-sm text-muted">
+                          {user.fullName ?? "No name on file"} · registered{" "}
+                          {formatDate(user.registeredAt)}
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-right">
+                        <span className="block text-base font-medium tabular-nums text-ink">
+                          {formatCredits(user.availableCredits)}
+                        </span>
+                        <span className="block text-xs text-muted">
+                          available
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      </section>
+
+      {/* ---- step 2: the change ---- */}
+      <section>
+        <div className="flex items-baseline gap-3">
+          <span
+            className={cn(
+              "flex size-7 shrink-0 items-center justify-center rounded-pill text-sm font-medium",
+              selected
+                ? "bg-violet-light text-violet"
+                : "bg-surface-2 text-body",
+            )}
+          >
+            2
+          </span>
+          <div>
+            <h2 className="text-lg font-semibold text-ink">Set the change</h2>
+            <p className="mt-0.5 text-base leading-relaxed text-body">
+              Choose the direction and the number of credits.
+            </p>
+          </div>
+        </div>
+
+        <div
+          className={cn(
+            "mt-3 rounded-panel border border-line bg-white p-5",
+            !selected && "opacity-60",
+          )}
+        >
+          {!selected ? (
+            <p className="text-base text-body">
+              Select a customer first. The change cannot be set before there is
+              an account to apply it to.
+            </p>
+          ) : (
+            <>
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="inline-flex items-center gap-2 rounded-pill bg-surface px-3 py-1.5 text-sm">
+                  <User className="size-3.5 text-muted" />
+                  <span className="font-medium text-ink">{selected.email}</span>
+                </span>
+                <span className="inline-flex items-center gap-2 rounded-pill bg-surface px-3 py-1.5 text-sm">
+                  <Wallet className="size-3.5 text-muted" />
+                  <span className="tabular-nums text-ink">
+                    {formatCredits(selected.availableCredits)} available
+                  </span>
+                </span>
+              </div>
+
+              <fieldset className="mt-5">
+                <legend className="text-base font-medium text-ink">Direction</legend>
+                <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                  {(
+                    [
+                      {
+                        value: "grant",
+                        title: "Grant promotional credits",
+                        detail: "Adds credits outside a purchase.",
+                      },
+                      {
+                        value: "adjust",
+                        title: "Adjust the balance",
+                        detail: "Posts a correction to the balance.",
+                      },
+                    ] as const
+                  ).map((option) => (
+                    <label
+                      key={option.value}
+                      className={cn(
+                        "cursor-pointer rounded-control border p-3.5 transition-colors duration-150",
+                        mode === option.value
+                          ? "border-violet bg-violet-light"
+                          : "border-line bg-white hover:border-line-strong",
+                      )}
+                    >
+                      <input
+                        type="radio"
+                        name="credit-mode"
+                        value={option.value}
+                        checked={mode === option.value}
+                        onChange={() => setMode(option.value)}
+                        className="sr-only"
+                      />
+                      <span
+                        className={cn(
+                          "block text-base font-medium",
+                          mode === option.value ? "text-violet" : "text-ink",
+                        )}
+                      >
+                        {option.title}
+                      </span>
+                      <span className="mt-0.5 block text-sm text-muted">
+                        {option.detail}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+
+              <div className="mt-5">
+                <label
+                  htmlFor="credit-adjust-amount"
+                  className="block text-base font-medium text-ink"
+                >
+                  Credits to {mode === "grant" ? "grant" : "remove"}
+                </label>
+                <input
+                  id="credit-adjust-amount"
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={10000}
+                  step={1}
+                  value={amount}
+                  onChange={(event) => setAmount(event.target.value)}
+                  aria-invalid={
+                    amount.trim() !== "" && !validAmount ? true : undefined
+                  }
+                  placeholder="0"
+                  className={cn(
+                    "mt-2 h-11 w-40 rounded-control border bg-white px-3.5 text-base tabular-nums text-ink transition-colors duration-150",
+                    "focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet",
+                    amount.trim() !== "" && !validAmount
+                      ? "border-error"
+                      : "border-line hover:border-line-strong",
+                  )}
+                />
+                {amount.trim() !== "" && !validAmount ? (
+                  <p role="alert" className="mt-1.5 text-sm text-error-ink">
+                    Enter a whole number of credits between 1 and 10,000.
+                  </p>
+                ) : null}
+              </div>
+            </>
+          )}
+        </div>
+      </section>
+
+      {/* ---- step 3: confirm ---- */}
+      <section>
+        <div className="flex items-baseline gap-3">
+          <span
+            className={cn(
+              "flex size-7 shrink-0 items-center justify-center rounded-pill text-sm font-medium",
+              selected && validAmount
+                ? "bg-violet-light text-violet"
+                : "bg-surface-2 text-body",
+            )}
+          >
+            3
+          </span>
+          <div>
+            <h2 className="text-lg font-semibold text-ink">Confirm and record</h2>
+            <p className="mt-0.5 text-base leading-relaxed text-body">
+              The reason is mandatory and becomes part of the audit record.
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-3 rounded-panel border border-line bg-white p-5">
+          <button
+            type="button"
+            disabled={!selected || !validAmount}
+            onClick={() => setDialogOpen(true)}
+            className="inline-flex h-11 items-center justify-center rounded-pill bg-violet px-5 text-base font-medium text-white shadow-violet transition-colors duration-200 hover:bg-violet-hover disabled:pointer-events-none disabled:opacity-50"
+          >
+            Review and confirm
+          </button>
+          {!selected || !validAmount ? (
+            <p className="mt-2 text-sm text-muted">
+              Select a customer and enter an amount to continue.
+            </p>
+          ) : null}
+
+          {result ? (
+            <div
+              role={result.tone === "success" ? "status" : "alert"}
+              className={cn(
+                "mt-5 rounded-card border p-4",
+                result.tone === "success" && "border-success/30 bg-success-soft",
+                result.tone === "warning" && "border-warning/40 bg-warning-soft",
+                result.tone === "error" && "border-error/35 bg-error-soft",
+              )}
+            >
+              <p className="flex items-start gap-2 text-base text-ink">
+                {result.tone === "success" ? (
+                  <Check className="mt-0.5 size-4 shrink-0 text-success-ink" />
+                ) : (
+                  <Alert
+                    className={cn(
+                      "mt-0.5 size-4 shrink-0",
+                      result.tone === "warning" ? "text-warning-ink" : "text-error",
+                    )}
+                  />
+                )}
+                <span>
+                  <strong className="font-medium">
+                    {result.tone === "success"
+                      ? "Recorded."
+                      : result.tone === "warning"
+                        ? "Nothing was changed."
+                        : "That did not go through."}
+                  </strong>{" "}
+                  <span className="text-body">{result.message}</span>
+                  {result.reference ? (
+                    <span className="mt-1 block text-sm text-muted">
+                      Transaction reference{" "}
+                      <span className="font-mono text-body">{result.reference}</span>
+                    </span>
+                  ) : null}
+                </span>
+              </p>
+            </div>
+          ) : null}
+        </div>
+      </section>
+
+      <ConfirmAction
+        open={dialogOpen}
+        title={
+          mode === "grant"
+            ? "Grant promotional credits"
+            : "Adjust the credit balance"
+        }
+        intro={
+          <>
+            Applying to{" "}
+            <strong className="font-medium text-ink">
+              {selected?.email ?? "this customer"}
+            </strong>
+            . This posts an immutable ledger transaction.
+          </>
+        }
+        consequences={[
+          "The change is recorded with your name and your reason.",
+          "The previous balance is preserved in the transaction record.",
+          "Existing transactions are never altered or deleted.",
+          "Promotional grants are excluded from revenue reporting.",
+        ]}
+        changes={
+          selected && validAmount
+            ? [
+                {
+                  label: "Available credits",
+                  from: formatCredits(selected.availableCredits),
+                  to: formatCredits(
+                    mode === "grant"
+                      ? selected.availableCredits + parsed
+                      : selected.availableCredits - parsed,
+                  ),
+                },
+              ]
+            : undefined
+        }
+        typedPhrase={null}
+        confirmLabel={
+          mode === "grant" ? "Grant credits" : "Post adjustment"
+        }
+        reasonLabel={
+          mode === "grant" ? "Reason for the grant" : "Reason for the adjustment"
+        }
+        onCancel={() => setDialogOpen(false)}
+        onConfirm={(reason) => submit(reason)}
+        result={
+          result && result.tone !== "success"
+            ? { tone: result.tone as "warning" | "error", message: result.message }
+            : null
+        }
+      />
+    </div>
+  );
+}
+
+/**
+ * Customer lookup.
+ *
+ * Returns the derived state rather than setting it: the effect only starts
+ * the request and records the result, so there is no synchronous `setState`
+ * in the effect body and no cascading render when the search term changes.
+ *
+ * When nothing is configured there is no directory to search, and the hook
+ * says so without sending a request that would fail.
+ */
+function useCustomerLookup(search: string): Query<Page<AdminUser>> {
+  const [settled, setSettled] = useState<{
+    term: string;
+    result: Query<Page<AdminUser>>;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!ADMIN_BACKEND.ready) return;
+    let cancelled = false;
+
+    // Phase 6 must debounce this before pointing it at a live endpoint — a
+    // query per keystroke against a user table is a denial-of-service button.
+    void fetch(`/api/admin/users?q=${encodeURIComponent(search)}`, {
+      credentials: "same-origin",
+    })
+      .then((response) => response.json())
+      .then((payload: { ok: boolean; data?: { users: AdminUser[] } }) => {
+        if (!payload.ok || !payload.data) {
+          return {
+            state: "unavailable",
+            reason:
+              "The customer directory is not connected. This search reads from the authentication database.",
+          } as Query<Page<AdminUser>>;
+        }
+        return {
+          state: "ready",
+          data: {
+            items: payload.data.users,
+            total: payload.data.users.length,
+            page: 1,
+            pageSize: payload.data.users.length || 1,
+          },
+        } as Query<Page<AdminUser>>;
+      })
+      .then((result) => {
+        if (!cancelled) setSettled({ term: search, result });
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [search]);
+
+  if (!ADMIN_BACKEND.ready) {
+    return {
+      state: "unavailable",
+      reason:
+        "The customer directory is not connected. This search reads from the authentication database.",
+    };
+  }
+
+  return settled && settled.term === search
+    ? settled.result
+    : { state: "loading" };
+}
