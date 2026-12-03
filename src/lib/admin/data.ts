@@ -226,6 +226,13 @@ async function readContentTable<
   T,
 >(table: K, map: (row: TableRow<K>) => T): Promise<Query<T[]>> {
   try {
+    // The service client bypasses row-level security and returns unpublished
+    // rows, so the caller must be an administrator before it is used. A
+    // route-level redirect is not an authorization boundary (see
+    // `lib/authz`), so the check happens here, next to the read. A visitor
+    // who is not an administrator gets the same fallback as an unconfigured
+    // build: the records in `src/content/`, which ship with the site anyway.
+    await requireAdmin();
     const supabase = createAdminClient();
     const { data, error } = await supabase.from(table).select("*");
     if (error) return unavailable<T[]>(UNAVAILABLE_REASON);

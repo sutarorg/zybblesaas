@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { brandLogoRecords } from "@/lib/admin/data";
 import { BrandLogoManager } from "@/components/admin/content/BrandLogoManager";
 import { DataNotice } from "@/components/admin/Primitives";
-import { PageHeader } from "@/components/dashboard/Primitives";
+import { PageHeader, SkeletonRows } from "@/components/dashboard/Primitives";
 
 export const metadata: Metadata = { title: "Brand Logos" };
 
@@ -14,7 +15,7 @@ export const metadata: Metadata = { title: "Brand Logos" };
  * what they meant. If a name is wrong, the owner says so and it is changed
  * with that recorded.
  */
-export default async function AdminBrandLogosPage() {
+export default function AdminBrandLogosPage() {
   return (
     <>
       <PageHeader
@@ -35,8 +36,18 @@ export default async function AdminBrandLogosPage() {
           </span>
         </DataNotice>
 
-        <BrandLogoManager records={await brandLogoRecords()} />
+        <Suspense fallback={<SkeletonRows rows={6} />}>
+          <BrandLogoSection />
+        </Suspense>
       </div>
     </>
   );
+}
+
+// The records are read inside this boundary so they are fetched per request,
+// after the administrator check, rather than at build time. Reading them at
+// the top of the page fails the production build under Cache Components as
+// soon as a database is configured.
+async function BrandLogoSection() {
+  return <BrandLogoManager records={await brandLogoRecords()} />;
 }

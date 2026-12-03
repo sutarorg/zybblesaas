@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { testimonialRecords } from "@/lib/admin/data";
 import { TESTIMONIALS } from "@/content/testimonials";
 import { TestimonialManager } from "@/components/admin/content/TestimonialManager";
 import { DataNotice } from "@/components/admin/Primitives";
-import { PageHeader } from "@/components/dashboard/Primitives";
+import { PageHeader, SkeletonRows } from "@/components/dashboard/Primitives";
 
 export const metadata: Metadata = { title: "Testimonials" };
 
@@ -16,7 +17,7 @@ export const metadata: Metadata = { title: "Testimonials" };
  * because none were supplied and inventing one would turn a real quote into
  * a fabricated endorsement.
  */
-export default async function AdminTestimonialsPage() {
+export default function AdminTestimonialsPage() {
   return (
     <>
       <PageHeader
@@ -39,8 +40,18 @@ export default async function AdminTestimonialsPage() {
           </span>
         </DataNotice>
 
-        <TestimonialManager records={await testimonialRecords()} />
+        <Suspense fallback={<SkeletonRows rows={6} />}>
+          <TestimonialSection />
+        </Suspense>
       </div>
     </>
   );
+}
+
+// The records are read inside this boundary so they are fetched per request,
+// after the administrator check, rather than at build time. Reading them at
+// the top of the page fails the production build under Cache Components as
+// soon as a database is configured.
+async function TestimonialSection() {
+  return <TestimonialManager records={await testimonialRecords()} />;
 }
