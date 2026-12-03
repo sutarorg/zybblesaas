@@ -1,17 +1,15 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { AuthCardSkeleton } from "@/components/auth/AuthCardSkeleton";
-import { CallbackClient } from "@/components/auth/CallbackClient";
+import { AuthFallback } from "@/components/auth/AuthStatus";
+import { CallbackPanel } from "@/components/auth/CallbackPanel";
 
 /**
  * `/auth/callback` — the landing page for every email and OAuth link.
  *
- * Built as a page rather than a route handler because this phase owns the
- * user-facing states: processing, verified, expired, invalid, missing code
- * and unexpected error. Phase 6 keeps this page and implements
- * `authClient.completeCallback`; if it later proves better to verify in a
- * Route Handler and redirect here only on failure, the states below are the
- * destinations it would redirect to.
+ * It is a page rather than a route handler because this is where the
+ * user-facing states live: verifying, verified, expired, invalid, opened
+ * directly, and an unexpected failure. The client verifies the link and shows
+ * whichever one applies.
  */
 export const metadata: Metadata = {
   title: "Verifying your link",
@@ -22,8 +20,8 @@ export const metadata: Metadata = {
 
 export default function AuthCallbackPage() {
   return (
-    <Suspense fallback={<AuthCardSkeleton lines={1} />}>
-      <CallbackClient />
+    <Suspense fallback={<AuthFallback />}>
+      <CallbackPanel />
     </Suspense>
   );
 }

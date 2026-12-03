@@ -196,66 +196,47 @@ browser find-in-page opens a closed panel. The `+` glyph rotates 45° on
 
 ### Authentication — `components/auth/*`
 
-Added in Phase 3. Built entirely from the existing tokens — there is no
-second design system for auth, and no component below introduces a new
-colour, radius, shadow or type size.
+Rebuilt from scratch in December 2026. The earlier two-panel layout with its
+brand panel and illustration was deleted rather than restyled. What replaced
+it is the site's own canvas with one centred column, built from the same
+tokens, controls and icons as the marketing pages — there is no second
+design system for auth, and nothing below introduces a new colour, radius,
+shadow or type size.
 
 | Component | Role |
 | --- | --- |
-| `AuthLayout` | Two-panel page frame. Left: brand — mark, illustration, the positioning statement and the three workflow steps. Right: the working column with the form. Below `lg` the left panel is dropped to a brand strip, so the submit button is never pushed under the keyboard. |
-| `AuthCard` | The form column. Owns the single `h1` so no screen can ship two or none. `AuthStatusIcon` supplies the status glyph. |
-| `AuthInput` | Labelled text input. Error wired through `aria-describedby`; placeholders are never used as labels. |
-| `PasswordInput` | `AuthInput` plus a real `<button>` toggle with `aria-pressed` and a live region, because the visual change is invisible to a screen reader. |
-| `PasswordStrength` | Meter plus requirement checklist, scored by `lib/auth/password.ts`. |
-| `AuthSubmitButton` | Same pill/height/colour tokens as `Button`. Disabled only while a request is in flight or a cooldown applies. |
-| `AuthErrorMessage` / `AuthSuccessMessage` | `role="alert"` / `role="status"`. The error variant is focusable so submit can move focus to it. |
-| `AuthFormStatus` | Renders whichever submission-level message applies, identically across all four forms. |
-| `AuthCardSkeleton` | Shell for panels that read the query string, sized to avoid layout shift. |
+| `AuthShell` | Page frame: logo and "Back to home" at the top, one vertically centred column, a thin footer (© 2026 Zybble, Terms, Privacy, Help center, Contact). No site navigation and no artwork |
+| `AuthHeading` | Optional status mark, `Eyebrow`, the single `h1`, the lede. `AuthSwitch` is the line under a form linking to the other one |
+| `AuthPanel` | The `rounded-tile bg-surface` block a form or a state sits in — the page kit's "surface tile", with white nested inside it |
+| `AuthSteps` | Upload / Generate / Download strip under the sign-up form |
+| `Field` | Labelled input: white, 3.25 rem, violet focus ring, error ring. The error replaces the hint and is wired through `aria-invalid` + `aria-describedby`; placeholders are never used as labels |
+| `PasswordField` | `Field` plus a real `<button>` toggle with `aria-pressed`, `aria-controls` and a polite live region, because the visual change is invisible to a screen reader |
+| `PasswordMeter` | Four bars, a label and the `PASSWORD_RULES` list, scored by `lib/auth/password.ts`. Advises; never blocks |
+| `TermsCheckbox` | The accept-terms box; the Terms link opens the page without toggling it |
+| `SubmitButton` | Same height and colour tokens as `Button`. No chevron while disabled |
+| `Notice` | `error` / `warning` / `success` / `info` message; focusable so submit can move focus to it |
+| `FormStatus` | Renders whichever submission-level message applies, identically across all four forms |
+| `AuthStatus` | `StatusMark` (icon in a tinted tile) and `AuthFallback`, the Suspense shell for panels that read the query string |
 
 #### Auth-specific sizing
 
 | Token | Value | Why |
 | --- | --- | --- |
-| Panel split | 50 / 50 at `lg` | The brand side needs width for the illustration; the form side needs no more than `max-w-[26rem]` |
-| Form column | `max-w-[26rem]` (416 px) | A single-column form reads badly wider than this |
-| Illustration frame | `rounded-[28px]`, `bg-#ece3f8` | The artwork carries its own flat background; framing at that exact colour turns what would be a mismatched rectangle into a deliberate panel |
-| Input height | 48 px | Taller than the site's 44 px control — these are the most-typed fields on the site, and 48 px is a comfortable touch target |
-| Submit height | 48 px | Matches the input, full width |
-| Column padding | 24 px mobile / 32–48 px desktop | Same scale as `rounded-panel` cards elsewhere |
+| Column | `max-w-[26rem]` (416 px) | A single-column form reads badly wider than this |
+| Input height | 3.25 rem (52 px) | Taller than the site's 44 px control — these are the most-typed fields on the site |
+| Input text | 20 px (16 px after the 80 % root scale) | Anything under 16 px makes iOS Safari zoom the viewport on focus |
+| Submit height | 3.25 rem | Matches the input, full width |
+| Vertical centring | `justify-center` with `sm:pb-20` | The column reads as centred without sitting on the optical centre line |
 
 #### The scroll contract
 
-From `md` (768 px) the authentication screen is exactly one viewport and the
-document cannot scroll at all. **The left panel never moves; the form column
-is the only thing that scrolls.** Verified at 768×600, 820×700, 900×800,
-1024×520, 1024×700, 1280×520, 1280×800, 1440×900 and 1920×1080 — the aside
-reports zero overflow at every size and `window.scrollY` stays 0 after
-scrolling to the end of the document.
-
-The frame is `position: fixed; inset: 0` from `md` rather than a clipped grid.
-That is not belt-and-braces: a clipped grid with an `overflow-y: auto` child
-let that child's overflowing content extend the document's scrollable area by
-59 px on the signup form, so the whole page nudged even though every box in
-the tree measured correctly. A fixed element contributes no scrollable
-overflow at all, so the only scroll region left is the form column.
-
-Between `md` and `lg` the left panel is brand and text without the
-illustration — there is no room for artwork beside a form at 768 px. From
-`lg` the illustration joins it.
-
-Making "never scrolls" true rather than aspirational is the illustration's
-job: it is the flexible element in the column, capped at `max-h-[46vh]` and
-allowed to shrink. The heading, the supporting copy and the footer are
-`shrink-0`, so they always fit and nothing is ever clipped or hidden behind a
-scrollbar.
-
-#### Why the left panel disappears below `lg`
-
-An illustration beside a form on a 390 px screen pushes the submit button
-below the fold and under the software keyboard — both of which were explicit
-failures to avoid in Phase 3. So the brand panel is `hidden lg:flex` and the
-mobile layout is mark → form → footer, in that order. The keyboard test in
-`qa/auth.mjs` still passes at a 420 px viewport.
+There is no fixed frame and no second scroll region. The document scrolls as
+one page, and the layout only has to hold two things: from `md` the short
+screens (sign in, forgot password, reset, callback) fit in one viewport, and
+at 390 px the submit button stays above the fold — measured at y 460–693 of
+844. Sign-up is the one screen that is taller than a phone viewport, because
+it carries five fields, the password meter, the terms box and the steps
+strip; it scrolls, like any long form.
 
 #### Two validation rules that are layout decisions
 
@@ -347,7 +328,7 @@ and disappears the moment `CONTACT.endpointReady` is `true`.
 ### Form library decision
 
 Zod was added; **React Hook Form was not**. The schemas in
-`lib/auth/schemas.ts` are the shared contract with Phase 6 — the same objects
+`lib/auth/schemas.ts` are the shared contract with the backend — the same objects
 will validate Server Action payloads, so client and server cannot drift. A
 second form runtime alongside the existing hand-rolled contact form would be
 the "second design system" this section exists to prevent, so `useAuthForm`

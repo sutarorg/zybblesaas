@@ -125,8 +125,30 @@ export const ENV_REFERENCE: EnvReferenceEntry[] = [
 
 /* -------------------------------------------------------------- accessors */
 
+/**
+ * The public variables, read as literals so a browser bundle can see them.
+ *
+ * A bundler replaces `process.env.NEXT_PUBLIC_FOO` written out in full, but a
+ * computed lookup such as `process.env[name]` is left alone and reads the
+ * browser's `process` shim — whose `env` is empty. Without this map, calling
+ * `publicEnv()` from a client component throws "Missing required environment
+ * variable …" even when the variable is set, which is what stopped the
+ * browser's Supabase client from ever being created.
+ *
+ * Only the three public names are listed. They are public by design, so
+ * nothing secret is pulled into a bundle by this.
+ */
+const PUBLIC_ENV_IN_BUNDLE: Record<string, string | undefined> = {
+  NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
+  NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+};
+
 function read(name: string): string | undefined {
-  const value = process.env[name];
+  // On the server the computed lookup is the real environment and wins, so
+  // every other variable — including the secrets — keeps working unchanged.
+  const value = process.env[name] ?? PUBLIC_ENV_IN_BUNDLE[name];
   return value && value.trim() !== "" ? value.trim() : undefined;
 }
 

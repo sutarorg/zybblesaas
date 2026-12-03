@@ -1,20 +1,22 @@
 "use client";
 
-import type { RefObject } from "react";
 import Link from "next/link";
+import type { RefObject } from "react";
 import { SITE } from "@/content/site";
-import { AuthErrorMessage } from "./AuthMessages";
-import type { FormStatus } from "@/lib/auth/useAuthForm";
+import type { FormStatus as SubmissionStatus } from "@/lib/auth/useAuthForm";
+import { Notice } from "./Notice";
 
 /**
- * Renders whichever submission-level message applies, in one place, so every
- * auth form reports the same way.
+ * Whichever submission-level message applies, in one place, so every
+ * authentication form reports the same way.
  *
- * `unavailable` is the Phase 3 state: the backend is not connected. It is
- * presented honestly rather than as a success, and it is visually distinct
- * from a real failure so nobody mistakes one for the other.
+ * Three things can be true after a submit: the form itself was wrong (the
+ * summary, which lists what to fix), the request failed (an error), or the
+ * request could not be made because this deployment has no authentication
+ * provider configured (a warning, never a success). The last one is shown
+ * honestly rather than dressed up as a completed sign-in.
  */
-export function AuthFormStatus({
+export function FormStatus({
   status,
   message,
   summaryRef,
@@ -22,7 +24,7 @@ export function AuthFormStatus({
   errors,
   fieldLabels,
 }: {
-  status: FormStatus;
+  status: SubmissionStatus;
   message: string | null;
   summaryRef: RefObject<HTMLDivElement | null>;
   invalidFields: string[];
@@ -31,9 +33,11 @@ export function AuthFormStatus({
 }) {
   if (invalidFields.length > 0) {
     return (
-      <AuthErrorMessage
+      <Notice
         ref={summaryRef}
-        title={`Check ${invalidFields.length} ${invalidFields.length === 1 ? "field" : "fields"} before continuing`}
+        title={`Check ${invalidFields.length} ${
+          invalidFields.length === 1 ? "field" : "fields"
+        } before continuing`}
       >
         <ul className="flex flex-col gap-1">
           {invalidFields.map((name) => (
@@ -45,16 +49,16 @@ export function AuthFormStatus({
             </li>
           ))}
         </ul>
-      </AuthErrorMessage>
+      </Notice>
     );
   }
 
   if (status === "unavailable" && message) {
     return (
-      <AuthErrorMessage
+      <Notice
         ref={summaryRef}
         tone="warning"
-        title="Authentication isn't connected yet"
+        title="Authentication isn't connected on this deployment"
       >
         <p>{message}</p>
         <p className="mt-2">
@@ -69,15 +73,15 @@ export function AuthFormStatus({
           </Link>
           .
         </p>
-      </AuthErrorMessage>
+      </Notice>
     );
   }
 
   if (status === "error" && message) {
     return (
-      <AuthErrorMessage ref={summaryRef}>
+      <Notice ref={summaryRef}>
         <p>{message}</p>
-      </AuthErrorMessage>
+      </Notice>
     );
   }
 

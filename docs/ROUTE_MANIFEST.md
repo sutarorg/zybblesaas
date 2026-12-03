@@ -25,7 +25,7 @@ the build output before and after each move.
 | Group | Layout | Chrome |
 | --- | --- | --- |
 | `(marketing)` | `app/(marketing)/layout.tsx` | `SiteHeader` + `SiteFooter` |
-| `(auth)` | `app/(auth)/layout.tsx` | `AuthLayout` — logo, centred card, minimal footer |
+| `(auth)` | `app/(auth)/layout.tsx` | `AuthShell` — logo, "Back to home", centred column, thin footer |
 | `(dashboard)` | `app/(dashboard)/layout.tsx` | `DashboardShell` — sidebar, top bar, backend notice |
 | `(admin)` | `app/(admin)/layout.tsx` | `AdminShell` — admin rail, top bar, authorization + data notices |
 
@@ -127,7 +127,7 @@ Unknown slugs under `/blog/` return a real 404.
 
 ---
 
-## Phase 3 — authentication routes
+## Authentication routes
 
 All six are `noindex, nofollow, nocache` and absent from `sitemap.xml`.
 They are **not** disallowed in `robots.txt` — a crawler has to fetch a page
@@ -141,7 +141,7 @@ transactional and its URLs carry link tokens.
 | `/forgot-password` | `(auth)/forgot-password/page.tsx` | `Forgot your password \| Zybble` | Enumeration-safe reset request |
 | `/reset-password` | `(auth)/reset-password/page.tsx` | `Set a new password \| Zybble` | New password, or the dead-link state via `?error=` |
 | `/verify-email` | `(auth)/verify-email/page.tsx` | `Verify your email \| Zybble` | Explain verification, resend with a 60s cooldown |
-| `/auth/callback` | `(auth)/auth/callback/page.tsx` | `Verifying your link \| Zybble` | Six states for every email and OAuth link |
+| `/auth/callback` | `(auth)/auth/callback/page.tsx` | `Verifying your link \| Zybble` | Every state an email or OAuth link can land in |
 
 ### Authentication link graph
 
@@ -152,7 +152,7 @@ transactional and its URLs carry link tokens.
 
 /signup ─┬─► /login             "Sign in"
          ├─► /terms, /privacy   consent links
-         └─► /verify-email      after signup (Phase 6)
+         └─► /verify-email      after signup, when the address must be confirmed
 
 /forgot-password ──► /login     "Back to sign in"
 
@@ -164,10 +164,13 @@ transactional and its URLs carry link tokens.
 
 /auth/callback ──┬─► /login             most failure states
                  ├─► /forgot-password   expired / invalid
-                 └─► /reset-password    recovery success
+                 ├─► /reset-password    recovery success
+                 └─► /dashboard         verified, continue
 ```
 
-Every link resolves. No auth page is a dead end.
+Every auth page also links to `/` ("Back to home") and to `/terms`,
+`/privacy`, `/help-center` and `/contact` from the footer. Every link
+resolves. No auth page is a dead end.
 
 ---
 
@@ -376,9 +379,9 @@ cannot start, and it never loops between `/pricing` and `/dashboard/credits`.
 | Route | Status |
 | --- | --- |
 | `/youtube-to-shorts` | **Deferred.** The upload workflow now accepts a YouTube link, because ClipSDK documents it as a source — but *marketing* a YouTube workflow is a separate decision that needs Terms of Service review. Nothing links to it. |
-| `/login`, `/signup` | **Built in Phase 3** (frontend only — no backend) |
-| `/dashboard/*` | **Built in Phase 4** (frontend only — no backend) |
-| `/admin/*` | **Built in Phase 5** (frontend only — no backend, no enforced authorization) |
+| `/login`, `/signup` | **Built**, remade December 2026. The backend is Supabase Auth and needs the environment configured |
+| `/dashboard/*` | **Built** (frontend only — no backend) |
+| `/admin/*` | **Built** (frontend only — no backend, no enforced authorization) |
 | `/app/*` | Never built. The dashboard lives at `/dashboard`; the `/app/` disallow stays in `robots.txt` as a guard |
 | `middleware.ts` session refresh and route protection | **Now needed.** `/dashboard/*` and `/admin/*` are both unprotected because there is no session to check |
 | `/billing`, `/checkout` | Backend phase. `/dashboard/credits`, `/dashboard/purchases` and `/admin/credits` route to `/pricing` until it exists |

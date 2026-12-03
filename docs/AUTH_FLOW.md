@@ -1,28 +1,39 @@
 # Zybble Authentication — Flow and Integration Contract
 
-Phase 3 built the complete authentication frontend. **No authentication
-backend is connected.** Every form validates fully and then reports honestly
-that the request was not sent. Phase 6 implements the contract described here
-against Supabase Auth.
+The authentication screens were rebuilt from scratch in December 2026. They
+are a single centred column on the site canvas, built from the same tokens,
+controls and icons as the rest of the site. The earlier two-panel layout,
+its illustration and its components (`AuthLayout`, `AuthCard`, `AuthInput`,
+`PasswordInput`, `PasswordStrength`, `AuthSubmitButton`, `AuthFormStatus`,
+`AuthMessages`, `AuthCardSkeleton`, `CallbackClient`, `VerifyEmailClient`)
+were deleted.
+
+The backend is Supabase Auth through `@supabase/ssr`. **It is only reachable
+when the environment is configured.** With the three public variables unset
+every form validates and then says the service is not connected; it never
+shows a success state.
 
 ---
 
 ## 1. Routes
 
-| Route | Purpose | Rendering |
+| Route | Title | Rendering |
 | --- | --- | --- |
-| `/login` | Email + password sign-in | Static shell, client form |
-| `/signup` | Account creation | Static shell, client form |
-| `/forgot-password` | Request a reset link | Static shell, client form |
-| `/reset-password` | Set a new password, or report a dead link | Static shell, client panel reading `?error=` |
-| `/verify-email` | Explain verification, resend with cooldown | Static shell, client panel reading `?email=` |
-| `/auth/callback` | Land every email and OAuth link; six states | Static shell, client panel reading the query string |
+| `/login` | Sign in | Server page, client form |
+| `/signup` | Create your account | Server page, client form + `AuthSteps` |
+| `/forgot-password` | Forgot your password | Server page, client form |
+| `/reset-password` | Set a new password | Server page, client panel reading `?error=` |
+| `/verify-email` | Verify your email | Server page, client panel reading `?email=` |
+| `/auth/callback` | Verifying your link | Server page, client panel reading the query string |
 
-All six live in the `(auth)` route group, so they share
-`components/auth/AuthLayout.tsx` without a URL segment. Marketing pages moved
-into a parallel `(marketing)` group that owns the site header and footer —
-**no public URL changed**, confirmed by comparing the build output before and
-after.
+Each page sets the title shown above; the root layout's template appends
+`| Zybble`.
+
+All six live in the `(auth)` route group and share
+`components/auth/AuthShell.tsx` without a URL segment. The shell is the logo
+and a "Back to home" link at the top, one vertically centred column, and a
+thin footer (© 2026 Zybble, Terms, Privacy, Help center, Contact). There is no
+site navigation and no artwork, so nothing competes with the form.
 
 ### Indexing
 
@@ -35,7 +46,33 @@ carry link tokens.
 
 ---
 
-## 2. Flows
+## 2. Components
+
+| Component | Role |
+| --- | --- |
+| `AuthShell` | Page frame: logo, "Back to home", centred column, thin footer |
+| `AuthHeading` | Optional status mark, `Eyebrow`, the single `h1`, the lede. `AuthSwitch` is the line under a form that links to the other one |
+| `AuthPanel` | The `rounded-tile bg-surface` block a form or state sits in |
+| `AuthSteps` | Upload / Generate / Download strip under the sign-up form |
+| `Field` | Labelled input: white, 3.25 rem, 20 px text (16 px after the root scale, so iOS does not zoom), violet focus ring, error ring. The error replaces the hint and is wired through `aria-invalid` + `aria-describedby` |
+| `PasswordField` | `Field` plus a real `<button>` toggle with `aria-pressed`, `aria-controls` and a polite live region |
+| `PasswordMeter` | Four bars, a label and the `PASSWORD_RULES` list, scored by `lib/auth/password.ts`. Advises; it never blocks |
+| `TermsCheckbox` | The accept-terms box. The Terms link opens the page without toggling the box |
+| `SubmitButton` | Same height and colour as the site's `Button`. No chevron while disabled — a disabled button is reporting a wait, not offering to go |
+| `Notice` | `error` / `warning` / `success` / `info` message, focusable through a ref |
+| `FormStatus` | The submission-level message above a form's fields |
+| `AuthStatus` | `StatusMark` (the icon in a tinted tile) and `AuthFallback`, the Suspense shell for panels that read the query string |
+| `request.ts` | `authRequest()`: short-circuits to `not-implemented` when `AUTH_BACKEND.ready` is false, otherwise sends and normalises a thrown request into a network error |
+| `forms/*` | `LoginForm`, `SignupForm`, `ForgotPasswordForm`, `ResetPasswordForm` |
+| `VerifyEmailPanel`, `ResetPasswordPanel`, `CallbackPanel` | The three query-string panels |
+
+Validation is quiet until a field is touched, and the error summary appears
+only after a submit attempt, so validation never moves the page under the
+cursor.
+
+---
+
+## 3. Flows
 
 ### Sign in
 
@@ -43,9 +80,9 @@ carry link tokens.
 /login
   └─ validate (Zod: loginSchema)
       └─ authClient.signIn({ email, password })
-          ├─ ok        → Phase 6: router.push(next) + router.refresh()
+          ├─ ok        → router.push("/dashboard") + router.refresh()
           ├─ error     → one generic message, never "no such account"
-          └─ not-impl  → "Authentication isn't connected yet"   ← today
+          └─ not-impl  → "Authentication isn't connected yet"
 ```
 
 ### Sign up
@@ -55,8 +92,8 @@ carry link tokens.
   └─ validate (signupSchema: name, email, password, confirm, terms)
       └─ authClient.signUp({ fullName, email, password })
           ├─ ok + requiresEmailVerification → /verify-email?email=…
-          ├─ ok                             → the app
-          └─ not-impl                       → honest notice   ← today
+          ├─ ok + session                   → /dashboard
+          └─ not-impl                       → honest notice
 ```
 
 Supabase returns `data.user` with `data.session === null` when email
@@ -71,6 +108,7 @@ confirmation is required. That is what sets `requiresEmailVerification`.
                         ├─ verified → /reset-password
                         └─ failed   → /reset-password?error=expired|invalid
 /reset-password   →  authClient.updatePassword({ password })
+                        └─ ok → "Password updated"
 ```
 
 ### Email verification
@@ -80,12 +118,16 @@ confirmation is required. That is what sets `requiresEmailVerification`.
    (email) → /auth/callback?token_hash=…&type=signup
                 ├─ verified → success state → continue
                 └─ failed   → expired / invalid / already-used state
-Resend  → authClient.resendVerification({ email })  — 60s cooldown
+Resend  → authClient.resendVerification({ email })  — 60 s cooldown
 ```
+
+The cooldown is per address, kept in `localStorage` through
+`useSyncExternalStore` (`lib/auth/resendCooldown.ts`), so it survives a reload
+and the button reads "Resend in Ns".
 
 ---
 
-## 3. The callback, and why `token_hash` matters
+## 4. The callback, and why `token_hash` matters
 
 `@supabase/ssr` uses the **PKCE flow** by default. The default
 `{{ .ConfirmationURL }}` email template verifies on Supabase and returns to
@@ -94,7 +136,7 @@ browser that *started* the flow — because the code verifier lives in that
 browser's storage. Open the email on a phone after signing up on a laptop and
 it fails with a PKCE verifier error.
 
-**Phase 6 must therefore change the Supabase email templates** to link at:
+**The Supabase email templates must therefore link at:**
 
 ```
 {{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=email
@@ -102,42 +144,43 @@ it fails with a PKCE verifier error.
 ```
 
 `verifyOtp({ token_hash, type })` is stateless and works from any device.
-`CallbackInput` still carries `code`, and the handler should keep that branch
-for OAuth and same-browser links.
+`CallbackInput` still carries `code`, and the handler keeps that branch for
+OAuth and same-browser links.
 
-Other properties of the flow that the UI already accounts for:
+Other properties of the flow that the UI accounts for:
 
 - A PKCE auth code is **single use** and valid for roughly five minutes.
 - Supabase reports failures on the query string as `error`, `error_code` and
-  `error_description`. `CallbackPanel.classifyProviderError` maps those to
-  expired / already-used / invalid without echoing the provider text.
+  `error_description`. `CallbackPanel` maps those to expired / already-used /
+  invalid without echoing the provider text.
 
-### The six callback states
+### The callback states
 
-| State | Trigger today | Shown as |
+| State | Trigger | Shown as |
 | --- | --- | --- |
 | Processing | `?code=` or `?token_hash=&type=` present | Spinner, "Verifying your link" |
 | Verified | `completeCallback` returns `ok` | Success card, continue button |
 | Expired | `error_description` contains "expired" | "This link has expired" + request a new one |
 | Invalid token | `error_description` contains "invalid" / "denied" | "This link isn't valid" |
 | Already used | `error_description` contains "already" / "used" | Warning tone, "you can sign in now" |
-| Missing code | no recognised parameter | Warning tone, "Nothing to verify" |
-| Unexpected | any other outcome | Generic message, no provider detail |
+| Missing code | no recognised parameter | "This page needs an email link" |
+| Unexpected | any other outcome | "Something went wrong", eyebrow "Verification failed", no provider detail |
 
-All of them are reachable from the query string today, so none is dead UI.
+A verified `recovery` link continues to `/reset-password`; anything else
+continues to `safeNextPath(next)`.
 
 ---
 
-## 4. Security decisions
+## 5. Security decisions
 
 | Decision | Why |
 | --- | --- |
 | One generic sign-in error | `invalid_credentials` reads identically for an unknown email and a wrong password. Separate messages are an account-enumeration oracle. |
-| Reset confirmation is enumeration-safe | "If an account exists for <email>…", shown identically either way. Phase 6 must resolve `ok` even when Supabase errors on an unknown address. |
+| Reset confirmation is enumeration-safe | "If an account exists for <email>…", shown identically either way. `requestPasswordReset` resolves `ok` even when Supabase errors on an unknown address. |
 | Resend is enumeration-safe | Same wording, same outcome regardless of whether the account exists. |
 | No raw provider errors | Everything the user sees comes from `AUTH_ERROR_MESSAGES`. Supabase strings leak internals and sometimes existence. |
 | Passwords masked by default | Revealing is always an explicit, announced action (`aria-pressed` + live region). |
-| No secrets in client code | Only the Supabase URL and publishable/anon key may reach the browser. Asserted by a bundle scan in `qa/auth.mjs`. |
+| No secrets in client code | Only the Supabase URL and publishable key may reach the browser. `lib/env.ts` exposes `publicEnv()` with nothing else. |
 | `next` is validated | `safeNextPath` rejects anything not starting with `/`, plus `//` and `/\`, which browsers treat as protocol-relative. |
 | Callback request is made once | `CallbackPanel` holds the in-flight promise in a ref rather than a "started" boolean, so a remount cannot double-redeem a single-use PKCE code. |
 
@@ -152,14 +195,14 @@ All of them are reachable from the query string today, so none is dead UI.
   deny-list, and passwords built from the email's local part.
 - Above the minimum the meter **advises** rather than blocks.
 
-> **Phase 6 must mirror the minimum in the Supabase dashboard**
-> (Authentication → Providers → Email → Minimum password length) and should
-> enable the HaveIBeenPwned check. A client rule the server does not enforce
-> is decoration.
+> **Mirror the minimum in the Supabase dashboard** (Authentication →
+> Providers → Email → Minimum password length) and enable the
+> HaveIBeenPwned check. A client rule the server does not enforce is
+> decoration.
 
 ---
 
-## 5. Deliberate omissions
+## 6. Deliberate omissions
 
 ### No "Remember me"
 
@@ -178,7 +221,7 @@ there and the decision can be revisited with real wiring.
 
 ### No middleware yet
 
-There are no protected routes to guard. When the dashboard lands, add
+There are no protected routes to guard. When the dashboard needs one, add
 `middleware.ts` using `@supabase/ssr`'s `createServerClient`, call
 `getUser()` (or `getClaims()`) **immediately** after constructing the client
 with nothing in between, and return the same response object the cookie
@@ -187,10 +230,38 @@ cookies.
 
 ---
 
-## 6. The integration contract
+## 7. Environment
 
-`lib/auth/types.ts` defines it; `lib/auth/client.ts` implements the Phase 3
-stub. Phase 6 replaces the method bodies only.
+| Variable | Used by |
+| --- | --- |
+| `NEXT_PUBLIC_APP_URL` | Canonical URLs, and the redirect target the auth client puts in email links |
+| `NEXT_PUBLIC_SUPABASE_URL` | Browser and server Supabase clients |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Browser and server Supabase clients |
+
+`publicEnv()` in `lib/env.ts` reads the three names as full literals, because
+a bundler only substitutes `process.env.NEXT_PUBLIC_FOO` written out in full.
+A computed lookup such as `process.env[name]` is left alone and reads the
+browser's empty `process` shim, which used to make `publicEnv()` throw in
+client components even when the variables were set — and with it, the
+browser's Supabase client was never created.
+
+### Supabase setup checklist
+
+1. Set the three public variables. The service role key must never be
+   referenced from `src/components` or any `"use client"` module.
+2. Update the email templates to the `token_hash` URLs in §4, and add the
+   callback URL to Authentication → URL Configuration → Redirect URLs.
+3. Set the minimum password length to match `MIN_LENGTH`.
+4. Validate on the server too — reuse the Zod schemas from
+   `lib/auth/schemas.ts`.
+5. After a successful sign-in, `router.push()` **and** `router.refresh()` —
+   without the refresh, Server Components still render the signed-out view.
+
+---
+
+## 8. The integration contract
+
+`lib/auth/types.ts` defines it; `lib/auth/client.ts` implements it.
 
 ```ts
 interface AuthClient {
@@ -205,47 +276,27 @@ interface AuthClient {
 type AuthOutcome<T> =
   | { status: "ok"; data: T }
   | { status: "error"; code: AuthErrorCode; message: string }
-  | { status: "not-implemented"; message: string };   // Phase 3 only
+  | { status: "not-implemented"; message: string };   // unconfigured only
 ```
 
-Every component already handles all three branches, so nothing in the UI
-changes when the backend arrives.
-
-### Phase 6 checklist
-
-1. `npm install @supabase/supabase-js @supabase/ssr`.
-2. Add `NEXT_PUBLIC_SUPABASE_URL` and the publishable/anon key. The service
-   role key must never be referenced from `src/components` or any `"use client"`
-   module.
-3. Create `lib/supabase/client.ts` (`createBrowserClient`) and
-   `lib/supabase/server.ts` (`createServerClient` with the `cookies()`
-   helpers and the `try/catch` around `setAll`).
-4. Implement the six methods in `lib/auth/client.ts`, mapping provider errors
-   to `AuthErrorCode`:
-   - invalid login → `invalid_credentials`
-   - `email_not_confirmed` → `email_not_confirmed`
-   - `over_email_send_rate_limit` → `rate_limited`
-   - expired / used / invalid link → the matching `link_*` code
-5. Validate on the server too — reuse the Zod schemas from
-   `lib/auth/schemas.ts` in the Server Actions.
-6. Update the Supabase email templates to the `token_hash` URLs in §3, and
-   add the callback URL to Authentication → URL Configuration → Redirect URLs.
-7. Set the minimum password length to match `MIN_LENGTH`.
-8. Set `AUTH_BACKEND.ready = true`.
-9. After a successful sign-in, `router.push()` **and** `router.refresh()` —
-   without the refresh, Server Components still render the signed-out view.
+Every component handles all three branches, so nothing in the UI changes when
+the backend arrives or goes away.
 
 ---
 
-## 7. Verification (Phase 3)
+## 9. Verification
 
-`node qa/auth.mjs` — **70/70 passing**. Covers validation, the password
-toggle, strength scoring against known-weak inputs, enumeration-safe copy,
-all six callback states, keyboard reachability, cross-page navigation,
-mobile reachability, and a bundle scan for secrets and hardcoded credentials.
+The harness is not committed. It was run against the dev server with a
+stubbed provider (Playwright intercepting `/auth/v1/**`) and against an
+unconfigured server.
 
-Three assertions exist specifically to catch a regression into fake auth:
-
-- `login: does not claim a successful sign-in`
-- `signup: no account-created claim`
-- `verify: no fake 'email sent' confirmation`
+- **Layout** — all eight route variants at 1440×900 and 390×844: one `h1`,
+  no horizontal overflow, no console errors.
+- **Unconfigured server** — 28 checks: validation, the error summary and its
+  focus, the password toggle and `aria-pressed`, the Terms link and box,
+  enumeration-safe copy, the not-configured notice on every form, the three
+  callback error mappings, and that no form claims success.
+- **Stubbed provider** — 42 checks: sign-in failure and success, sign-up with
+  and without a session, the forgot-password confirmation and its single
+  `/recover` call with the right `redirect_to`, password update, resend and
+  its cooldown, and the callback verified, recovery and expired states.

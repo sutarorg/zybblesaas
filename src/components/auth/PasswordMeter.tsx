@@ -1,9 +1,9 @@
 "use client";
 
 import { useMemo } from "react";
-import { cn } from "@/lib/cn";
-import { PASSWORD_RULES, assessPassword } from "@/lib/auth/password";
 import { Check } from "@/components/ui/Icons";
+import { PASSWORD_RULES, assessPassword } from "@/lib/auth/password";
+import { cn } from "@/lib/cn";
 
 const BAR_TONE: Record<number, string> = {
   0: "bg-line-strong",
@@ -22,41 +22,42 @@ const LABEL_TONE: Record<number, string> = {
 };
 
 /**
- * Strength meter and requirement checklist.
+ * Password strength, shown while the password is being chosen.
  *
- * The score comes from a real heuristic in `lib/auth/password.ts` — length,
- * character variety, and penalties for sequences, repeats and passwords built
- * from the email address. It is not a character-count bar dressed up as
- * analysis.
+ * The score is computed by `lib/auth/password.ts` — length bands, character
+ * variety, and penalties for runs, repeats and passwords built from the email
+ * address — so the meter reflects a real assessment rather than a character
+ * count. Above the minimum it advises; it never blocks.
  *
- * Strength is advisory above the minimum, which is the NIST position: length
- * matters more than forced composition, so the meter persuades rather than
- * blocks.
+ * The layout is one bar with a word beside it and the three rules on a single
+ * wrapping row, because this sits inside a form that already has four fields
+ * and the meter should not make the submit button fall off the screen.
  */
-export function PasswordStrength({
+export function PasswordMeter({
   password,
   email,
   id,
+  className,
 }: {
   password: string;
   email?: string;
   id?: string;
+  className?: string;
 }) {
   const assessment = useMemo(
     () => assessPassword(password, email),
     [password, email],
   );
-
-  const showMeter = password.length > 0;
+  const started = password.length > 0;
 
   return (
-    <div id={id} className="mt-3">
+    <div id={id} className={cn("mt-2.5", className)}>
       <div className="flex items-center gap-3">
         <div
           className="flex h-1.5 flex-1 gap-1"
           role="img"
           aria-label={
-            showMeter
+            started
               ? `Password strength: ${assessment.label}`
               : "Password strength not yet assessed"
           }
@@ -66,39 +67,37 @@ export function PasswordStrength({
               key={step}
               className={cn(
                 "h-full flex-1 rounded-pill transition-colors duration-200",
-                showMeter && assessment.score >= step
+                started && assessment.score >= step
                   ? BAR_TONE[assessment.score]
                   : "bg-surface-2",
               )}
             />
           ))}
         </div>
-        {showMeter ? (
-          <span
-            className={cn(
-              "w-16 shrink-0 text-right text-sm font-medium",
-              LABEL_TONE[assessment.score],
-            )}
-          >
-            {assessment.label}
-          </span>
-        ) : null}
+        <span
+          className={cn(
+            "w-16 shrink-0 text-right text-sm font-medium transition-colors duration-200",
+            started ? LABEL_TONE[assessment.score] : "text-muted",
+          )}
+        >
+          {started ? assessment.label : "Strength"}
+        </span>
       </div>
 
-      <ul className="mt-3 flex flex-col gap-1.5">
+      <ul className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1.5">
         {PASSWORD_RULES.map((rule) => {
           const met = assessment.rules[rule.id];
           return (
-            <li key={rule.id} className="flex items-center gap-2 text-sm">
+            <li key={rule.id} className="flex items-center gap-1.5 text-sm">
               <span
                 className={cn(
-                  "flex size-4 shrink-0 items-center justify-center rounded-pill border",
+                  "flex size-4 shrink-0 items-center justify-center rounded-pill transition-colors duration-150",
                   met
-                    ? "border-success bg-success text-white"
-                    : "bg-white",
+                    ? "bg-success text-white"
+                    : "bg-white ring-1 ring-line-strong",
                 )}
               >
-                {met ? <Check className="size-2.5" /> : null}
+                {met ? <Check className="size-2.5" strokeWidth={2.5} /> : null}
               </span>
               <span className={met ? "text-body" : "text-muted"}>
                 {rule.label}
@@ -109,8 +108,8 @@ export function PasswordStrength({
         })}
       </ul>
 
-      {assessment.suggestions.length > 0 ? (
-        <ul className="mt-2.5 flex flex-col gap-1">
+      {started && assessment.suggestions.length > 0 ? (
+        <ul className="mt-2 flex flex-col gap-1">
           {assessment.suggestions.map((suggestion) => (
             <li key={suggestion} className="text-sm leading-snug text-body">
               {suggestion}
@@ -119,9 +118,9 @@ export function PasswordStrength({
         </ul>
       ) : null}
 
-      {/* Announced only when the band changes, not on every keystroke. */}
+      {/* Announced when the band changes, not on every keystroke. */}
       <p aria-live="polite" className="sr-only">
-        {showMeter ? `Password strength: ${assessment.label}` : ""}
+        {started ? `Password strength: ${assessment.label}` : ""}
       </p>
     </div>
   );
