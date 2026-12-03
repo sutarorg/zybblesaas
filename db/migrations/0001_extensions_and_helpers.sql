@@ -91,51 +91,55 @@ $$;
 -- SECURITY DEFINER is required here: without it, a policy on any table that
 -- calls this function would trigger the policy on `admin_roles`, which calls
 -- this function again, and the query never resolves.
+--
+-- These are written in PL/pgSQL rather than plain SQL on purpose. A
+-- `language sql` body is parsed and validated at CREATE time, which fails
+-- with `relation "public.admin_roles" does not exist` because that table is
+-- only created in 0002. PL/pgSQL resolves relations at first execution, so
+-- the helpers can be declared here and every later migration can use them.
+--
+-- `admin_role` is an enum declared in order user < admin < super_admin, so
+-- `r.role >= minimum` means "holds at least this role".
 create or replace function public.has_admin_role(minimum admin_role default 'admin')
 returns boolean
-language sql
+language plpgsql
 stable
 security definer
 set search_path = public
 as $$
-  select exists (
+begin
+  return exists (
     select 1
     from public.admin_roles r
     where r.user_id = public.current_user_id()
       and r.is_active = true
-      and (
-        r.role = 'super_admin'
-        or r.role = 'admin'
-        or (minimum = 'user' and r.role in ('admin', 'super_admin'))
-        or r.role = minimum
-      )
-  )
+      and r.role >= minimum
+  );
+end;
 $$;
 
 create or replace function public.is_admin()
 returns boolean
-language sql
+language plpgsql
 stable
 security definer
 set search_path = public
 as $$
-  select public.has_admin_role('admin')
+begin
+  return public.has_admin_role('admin');
+end;
 $$;
 
 create or replace function public.is_super_admin()
 returns boolean
-language sql
+language plpgsql
 stable
 security definer
 set search_path = public
 as $$
-  select exists (
-    select 1
-    from public.admin_roles r
-    where r.user_id = public.current_user_id()
-      and r.is_active = true
-      and r.role = 'super_admin'
-  )
+begin
+  return public.has_admin_role('super_admin');
+end;
 $$;
 
 -- ── immutability guard ──────────────────────────────────────────────────
