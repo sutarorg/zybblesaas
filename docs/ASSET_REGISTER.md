@@ -237,24 +237,21 @@ same time.
 
 ---
 
-## 7. Auth illustration — original Zybble artwork ✅
+## 7. Auth illustration — removed
 
-| File | Format | Size |
-| --- | --- | --- |
-| `images/auth-illustration.png` | PNG, 792 × 900 (cropped from 827 × 1241) | 666 KB |
+The authentication screens were rebuilt from scratch in December 2026 as a
+single centred column on the site canvas. There is no illustration, no brand
+panel and no image of any kind on `/login`, `/signup`, `/forgot-password`,
+`/reset-password`, `/verify-email` or `/auth/callback` — only the logo mark,
+type, form controls and icons from `components/ui/Icons.tsx`.
 
-Produced with the AI image generator for this build. Depicts the product's own
-metaphor — one long horizontal video frame cut diagonally into a fan of
-vertical phone-shaped clips, with caption bars — in the brand violet palette.
-Abstract: no people, no faces, no text, no UI screenshots.
+`images/auth-illustration.png` (PNG, 792 x 900, 666 KB) was deleted with the
+old two-panel layout. It was original AI-generated Zybble artwork with no
+rights blocker, so it can be restored from Git history if a future auth design
+wants artwork again.
 
-Displayed framed at its own background colour (`#ece3f8`) in a rounded card on
-the left panel of the authentication screens, so the artwork reads as a
-deliberate panel rather than a pasted rectangle.
-
-It is the second of two generated images in Phase 5 (the nine avatars being the
-other nine), keeping the total generated-image count for the site within the
-stated budget.
+The site now has 5 generated backdrops (section 3) and 9 testimonial avatars
+(section 6): 14 generated images in total.
 
 ---
 
@@ -283,5 +280,4 @@ site actually uses.
 
 None blocks development. All three block production publication.
 
-The owner-supplied logo (§5) and the auth illustration (§7) are cleared and
-carry no blocker.
+The owner-supplied logo (§5) is cleared and carries no blocker.

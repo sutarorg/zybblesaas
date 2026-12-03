@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { AuthCardSkeleton } from "@/components/auth/AuthCardSkeleton";
+import { AuthFallback } from "@/components/auth/AuthStatus";
 import { ResetPasswordPanel } from "@/components/auth/ResetPasswordPanel";
 
 export const metadata: Metadata = {
@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function ResetPasswordPage() {
   return (
-    <Suspense fallback={<AuthCardSkeleton lines={2} />}>
+    <Suspense fallback={<AuthFallback />}>
       <ResetPasswordPanel />
     </Suspense>
   );

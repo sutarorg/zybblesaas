@@ -311,8 +311,8 @@ reloadable rather than a tab in hidden state.
 **Profile** — name (editable, Zod-validated), email (read-only, with the
 reason stated), verification status read from the account.
 
-**Security** — password change reusing `PasswordInput` and `PasswordStrength`
-from Phase 3; a sessions panel that says plainly that device listing needs
+**Security** — password change reusing `PasswordField` and `PasswordMeter`
+from `components/auth`; a sessions panel that says plainly that device listing needs
 the authentication backend rather than inventing a device list; account
 deletion.
 

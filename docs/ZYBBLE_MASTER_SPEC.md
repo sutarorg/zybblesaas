@@ -209,7 +209,7 @@ implemented. Phase 3/4 flips these; marketing copy tightens alongside.
 src/
   app/          route segments, metadata, sitemap, robots, OG image
     (marketing)/  public pages            — SiteHeader + SiteFooter
-    (auth)/       sign-in and email links — AuthLayout
+    (auth)/       sign-in and email links — AuthShell
     (dashboard)/  customer application    — DashboardShell
   components/
     layout/     header, footer, page hero, legal chrome

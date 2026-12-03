@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useId } from "react";
 import { authClient } from "@/lib/auth/client";
 import {
@@ -8,17 +7,27 @@ import {
   type ResetPasswordValues,
 } from "@/lib/auth/schemas";
 import { useAuthForm } from "@/lib/auth/useAuthForm";
-import { PasswordInput } from "../PasswordInput";
-import { PasswordStrength } from "../PasswordStrength";
-import { AuthSubmitButton } from "../AuthSubmitButton";
-import { AuthFormStatus } from "../AuthFormStatus";
-import { AuthSuccessMessage } from "../AuthMessages";
+import { ButtonLink } from "@/components/ui/Button";
+import { FormStatus } from "../FormStatus";
+import { Notice } from "../Notice";
+import { PasswordField } from "../PasswordField";
+import { PasswordMeter } from "../PasswordMeter";
+import { authRequest } from "../request";
+import { SubmitButton } from "../SubmitButton";
 
 const LABELS: Record<string, string> = {
   password: "New password",
   confirmPassword: "Confirm password",
 };
 
+/**
+ * Sets the new password, for a user who arrived here through a verified
+ * recovery link.
+ *
+ * The update only works inside the session the link established, which is why
+ * the page that owns this form shows a dead-link state instead of the form
+ * when the link could not be verified.
+ */
 export function ResetPasswordForm() {
   const id = useId();
 
@@ -29,7 +38,7 @@ export function ResetPasswordForm() {
       confirmPassword: "",
     } satisfies ResetPasswordValues,
     onSubmit: (values) =>
-      authClient.updatePassword({ password: values.password }),
+      authRequest(() => authClient.updatePassword({ password: values.password })),
   });
 
   const values = form.values as ResetPasswordValues;
@@ -37,26 +46,23 @@ export function ResetPasswordForm() {
   if (form.status === "success") {
     return (
       <div className="flex flex-col gap-5">
-        <AuthSuccessMessage title="Password updated">
+        <Notice tone="success" title="Password updated">
           <p>
             You can sign in with the new password now. Any other devices
             already signed in stay signed in — sign out from your account
             settings if you want to end those sessions.
           </p>
-        </AuthSuccessMessage>
-        <Link
-          href="/login"
-          className="inline-flex h-12 w-full items-center justify-center rounded-control bg-violet text-md font-medium text-white transition-colors duration-200 hover:bg-violet-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
-        >
+        </Notice>
+        <ButtonLink href="/login" size="lg" className="w-full" withArrow>
           Go to sign in
-        </Link>
+        </ButtonLink>
       </div>
     );
   }
 
   return (
-    <form onSubmit={form.handleSubmit} noValidate className="flex flex-col gap-5">
-      <AuthFormStatus
+    <form onSubmit={form.handleSubmit} noValidate className="flex flex-col gap-4">
+      <FormStatus
         status={form.status}
         message={form.formMessage}
         summaryRef={form.summaryRef}
@@ -66,7 +72,7 @@ export function ResetPasswordForm() {
       />
 
       <div>
-        <PasswordInput
+        <PasswordField
           id={`${id}-password`}
           label="New password"
           autoComplete="new-password"
@@ -75,11 +81,12 @@ export function ResetPasswordForm() {
           onChange={(event) => form.setValue("password", event.target.value)}
           onBlur={() => form.blurField("password")}
           error={form.fieldError("password")}
+          aria-describedby={`${id}-strength`}
         />
-        <PasswordStrength password={values.password} id={`${id}-strength`} />
+        <PasswordMeter id={`${id}-strength`} password={values.password} />
       </div>
 
-      <PasswordInput
+      <PasswordField
         id={`${id}-confirm`}
         label="Confirm password"
         autoComplete="new-password"
@@ -91,9 +98,9 @@ export function ResetPasswordForm() {
         error={form.fieldError("confirmPassword")}
       />
 
-      <AuthSubmitButton loading={form.isSubmitting} loadingLabel="Updating…">
+      <SubmitButton loading={form.isSubmitting} loadingLabel="Updating…">
         Update password
-      </AuthSubmitButton>
+      </SubmitButton>
     </form>
   );
 }

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { AuthCard } from "@/components/auth/AuthCard";
+import { AuthHeading, AuthSwitch } from "@/components/auth/AuthHeading";
+import { AuthPanel } from "@/components/auth/AuthPanel";
 import { LoginForm } from "@/components/auth/forms/LoginForm";
 
 export const metadata: Metadata = {
@@ -11,19 +11,20 @@ export const metadata: Metadata = {
 
 export default function LoginPage() {
   return (
-    <AuthCard
-      title="Welcome back."
-      description="Sign in to pick up where you left off."
-      footer={
-        <p className="text-center">
-          New to Zybble?{" "}
-          <Link href="/signup" className="font-medium text-violet hover:text-violet-hover">
-            Create an account
-          </Link>
-        </p>
-      }
-    >
-      <LoginForm />
-    </AuthCard>
+    <div className="w-full max-w-[30rem]">
+      <AuthHeading
+        eyebrow="Sign in"
+        title="Welcome back."
+        lede="Sign in to pick up where you left off."
+      />
+      <AuthPanel className="mt-7">
+        <LoginForm />
+      </AuthPanel>
+      <AuthSwitch
+        prompt="New to Zybble?"
+        linkLabel="Create an account"
+        href="/signup"
+      />
+    </div>
   );
 }

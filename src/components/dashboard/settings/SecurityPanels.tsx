@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { cn } from "@/lib/cn";
 import { authClient } from "@/lib/auth/client";
-import { PasswordInput } from "@/components/auth/PasswordInput";
-import { PasswordStrength } from "@/components/auth/PasswordStrength";
+import { PasswordField } from "@/components/auth/PasswordField";
+import { PasswordMeter } from "@/components/auth/PasswordMeter";
 import { dashboardActions } from "@/lib/dashboard/actions";
 import { formatDate } from "@/lib/dashboard/format";
 import { changePasswordSchema } from "@/lib/dashboard/schemas";
@@ -118,7 +118,7 @@ function ChangePassword({ email }: { email?: string }) {
         description="Choose something long. Length protects an account far more than mixed symbols do."
       />
       <form onSubmit={submit} noValidate className="max-w-[28rem]">
-        <PasswordInput
+        <PasswordField
           label="Current password"
           id="current-password"
           name="currentPassword"
@@ -129,7 +129,7 @@ function ChangePassword({ email }: { email?: string }) {
         />
 
         <div className="mt-4">
-          <PasswordInput
+          <PasswordField
             label="New password"
             id="new-password"
             name="newPassword"
@@ -139,7 +139,7 @@ function ChangePassword({ email }: { email?: string }) {
             error={errors.newPassword}
             aria-describedby="new-password-strength"
           />
-          <PasswordStrength
+          <PasswordMeter
             id="new-password-strength"
             password={values.newPassword}
             email={email}
@@ -147,7 +147,7 @@ function ChangePassword({ email }: { email?: string }) {
         </div>
 
         <div className="mt-4">
-          <PasswordInput
+          <PasswordField
             label="Confirm new password"
             id="confirm-password"
             name="confirmPassword"
