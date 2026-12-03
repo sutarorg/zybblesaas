@@ -29,7 +29,7 @@ export default function AdminCreditsPage() {
         action={
           <Link
             href="/admin/transactions"
-            className="inline-flex h-11 items-center justify-center gap-1.5 rounded-pill bg-violet px-5 text-base font-medium text-white shadow-violet transition-colors duration-200 hover:bg-violet-hover"
+            className="inline-flex h-11 items-center justify-center gap-1.5 rounded-control bg-violet px-5 text-base font-medium text-white transition-colors duration-200 hover:bg-violet-hover"
           >
             <Receipt className="size-4" />
             All transactions
@@ -69,7 +69,7 @@ export default function AdminCreditsPage() {
             ))}
           </dl>
 
-          <div className="mt-6 rounded-card bg-surface p-4">
+          <div className="mt-6 rounded-card bg-white p-4">
             <p className="text-sm font-medium text-ink">Transaction kinds</p>
             <ul className="mt-2.5 grid gap-2 text-sm leading-relaxed text-body sm:grid-cols-2">
               {(
@@ -97,7 +97,7 @@ export default function AdminCreditsPage() {
             </ul>
           </div>
 
-          <p className="mt-6 flex items-start gap-2 rounded-card border border-line p-4 text-sm leading-relaxed text-body">
+          <p className="mt-6 flex items-start gap-2 rounded-card bg-white p-4 text-sm leading-relaxed text-body">
             <ChevronRight className="mt-0.5 size-3.5 shrink-0 text-muted" />
             <span>
               The current rate is {CREDIT_POLICY.creditsPerSourceMinute} credit

@@ -137,14 +137,14 @@ export default async function CompetitorAlternativePage({ params }: Params) {
               pages.
             </p>
           </div>
-          <div className="rounded-panel border border-line bg-surface p-6 sm:p-8">
+          <div className="rounded-tile bg-surface p-6 sm:p-8">
             <Checklist columns={1} items={competitor.narrative.whySearching} />
           </div>
         </div>
       </Section>
 
       {/* ---- their pricing, as published ---- */}
-      <Section tone="surface" id="pricing">
+      <Section id="pricing">
         <Heading
           eyebrow="Their pricing"
           lead={`What ${competitor.name}`}
@@ -153,7 +153,7 @@ export default async function CompetitorAlternativePage({ params }: Params) {
           lede={competitor.meteringUnit}
         />
         <CompetitorPricingTable
-          className="mt-8 bg-white"
+          className="mt-8"
           competitor={competitor}
         />
         <p className="mt-5 max-w-[78ch] text-base leading-relaxed text-body">
@@ -162,7 +162,7 @@ export default async function CompetitorAlternativePage({ params }: Params) {
         </p>
 
         <div className="mt-8 grid gap-4 lg:grid-cols-2">
-          <div className="rounded-card border border-line bg-white p-6">
+          <div className="rounded-tile bg-surface p-6">
             <h3 className="text-lg font-semibold text-ink">
               What Zybble costs
             </h3>
@@ -185,7 +185,7 @@ export default async function CompetitorAlternativePage({ params }: Params) {
             </p>
           </div>
 
-          <div className="rounded-card border border-line bg-white p-6">
+          <div className="rounded-tile bg-surface p-6">
             <h3 className="text-lg font-semibold text-ink">
               The comparison that is not like for like
             </h3>
@@ -212,9 +212,9 @@ export default async function CompetitorAlternativePage({ params }: Params) {
       </Section>
 
       {/* ---- strengths and limitations ---- */}
-      <Section tone="surface">
+      <Section>
         <div className="grid gap-5 lg:grid-cols-2">
-          <div className="rounded-panel border border-line bg-white p-6 sm:p-8">
+          <div className="rounded-tile bg-surface p-6 sm:p-8">
             <h2 className="text-subsection text-ink">
               What {competitor.name} does well
             </h2>
@@ -230,7 +230,7 @@ export default async function CompetitorAlternativePage({ params }: Params) {
             </ul>
           </div>
 
-          <div className="rounded-panel border border-line bg-white p-6 sm:p-8">
+          <div className="rounded-tile bg-surface p-6 sm:p-8">
             <h2 className="text-subsection text-ink">
               Where it is limited
             </h2>
@@ -278,7 +278,7 @@ export default async function CompetitorAlternativePage({ params }: Params) {
                 items={competitor.zybbleFitsWhen}
               />
             </div>
-            <div className="rounded-card border border-line bg-surface p-5">
+            <div className="rounded-tile bg-surface p-5">
               <h3 className="text-base font-semibold text-ink">
                 Stay with {competitor.name} when
               </h3>
@@ -302,7 +302,7 @@ export default async function CompetitorAlternativePage({ params }: Params) {
         </div>
       </Section>
 
-      <Section tone="surface">
+      <Section>
         <VerificationNote competitors={[competitor]} />
         <p className="mt-6 text-base leading-relaxed text-body">
           Also worth looking at:{" "}

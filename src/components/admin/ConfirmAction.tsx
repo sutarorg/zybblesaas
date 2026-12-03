@@ -108,7 +108,7 @@ export function ConfirmAction({
       }}
       onClose={onCancel}
       aria-labelledby={`${id}-title`}
-      className="m-auto w-[calc(100vw-2rem)] max-w-[32rem] rounded-panel border border-line bg-white p-0 text-ink shadow-float backdrop:bg-ink/45"
+      className="m-auto w-[calc(100vw-2rem)] max-w-[32rem] rounded-tile bg-white p-0 text-ink shadow-float backdrop:bg-ink/45"
     >
       <div className="max-h-[85vh] overflow-y-auto p-6">
         <span
@@ -146,8 +146,8 @@ export function ConfirmAction({
         ) : null}
 
         {changes && changes.length > 0 ? (
-          <div className="mt-4 overflow-hidden rounded-card border border-line">
-            <div className="bg-surface px-4 py-2">
+          <div className="mt-4 overflow-hidden rounded-tile bg-surface">
+            <div className="border-b border-line bg-surface px-4 py-2">
               <p className="text-xs font-medium uppercase tracking-[0.06em] text-muted">
                 What changes
               </p>
@@ -199,11 +199,9 @@ export function ConfirmAction({
             aria-describedby={`${id}-reason-hint`}
             placeholder="Why is this being done?"
             className={cn(
-              "mt-2 w-full rounded-control border bg-white px-3.5 py-2.5 text-base text-ink transition-colors duration-150",
+              "mt-2 w-full rounded-control bg-surface px-3.5 py-2.5 text-base text-ink transition-colors duration-150",
               "focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet",
-              touched && !reasonOk
-                ? "border-error"
-                : "border-line hover:border-line-strong",
+              touched && !reasonOk ? "ring-2 ring-error/40" : undefined,
             )}
           />
           <p
@@ -235,7 +233,7 @@ export function ConfirmAction({
               value={typed}
               autoComplete="off"
               onChange={(event) => setTyped(event.target.value)}
-              className="mt-2 h-11 w-full rounded-control border border-line bg-white px-3.5 text-base text-ink transition-colors duration-150 hover:border-line-strong focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
+              className="mt-2 h-11 w-full rounded-control bg-surface px-3.5 text-base text-ink transition-colors duration-150 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
             />
           </div>
         ) : null}
@@ -258,7 +256,7 @@ export function ConfirmAction({
           <button
             type="button"
             onClick={onCancel}
-            className="inline-flex h-11 items-center justify-center rounded-pill border border-line bg-white px-5 text-base font-medium text-ink transition-colors duration-150 hover:bg-surface"
+            className="inline-flex h-11 items-center justify-center rounded-control border border-line bg-white px-5 text-base font-medium text-ink transition-colors duration-150 hover:border-line-strong hover:bg-surface"
           >
             Cancel
           </button>
@@ -270,7 +268,7 @@ export function ConfirmAction({
               "inline-flex h-11 items-center justify-center gap-2 rounded-pill px-5 text-base font-medium text-white transition-colors duration-200 disabled:pointer-events-none disabled:opacity-45",
               tone === "destructive"
                 ? "bg-error hover:bg-[#c23b3b]"
-                : "bg-violet shadow-violet hover:bg-violet-hover",
+                : "bg-violet hover:bg-violet-hover",
             )}
           >
             {busy ? (

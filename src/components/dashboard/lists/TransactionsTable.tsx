@@ -83,13 +83,13 @@ export function TransactionsTable({
               description="Clear the type filter or search for a different description."
             />
           ) : (
-            <div className="overflow-x-auto rounded-panel border border-line">
+            <div className="overflow-x-auto rounded-tile bg-white">
               <table className="w-full min-w-[46rem] border-collapse text-left">
                 <caption className="sr-only">
                   Credit ledger, newest first
                 </caption>
                 <thead>
-                  <tr className="bg-surface">
+                  <tr className="border-b border-line bg-surface">
                     <Th>Date</Th>
                     <Th>Type</Th>
                     <Th>Description</Th>
@@ -99,7 +99,7 @@ export function TransactionsTable({
                 </thead>
                 <tbody>
                   {visible.map((entry) => (
-                    <tr key={entry.id} className="border-t border-line bg-white">
+                    <tr key={entry.id} className="border-t border-line">
                       <td className="whitespace-nowrap px-4 py-3.5 text-base text-body">
                         {formatDateTime(entry.createdAt)}
                       </td>

@@ -32,7 +32,7 @@ export default function AdminWebhooksPage({ searchParams }: PageProps) {
         description="Events arriving from the processing, payment and storage providers."
       />
 
-      <div className="mb-5 flex items-start gap-2.5 rounded-panel border border-line bg-white p-4">
+      <div className="mb-5 flex items-start gap-2.5 rounded-tile bg-surface p-4">
         <Lock className="mt-0.5 size-4 shrink-0 text-muted" />
         <p className="text-base leading-relaxed text-body">
           <strong className="font-medium text-ink">

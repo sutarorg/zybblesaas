@@ -57,7 +57,7 @@ export default function TutorialsPage() {
                       <li key={tutorial.slug}>
                         <article
                           id={tutorial.slug}
-                          className="flex h-full scroll-mt-28 flex-col rounded-card border border-line bg-white p-6"
+                          className="flex h-full scroll-mt-28 flex-col rounded-tile bg-surface p-6"
                         >
                           <p className="text-sm text-muted">
                             {tutorial.minutes} min
@@ -77,7 +77,7 @@ export default function TutorialsPage() {
             })}
           </div>
 
-          <div className="mt-12 rounded-panel border border-line bg-surface p-6 sm:p-8">
+          <div className="mt-12 rounded-tile bg-surface p-6 sm:p-8">
             <h2 className="text-subsection text-ink">
               Full lesson pages are being written
             </h2>

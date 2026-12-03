@@ -73,14 +73,16 @@ export function PasswordStrength({
             />
           ))}
         </div>
-        <span
-          className={cn(
-            "w-16 shrink-0 text-right text-sm font-medium",
-            showMeter ? LABEL_TONE[assessment.score] : "text-muted",
-          )}
-        >
-          {showMeter ? assessment.label : "—"}
-        </span>
+        {showMeter ? (
+          <span
+            className={cn(
+              "w-16 shrink-0 text-right text-sm font-medium",
+              LABEL_TONE[assessment.score],
+            )}
+          >
+            {assessment.label}
+          </span>
+        ) : null}
       </div>
 
       <ul className="mt-3 flex flex-col gap-1.5">
@@ -93,7 +95,7 @@ export function PasswordStrength({
                   "flex size-4 shrink-0 items-center justify-center rounded-pill border",
                   met
                     ? "border-success bg-success text-white"
-                    : "border-line-strong bg-white",
+                    : "bg-white",
                 )}
               >
                 {met ? <Check className="size-2.5" /> : null}

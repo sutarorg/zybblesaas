@@ -140,7 +140,7 @@ export function SignupForm() {
             aria-describedby={
               form.fieldError("acceptTerms") ? `${id}-terms-error` : undefined
             }
-            className="mt-0.5 size-5 shrink-0 cursor-pointer rounded-[5px] border border-line-strong accent-[var(--color-violet)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
+            className="mt-0.5 size-5 shrink-0 cursor-pointer rounded-[0.3125rem] border border-line-strong accent-[var(--color-violet)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
           />
           <label
             htmlFor={`${id}-terms`}

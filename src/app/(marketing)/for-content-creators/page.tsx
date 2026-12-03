@@ -124,7 +124,7 @@ export default function ForContentCreatorsPage() {
       </Section>
 
       {/* ---- objections ---- */}
-      <Section tone="surface">
+      <Section>
         <Heading
           eyebrow="Honestly"
           lead="The four objections"

@@ -298,7 +298,7 @@ export function ClipCarousel({
                 className={cn(
                   "shrink-0 snap-start",
                   // ~1.2 cards at 360–430px, 2 at 768px, 3 at 1024px, 4 at 1280px+
-                  "w-[min(74vw,268px)] sm:w-[224px] lg:w-[248px] xl:w-[268px]",
+                  "w-[min(74vw,268px)] sm:w-[14rem] lg:w-[15.5rem] xl:w-[16.75rem]",
                 )}
               >
                 <article

@@ -60,7 +60,7 @@ export default function AdminOverviewPage({ searchParams }: PageProps) {
         action={
           <Link
             href="/admin/payments"
-            className="inline-flex h-11 items-center justify-center rounded-pill bg-violet px-5 text-base font-medium text-white shadow-violet transition-colors duration-200 hover:bg-violet-hover"
+            className="inline-flex h-11 items-center justify-center rounded-control bg-violet px-5 text-base font-medium text-white transition-colors duration-200 hover:bg-violet-hover"
           >
             Reconcile payments
           </Link>
@@ -133,7 +133,7 @@ async function RecentActivitySection({ searchParams }: { searchParams: SearchPar
         query={query}
         loading={<SkeletonRows rows={4} />}
         empty={
-          <div className="rounded-card bg-surface px-5 py-10 text-center">
+          <div className="rounded-card bg-surface-2 px-5 py-10 text-center">
             <h3 className="text-subsection text-ink">
               No administrative activity recorded.
             </h3>
@@ -252,7 +252,7 @@ function NeedsAttention() {
       />
 
       {items.length === 0 ? (
-        <div className="rounded-card bg-surface px-5 py-10 text-center">
+        <div className="rounded-card bg-surface-2 px-5 py-10 text-center">
           <h3 className="text-subsection text-ink">
             Every governance gate is satisfied.
           </h3>
@@ -265,7 +265,7 @@ function NeedsAttention() {
           {items.map((item) => (
             <li
               key={item.id}
-              className="flex flex-col gap-3 rounded-card border border-line p-4 sm:flex-row sm:items-center"
+              className="flex flex-col gap-3 rounded-tile bg-white p-4 sm:flex-row sm:items-center"
             >
               <span
                 className={
@@ -275,9 +275,9 @@ function NeedsAttention() {
                 }
               >
                 {item.severity === "high" ? (
-                  <ShieldAlert className="size-[18px]" />
+                  <ShieldAlert className="size-[1.125rem]" />
                 ) : (
-                  <Alert className="size-[18px]" />
+                  <Alert className="size-[1.125rem]" />
                 )}
               </span>
 
@@ -290,7 +290,7 @@ function NeedsAttention() {
 
               <Link
                 href={item.href}
-                className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-pill border border-line bg-white px-4 text-base font-medium text-ink transition-colors duration-150 hover:bg-surface"
+                className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-control border border-line bg-white px-4 text-base font-medium text-ink transition-colors duration-150 hover:border-line-strong hover:bg-surface"
               >
                 {item.cta}
                 <ChevronRight className="size-3.5" />
@@ -318,7 +318,7 @@ function ServiceStatus() {
         {services.map(([key, service]) => (
           <li
             key={key}
-            className="flex items-center gap-3 rounded-card border border-line p-3.5"
+            className="flex items-center gap-3 rounded-tile bg-white p-3.5"
           >
             <span
               className={
@@ -368,37 +368,37 @@ function ServiceStatus() {
 const INVESTIGATION = [
   {
     href: "/admin/users",
-    icon: <User className="size-[18px]" />,
+    icon: <User className="size-[1.125rem]" />,
     title: "Customers",
     detail: "Who has an account, what they hold and what they have run.",
   },
   {
     href: "/admin/payments",
-    icon: <Wallet className="size-[18px]" />,
+    icon: <Wallet className="size-[1.125rem]" />,
     title: "Payments",
     detail: "Provider payment records, matched against our own.",
   },
   {
     href: "/admin/generations",
-    icon: <Layers className="size-[18px]" />,
+    icon: <Layers className="size-[1.125rem]" />,
     title: "Generations",
     detail: "Every job sent to the provider, with its cost and outcome.",
   },
   {
     href: "/admin/analytics",
-    icon: <Chart className="size-[18px]" />,
+    icon: <Chart className="size-[1.125rem]" />,
     title: "Analytics",
     detail: "Revenue, cost and reliability over time.",
   },
   {
     href: "/admin/jobs",
-    icon: <Receipt className="size-[18px]" />,
+    icon: <Receipt className="size-[1.125rem]" />,
     title: "Background jobs",
     detail: "The queue, its retries and its dead-letter pile.",
   },
   {
     href: "/admin/audit-logs",
-    icon: <Scroll className="size-[18px]" />,
+    icon: <Scroll className="size-[1.125rem]" />,
     title: "Audit logs",
     detail: `Who did what. ${SENSITIVE_PERMISSIONS.length} sensitive actions are recorded.`,
   },
@@ -413,7 +413,7 @@ function InvestigationLinks() {
           <Link
             key={item.href}
             href={item.href}
-            className="group flex flex-col rounded-panel border border-line bg-white p-5 transition-colors duration-150 hover:border-line-strong"
+            className="group flex flex-col rounded-tile bg-surface p-5 transition-colors duration-150"
           >
             <span className="flex size-9 items-center justify-center rounded-control bg-violet-light text-violet">
               {item.icon}

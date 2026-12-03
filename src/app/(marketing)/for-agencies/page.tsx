@@ -115,7 +115,7 @@ export default function ForAgenciesPage() {
       </Section>
 
       {/* ---- billing fit ---- */}
-      <Section tone="surface">
+      <Section>
         <Heading
           eyebrow="Billing"
           lead="How a one-time model"
@@ -124,7 +124,7 @@ export default function ForAgenciesPage() {
         />
 
         <DataTable
-          className="mt-10 bg-white"
+          className="mt-10"
           caption="How subscription and one-time credit models behave in agency billing"
           columns={["Situation", "Per-seat subscription", "One-time credits"]}
           rows={[
@@ -177,7 +177,7 @@ export default function ForAgenciesPage() {
           lede="These are the things that would stop a lot of agencies from using it today. Better to read them here than discover them in week two."
         />
 
-        <div className="mx-auto mt-10 max-w-[56rem] rounded-panel border border-line bg-surface p-6 sm:p-8">
+        <div className="mx-auto mt-10 max-w-[56rem] rounded-tile bg-surface p-6 sm:p-8">
           <Checklist
             columns={1}
             items={[

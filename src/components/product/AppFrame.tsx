@@ -87,21 +87,21 @@ export function AppFrame({
       <aside
         className={cn(
           "hidden shrink-0 flex-col justify-between border-r border-line bg-white px-2.5 py-3 sm:flex",
-          compact ? "w-[152px]" : "w-[168px] lg:w-[184px]",
+          compact ? "w-[9.5rem]" : "w-[10.5rem] lg:w-[11.5rem]",
         )}
       >
         <div>
           <div className="flex items-center gap-1.5 px-1.5 pb-3">
-            <ZybbleMark className="size-[18px]" />
-            <span className="text-[11px] font-semibold tracking-[-0.01em] text-ink">
-              Zybble
+            <ZybbleMark className="size-[1.125rem]" />
+            <span className="text-[0.6875rem] font-bold uppercase tracking-[0.06em] text-ink">
+              ZYBBLE
             </span>
           </div>
 
-          <div className="mb-3 flex items-center gap-1.5 rounded-[7px] bg-surface px-2 py-[7px]">
+          <div className="mb-3 flex items-center gap-1.5 rounded-[0.4375rem] bg-surface px-2 py-[0.4375rem]">
             <Search className="size-3 text-muted" />
-            <span className="text-[10px] text-muted">Search</span>
-            <kbd className="ml-auto rounded-[4px] border border-line bg-white px-1 py-px font-sans text-[9px] font-medium text-muted">
+            <span className="text-[0.625rem] text-muted">Search</span>
+            <kbd className="ml-auto rounded-[0.25rem] border border-line bg-white px-1 py-px font-sans text-[0.5625rem] font-medium text-muted">
               ⌘K
             </kbd>
           </div>
@@ -110,7 +110,7 @@ export function AppFrame({
             {nav.map((group, groupIndex) => (
               <div key={group.label ?? `group-${groupIndex}`}>
                 {group.label ? (
-                  <p className="px-1.5 pb-1 text-[9px] font-medium uppercase tracking-[0.07em] text-muted">
+                  <p className="px-1.5 pb-1 text-[0.5625rem] font-medium uppercase tracking-[0.07em] text-muted">
                     {group.label}
                   </p>
                 ) : null}
@@ -121,7 +121,7 @@ export function AppFrame({
                       <li key={item.label}>
                         <span
                           className={cn(
-                            "flex items-center gap-1.5 rounded-[7px] px-1.5 py-[6px] text-[10.5px]",
+                            "flex items-center gap-1.5 rounded-[0.4375rem] px-1.5 py-[0.375rem] text-[0.65625rem]",
                             item.active
                               ? "bg-surface-2 font-medium text-ink"
                               : "text-body",
@@ -146,13 +146,13 @@ export function AppFrame({
 
         <ul className="flex flex-col gap-px">
           <li>
-            <span className="flex items-center gap-1.5 rounded-[7px] px-1.5 py-[6px] text-[10.5px] text-body">
+            <span className="flex items-center gap-1.5 rounded-[0.4375rem] px-1.5 py-[0.375rem] text-[0.65625rem] text-body">
               <Billing className="size-3 text-muted" />
               Billing
             </span>
           </li>
           <li>
-            <span className="flex items-center gap-1.5 rounded-[7px] px-1.5 py-[6px] text-[10.5px] text-body">
+            <span className="flex items-center gap-1.5 rounded-[0.4375rem] px-1.5 py-[0.375rem] text-[0.65625rem] text-body">
               <Settings className="size-3 text-muted" />
               Settings
             </span>
@@ -165,24 +165,24 @@ export function AppFrame({
         <div className="flex h-9 items-center justify-between border-b border-line px-3">
           <Panel className="size-3.5 text-muted" />
           <div className="flex items-center gap-2">
-            <span className="rounded-pill bg-violet-light px-2 py-[3px] text-[9.5px] font-medium text-violet">
+            <span className="rounded-pill bg-violet-light px-2 py-[0.1875rem] text-[0.59375rem] font-medium text-violet">
               240 credits
             </span>
-            <span className="size-[22px] rounded-pill bg-surface-2" />
+            <span className="size-[1.375rem] rounded-pill bg-surface-2" />
           </div>
         </div>
 
         <div className="px-3.5 py-3.5 sm:px-4">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-[15px] font-semibold tracking-[-0.02em] text-ink">
+              <p className="text-[0.9375rem] font-semibold tracking-[-0.02em] text-ink">
                 {title}
               </p>
-              <p className="mt-0.5 truncate text-[10.5px] text-body">
+              <p className="mt-0.5 truncate text-[0.65625rem] text-body">
                 {subtitle}
               </p>
             </div>
-            <span className="flex h-7 shrink-0 items-center gap-1 rounded-pill bg-violet px-2.5 text-[10.5px] font-medium text-white">
+            <span className="flex h-7 shrink-0 items-center gap-1 rounded-pill bg-violet px-2.5 text-[0.65625rem] font-medium text-white">
               <span aria-hidden="true">+</span>
               {action}
             </span>

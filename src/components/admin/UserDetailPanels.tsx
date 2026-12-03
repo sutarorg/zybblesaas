@@ -159,7 +159,7 @@ export function UserDetailPanels({
             {result ? (
               <p
                 role="alert"
-                className="mt-4 flex items-start gap-2 rounded-card border border-warning/40 bg-warning-soft p-3.5 text-sm leading-relaxed text-ink"
+                className="mt-4 flex items-start gap-2 rounded-tile bg-warning-soft p-3.5 text-sm leading-relaxed text-ink"
               >
                 <Alert className="mt-0.5 size-3.5 shrink-0 text-warning-ink" />
                 {result.message}
@@ -313,10 +313,10 @@ function ActionButton({
         type="button"
         onClick={onClick}
         className={cn(
-          "flex w-full items-start gap-3 rounded-control border p-3.5 text-left transition-colors duration-150",
+          "flex w-full items-start gap-3 rounded-control p-3.5 text-left transition-colors duration-150",
           tone === "destructive"
-            ? "border-error/30 bg-error-soft/50 hover:border-error/50 hover:bg-error-soft"
-            : "border-line bg-white hover:border-line-strong hover:bg-surface",
+            ? "bg-error-soft/50 hover:bg-error-soft"
+            : "bg-white hover:bg-surface-2",
         )}
       >
         <span
@@ -431,11 +431,10 @@ function CreditActionDialog({
             aria-invalid={amount.trim() !== "" && !validAmount ? true : undefined}
             placeholder="0"
             className={cn(
-              "mt-2 h-11 w-40 rounded-control border bg-white px-3.5 text-base tabular-nums text-ink transition-colors duration-150",
+              "mt-2 h-11 w-40 rounded-control bg-white px-3.5 text-base tabular-nums text-ink transition-colors duration-150",
               "focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet",
               amount.trim() !== "" && !validAmount
-                ? "border-error"
-                : "border-line hover:border-line-strong",
+                ? "ring-2 ring-error/40" : undefined,
             )}
           />
           {amount.trim() !== "" && !validAmount ? (
@@ -525,6 +524,7 @@ function ProfilePanel({
         </>
       ) : (
         <UnavailableState
+          inset
           title="No customer record to show."
           description="This panel reads from the authentication and database services, which are not connected in this build."
           reason={user.state === "unavailable" ? user.reason : "No record."}
@@ -573,7 +573,7 @@ function GovernancePanel({ user }: { user: AdminUserDetail | null }) {
         title="Access"
         description="What this account is currently permitted to do."
       />
-      <p className="rounded-card bg-surface p-4 text-base leading-relaxed text-body">
+      <p className="rounded-card bg-white p-4 text-base leading-relaxed text-body">
         {user?.accessSummary ??
           "Customers hold no administrative permissions. A person reaches this panel only through a role granted on an existing account — there is no public administrator sign-up, and no way to request one from the product."}
       </p>
@@ -683,6 +683,7 @@ function LedgerPanel({ ledger }: { ledger: Query<AdminCreditTransaction[]> }) {
           />
         ) : (
           <UnavailableState
+            inset
             title="No ledger to show."
             description="The credit ledger lives in the operational database, which is not connected in this build."
             reason={
@@ -781,6 +782,7 @@ function PurchasesPanel({ purchases }: { purchases: Query<AdminPayment[]> }) {
           />
         ) : (
           <UnavailableState
+            inset
             title="No purchase records to show."
             description="Payment records come from Dodo Payments, which is not connected in this build."
             reason={
@@ -813,7 +815,7 @@ function NotesPanel({
           <button
             type="button"
             onClick={onAdd}
-            className="inline-flex h-9 items-center gap-1.5 rounded-pill border border-line bg-white px-3.5 text-sm font-medium text-ink transition-colors duration-150 hover:bg-surface"
+            className="inline-flex h-9 items-center gap-1.5 rounded-control border border-line bg-white px-3.5 text-sm font-medium text-ink transition-colors duration-150 hover:border-line-strong hover:bg-surface"
           >
             <Plus className="size-3.5" />
             Add note
@@ -829,7 +831,7 @@ function NotesPanel({
       ) : notes.state === "ready" && notes.data.length > 0 ? (
         <ul className="flex flex-col gap-3">
           {notes.data.map((note) => (
-            <li key={note.id} className="rounded-card border border-line p-4">
+            <li key={note.id} className="rounded-tile bg-white p-4">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-sm font-medium text-ink">
                   {note.authorName}
@@ -847,7 +849,7 @@ function NotesPanel({
           ))}
         </ul>
       ) : (
-        <div className="rounded-card bg-surface px-5 py-10 text-center">
+        <div className="rounded-card bg-surface-2 px-5 py-10 text-center">
           <h3 className="text-subsection text-ink">No notes yet.</h3>
           <p className="mx-auto mt-2.5 max-w-[48ch] text-base leading-relaxed text-body">
             Notes are how one administrator hands context to the next. An

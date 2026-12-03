@@ -10,7 +10,7 @@ import { Alert } from "@/components/ui/Icons";
  */
 export function LegalReviewNotice() {
   return (
-    <div className="rounded-card border border-warning/40 bg-warning-soft p-4 sm:p-5">
+    <div className="rounded-tile bg-warning-soft p-4 sm:p-5">
       <p className="flex items-start gap-2.5 text-base leading-relaxed text-ink">
         <Alert className="mt-1 size-4 shrink-0 text-warning" />
         <span>
@@ -60,7 +60,7 @@ export function LegalToc({
   items: Array<{ id: string; label: string }>;
 }) {
   return (
-    <nav aria-label="On this page" className="rounded-card border border-line bg-surface p-5">
+    <nav aria-label="On this page" className="rounded-tile bg-surface p-5">
       <h2 className="text-sm font-semibold text-ink">On this page</h2>
       <ul className="mt-3 flex flex-col gap-2">
         {items.map((item) => (

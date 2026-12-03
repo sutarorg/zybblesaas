@@ -144,6 +144,7 @@ export function ListSurface<T>({
 
       {query.state === "unavailable" ? (
         <UnavailableState
+          inset
           title={`No ${noun} to show.`}
           description="This panel reads from the operational database, which is not connected in this build."
           reason={query.reason}
@@ -151,7 +152,7 @@ export function ListSurface<T>({
       ) : query.state === "error" ? (
         <div
           role="alert"
-          className="rounded-panel border border-error/30 bg-error-soft px-6 py-10 text-center"
+          className="rounded-tile bg-error-soft px-6 py-10 text-center"
         >
           <h3 className="text-subsection text-ink">We couldn&apos;t load this</h3>
           <p className="mx-auto mt-2.5 max-w-[52ch] text-base leading-relaxed text-body">

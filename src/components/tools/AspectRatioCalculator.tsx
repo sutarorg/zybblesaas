@@ -228,7 +228,7 @@ export function AspectRatioCalculator() {
                 setHeight(String(preset.height));
                 report("used a preset");
               }}
-              className="flex min-h-9 items-center rounded-pill border border-line bg-white px-3 text-sm text-body transition-colors duration-150 hover:border-line-strong hover:text-ink"
+              className="flex min-h-9 items-center rounded-control border border-line bg-white px-3 text-sm text-body transition-colors duration-150 hover:border-line-strong hover:text-ink"
             >
               {preset.label}
             </button>

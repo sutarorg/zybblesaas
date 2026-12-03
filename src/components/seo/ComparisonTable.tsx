@@ -65,7 +65,7 @@ export function ComparisonTable({
   return (
     <div
       className={cn(
-        "overflow-x-auto rounded-panel border border-line",
+        "overflow-x-auto rounded-tile bg-white",
         className,
       )}
     >
@@ -76,7 +76,7 @@ export function ComparisonTable({
           {COMPETITOR_VERIFIED_ON}
         </caption>
         <thead>
-          <tr className="bg-surface">
+          <tr className="border-b border-line bg-surface">
             <th
               scope="col"
               className="w-[13rem] px-5 py-3.5 text-sm font-semibold text-ink"
@@ -102,7 +102,7 @@ export function ComparisonTable({
         </thead>
         <tbody>
           {COMPARISON_ROWS.map((row) => (
-            <tr key={row.label} className="border-t border-line bg-white">
+            <tr key={row.label} className="border-t border-line">
               <th
                 scope="row"
                 className="px-5 py-4 align-top text-base font-medium text-ink"
@@ -139,7 +139,7 @@ export function CompetitorPricingTable({
   return (
     <div
       className={cn(
-        "overflow-x-auto rounded-panel border border-line",
+        "overflow-x-auto rounded-tile bg-white",
         className,
       )}
     >
@@ -149,7 +149,7 @@ export function CompetitorPricingTable({
           {COMPETITOR_VERIFIED_ON}
         </caption>
         <thead>
-          <tr className="bg-surface">
+          <tr className="border-b border-line bg-surface">
             <th scope="col" className="px-5 py-3.5 text-sm font-semibold text-ink">
               Plan
             </th>
@@ -169,7 +169,7 @@ export function CompetitorPricingTable({
         </thead>
         <tbody>
           {competitor.plans.map((plan) => (
-            <tr key={plan.name} className="border-t border-line bg-white">
+            <tr key={plan.name} className="border-t border-line">
               <th
                 scope="row"
                 className="whitespace-nowrap px-5 py-4 align-top text-base font-medium text-ink"
@@ -212,7 +212,7 @@ export function VerificationNote({
   competitors: Competitor[];
 }) {
   return (
-    <div className="rounded-card border border-line bg-surface p-5 sm:p-6">
+    <div className="rounded-tile bg-surface p-5 sm:p-6">
       <h2 className="text-base font-semibold text-ink">
         How this comparison was put together
       </h2>

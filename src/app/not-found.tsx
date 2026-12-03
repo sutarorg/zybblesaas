@@ -45,7 +45,7 @@ export default function NotFound() {
               <li key={item.href}>
                 <Link
                   href={item.href}
-                  className="flex min-h-10 items-center rounded-pill border border-line px-4 text-base text-body transition-colors duration-150 hover:border-line-strong hover:text-ink"
+                  className="flex min-h-10 items-center rounded-pill border border-line px-4 text-base text-body transition-colors duration-150 hover:text-ink"
                 >
                   {item.label}
                 </Link>

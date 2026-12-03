@@ -185,7 +185,7 @@ function ChangePassword({ email }: { email?: string }) {
         <button
           type="submit"
           disabled={status.phase === "saving"}
-          className="mt-6 inline-flex h-11 items-center justify-center gap-2 rounded-pill bg-violet px-5 text-base font-medium text-white shadow-violet transition-colors duration-200 hover:bg-violet-hover disabled:pointer-events-none disabled:opacity-50"
+          className="mt-6 inline-flex h-11 items-center justify-center gap-2 rounded-control bg-violet px-5 text-base font-medium text-white transition-colors duration-200 hover:bg-violet-hover disabled:pointer-events-none disabled:opacity-50"
         >
           {status.phase === "saving" ? (
             <Spinner
@@ -219,7 +219,7 @@ function SessionPanel({ account }: { account: Account | null }) {
         title="Sessions and sign-in"
         description="Where this account is currently signed in."
       />
-      <div className="flex items-start gap-3 rounded-card bg-surface p-4">
+      <div className="flex items-start gap-3 rounded-card bg-white p-4">
         <ShieldCheck
           className={cn(
             "mt-0.5 size-4 shrink-0",
@@ -246,7 +246,7 @@ function SessionPanel({ account }: { account: Account | null }) {
 
       <Link
         href="/login"
-        className="mt-5 inline-flex h-11 items-center justify-center rounded-pill border border-line bg-white px-5 text-base font-medium text-ink transition-colors duration-150 hover:bg-surface"
+        className="mt-5 inline-flex h-11 items-center justify-center rounded-control border border-line bg-white px-5 text-base font-medium text-ink transition-colors duration-150 hover:border-line-strong hover:bg-surface"
       >
         Sign out
       </Link>
@@ -283,7 +283,7 @@ function DeleteAccount() {
           description="This is permanent. Read what it removes before you start."
         />
 
-        <ul className="flex flex-col gap-2.5 rounded-card bg-error-soft p-4 text-base leading-relaxed text-body">
+        <ul className="flex flex-col gap-2.5 text-base leading-relaxed text-body">
           {CONSEQUENCES.map((line) => (
             <li key={line} className="flex gap-2.5">
               <span
@@ -312,7 +312,7 @@ function DeleteAccount() {
             setResult(null);
             setConfirming(true);
           }}
-          className="mt-6 inline-flex h-11 items-center gap-1.5 rounded-pill border border-error/40 bg-white px-5 text-base font-medium text-error-ink transition-colors duration-150 hover:bg-error hover:text-white"
+          className="mt-6 inline-flex h-11 items-center gap-1.5 rounded-control border border-error/40 bg-white px-5 text-base font-medium text-error-ink transition-colors duration-150 hover:bg-error hover:text-white"
         >
           <Trash className="size-4" />
           Delete my account

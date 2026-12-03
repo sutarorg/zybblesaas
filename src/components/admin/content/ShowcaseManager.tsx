@@ -117,7 +117,7 @@ export function ShowcaseManager({
               <div
                 role="group"
                 aria-label="Preview width"
-                className="flex rounded-control border border-line bg-white p-0.5"
+                className="flex rounded-control bg-white p-0.5"
               >
                 {(["mobile", "desktop"] as const).map((mode) => (
                   <button
@@ -126,7 +126,7 @@ export function ShowcaseManager({
                     onClick={() => setPreviewMode(mode)}
                     aria-pressed={previewMode === mode}
                     className={cn(
-                      "h-8 rounded-[7px] px-2.5 text-sm font-medium capitalize transition-colors duration-150",
+                      "h-9 rounded-[0.4375rem] px-3 text-sm font-medium capitalize transition-colors duration-150",
                       previewMode === mode
                         ? "bg-violet-light text-violet"
                         : "text-body hover:text-ink",
@@ -139,7 +139,7 @@ export function ShowcaseManager({
               <button
                 type="button"
                 onClick={() => setAdding(true)}
-                className="inline-flex h-9 items-center gap-1.5 rounded-pill bg-violet px-3.5 text-sm font-medium text-white shadow-violet transition-colors duration-200 hover:bg-violet-hover"
+                className="inline-flex h-9 items-center gap-1.5 rounded-control bg-violet px-3.5 text-sm font-medium text-white transition-colors duration-200 hover:bg-violet-hover"
               >
                 <Plus className="size-3.5" />
                 Add clip
@@ -152,7 +152,7 @@ export function ShowcaseManager({
           {items.map((item, index) => (
             <li
               key={item.id}
-              className="flex flex-col gap-4 rounded-card border border-line p-4 lg:flex-row lg:items-start"
+              className="flex flex-col gap-4 rounded-tile bg-white p-4 lg:flex-row lg:items-start"
             >
               {/* ---- order + thumbnail ---- */}
               <div className="flex items-start gap-3">
@@ -162,7 +162,7 @@ export function ShowcaseManager({
                     onClick={() => move(index, -1)}
                     disabled={index === 0}
                     aria-label={`Move ${item.title} earlier`}
-                    className="flex size-8 items-center justify-center rounded-control border border-line text-body transition-colors duration-150 hover:bg-surface hover:text-ink disabled:pointer-events-none disabled:opacity-35"
+                    className="flex size-8 items-center justify-center rounded-control border border-line bg-white text-body transition-colors duration-150 hover:border-line-strong hover:bg-surface hover:text-ink disabled:pointer-events-none disabled:opacity-35"
                   >
                     <ChevronLeft className="size-3.5 -rotate-90" />
                   </button>
@@ -177,7 +177,7 @@ export function ShowcaseManager({
                     onClick={() => move(index, 1)}
                     disabled={index === items.length - 1}
                     aria-label={`Move ${item.title} later`}
-                    className="flex size-8 items-center justify-center rounded-control border border-line text-body transition-colors duration-150 hover:bg-surface hover:text-ink disabled:pointer-events-none disabled:opacity-35"
+                    className="flex size-8 items-center justify-center rounded-control border border-line bg-white text-body transition-colors duration-150 hover:border-line-strong hover:bg-surface hover:text-ink disabled:pointer-events-none disabled:opacity-35"
                   >
                     <ChevronRight className="size-3.5 -rotate-90" />
                   </button>
@@ -253,7 +253,7 @@ export function ShowcaseManager({
                     type="button"
                     onClick={() => feature(item.id)}
                     disabled={item.featured}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-control border border-line bg-white px-3 text-sm font-medium text-ink transition-colors duration-150 hover:bg-surface disabled:pointer-events-none disabled:opacity-45"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-control border border-line bg-white px-3 text-sm font-medium text-ink transition-colors duration-150 hover:border-line-strong hover:bg-surface disabled:pointer-events-none disabled:opacity-45"
                   >
                     <Sparkle className="size-3.5" />
                     {item.featured ? "Featured" : "Feature this"}
@@ -264,10 +264,10 @@ export function ShowcaseManager({
                     onClick={() => togglePublish(item)}
                     aria-pressed={item.published}
                     className={cn(
-                      "inline-flex h-9 items-center gap-1.5 rounded-control border px-3 text-sm font-medium transition-colors duration-150",
+                      "inline-flex h-9 items-center gap-1.5 rounded-control px-3 text-sm font-medium transition-colors duration-150",
                       item.published
-                        ? "border-error/30 bg-error-soft text-error-ink hover:bg-error hover:text-white"
-                        : "border-line bg-white text-ink hover:bg-surface",
+                        ? "bg-error-soft text-error-ink hover:bg-error hover:text-white"
+                        : "border border-line bg-white text-ink hover:border-line-strong hover:bg-surface",
                     )}
                   >
                     {item.published ? (
@@ -307,7 +307,7 @@ export function ShowcaseManager({
           }
         />
 
-        <div className="overflow-hidden rounded-card border border-line bg-surface p-5">
+        <div className="overflow-hidden rounded-tile bg-white p-5">
           <div
             className={cn(
               "mx-auto overflow-hidden",
@@ -328,7 +328,7 @@ export function ShowcaseManager({
                     previewMode === "mobile" ? "w-[8.5rem]" : "w-[13rem]",
                   )}
                 >
-                  <div className="relative aspect-[9/16] overflow-hidden rounded-card bg-white">
+                  <div className="relative aspect-[9/16] overflow-hidden rounded-card bg-surface">
                     <Image
                       src={item.poster}
                       alt={item.alt}
@@ -337,7 +337,7 @@ export function ShowcaseManager({
                       className="object-cover"
                     />
                     {item.featured ? (
-                      <span className="absolute left-2 top-2 rounded-pill bg-violet px-2 py-0.5 text-[10px] font-medium text-white">
+                      <span className="absolute left-2 top-2 rounded-control bg-violet px-2 py-0.5 text-[0.625rem] font-medium text-white">
                         Featured
                       </span>
                     ) : null}
@@ -345,7 +345,7 @@ export function ShowcaseManager({
                   <p className="mt-2 truncate text-xs font-medium text-ink">
                     {item.title}
                   </p>
-                  <p className="truncate text-[11px] text-muted">
+                  <p className="truncate text-[0.6875rem] text-muted">
                     {item.category} · {formatDuration(item.durationSeconds)}
                   </p>
                 </li>
@@ -353,7 +353,7 @@ export function ShowcaseManager({
             </ul>
 
             {publishable.length === 0 ? (
-              <div className="rounded-card border border-dashed border-line-strong bg-white px-5 py-10 text-center">
+              <div className="rounded-card bg-surface-2 px-5 py-10 text-center">
                 <p className="text-base font-medium text-ink">
                   Nothing is published.
                 </p>

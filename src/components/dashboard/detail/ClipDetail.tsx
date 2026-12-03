@@ -137,7 +137,7 @@ function Body({ clip }: { clip: Clip }) {
     <div className="grid gap-5 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
       {/* ---- the player: the reason this page exists ---- */}
       <div className="lg:sticky lg:top-24 lg:self-start">
-        <div className="overflow-hidden rounded-panel border border-line bg-ink">
+        <div className="overflow-hidden rounded-tile bg-surface bg-ink">
           {clip.mp4Url ? (
             <video
               controls
@@ -176,7 +176,7 @@ function Body({ clip }: { clip: Clip }) {
           )}
         </div>
 
-        <dl className="mt-4 grid grid-cols-3 gap-2 rounded-card border border-line bg-white p-3 text-center">
+        <dl className="mt-4 grid grid-cols-3 gap-2 rounded-tile bg-surface p-3 text-center">
           <div>
             <dt className="text-xs text-muted">Length</dt>
             <dd className="mt-0.5 text-base font-medium tabular-nums text-ink">
@@ -212,7 +212,7 @@ function Body({ clip }: { clip: Clip }) {
           </dl>
 
           {clip.scoreReason ? (
-            <div className="mt-4 flex items-start gap-2.5 rounded-card bg-surface p-4">
+            <div className="mt-4 flex items-start gap-2.5 rounded-card bg-white p-4">
               <Sparkle className="mt-0.5 size-4 shrink-0 text-violet" />
               <p className="text-base leading-relaxed text-body">
                 <span className="font-medium text-ink">Why it scored {clip.score}:</span>{" "}
@@ -247,7 +247,7 @@ function Body({ clip }: { clip: Clip }) {
                 <button
                   type="button"
                   onClick={copyCaption}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-pill border border-line bg-white px-3.5 text-sm font-medium text-ink transition-colors duration-150 hover:bg-surface"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-control border border-line bg-white px-3.5 text-sm font-medium text-ink transition-colors duration-150 hover:border-line-strong hover:bg-surface"
                 >
                   {copied ? <Check className="size-3.5 text-success-ink" /> : null}
                   {copied ? "Copied" : "Copy"}
@@ -256,11 +256,11 @@ function Body({ clip }: { clip: Clip }) {
             }
           />
           {clip.caption ? (
-            <p className="whitespace-pre-wrap rounded-card bg-surface p-4 text-base leading-relaxed text-ink">
+            <p className="whitespace-pre-wrap rounded-card bg-white p-4 text-base leading-relaxed text-ink">
               {clip.caption}
             </p>
           ) : (
-            <p className="rounded-card bg-surface p-4 text-base text-body">
+            <p className="rounded-card bg-white p-4 text-base text-body">
               No caption was returned for this clip.
             </p>
           )}
@@ -273,13 +273,13 @@ function Body({ clip }: { clip: Clip }) {
             description="The spoken words in this clip, as transcribed by the provider."
           />
           {clip.transcript ? (
-            <div className="max-h-[22rem] overflow-y-auto rounded-card bg-surface p-4">
+            <div className="max-h-[22rem] overflow-y-auto rounded-card bg-white p-4">
               <p className="whitespace-pre-wrap text-base leading-relaxed text-body">
                 {clip.transcript}
               </p>
             </div>
           ) : (
-            <p className="rounded-card bg-surface p-4 text-base text-body">
+            <p className="rounded-card bg-white p-4 text-base text-body">
               No transcript was returned for this clip.
             </p>
           )}
@@ -305,7 +305,7 @@ function Body({ clip }: { clip: Clip }) {
                   <a
                     href={item.url}
                     download
-                    className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-pill border border-line bg-white px-4 text-base font-medium text-ink transition-colors duration-150 hover:bg-surface"
+                    className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-control border border-line bg-white px-4 text-base font-medium text-ink transition-colors duration-150 hover:border-line-strong hover:bg-surface"
                   >
                     <Download className="size-4" />
                     Download
@@ -353,7 +353,7 @@ function Body({ clip }: { clip: Clip }) {
             />
           </div>
 
-          <p className="mt-5 rounded-card bg-surface p-4 text-sm leading-relaxed text-body">
+          <p className="mt-5 rounded-card bg-white p-4 text-sm leading-relaxed text-body">
             A re-render sends this clip&apos;s segment back to ClipSDK, so it is
             billed like any other job: on the length of the segment, rounded up
             to the next minute. The estimate is shown and accepted before
@@ -378,7 +378,7 @@ function Body({ clip }: { clip: Clip }) {
             type="button"
             onClick={applyRecut}
             disabled={!changed || recut.phase === "busy"}
-            className="mt-5 inline-flex h-11 items-center justify-center rounded-pill bg-violet px-5 text-base font-medium text-white shadow-violet transition-colors duration-200 hover:bg-violet-hover disabled:pointer-events-none disabled:opacity-50"
+            className="mt-5 inline-flex h-11 items-center justify-center rounded-control bg-violet px-5 text-base font-medium text-white transition-colors duration-200 hover:bg-violet-hover disabled:pointer-events-none disabled:opacity-50"
           >
             {recut.phase === "busy" ? "Starting…" : "Re-render clip"}
           </button>
@@ -432,10 +432,10 @@ function OptionRow({
             <label
               key={option.value}
               className={cn(
-                "cursor-pointer rounded-control border p-3 transition-colors duration-150",
+                "cursor-pointer rounded-control p-3 transition-colors duration-150",
                 selected
-                  ? "border-violet bg-violet-light"
-                  : "border-line bg-white hover:border-line-strong",
+                  ? "bg-violet-light"
+                  : "bg-white hover:bg-surface-2",
               )}
             >
               <input

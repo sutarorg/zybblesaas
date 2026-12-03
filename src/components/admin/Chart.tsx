@@ -77,7 +77,7 @@ export function ChartCard({ series }: { series: AnalyticsSeries }) {
 
 function ChartEmpty({ series }: { series: AnalyticsSeries }) {
   return (
-    <div className="flex h-full min-h-[16rem] flex-col items-center justify-center rounded-card border border-dashed border-line-strong bg-surface px-6 py-10 text-center">
+    <div className="flex h-full min-h-[16rem] flex-col items-center justify-center rounded-card bg-surface-2 px-6 py-10 text-center">
       <span className="flex size-11 items-center justify-center rounded-pill bg-white text-muted">
         <ChartIcon className="size-5" />
       </span>

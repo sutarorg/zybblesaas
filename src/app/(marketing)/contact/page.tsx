@@ -52,9 +52,9 @@ export default function ContactPage() {
             </div>
 
             <div id="support" className="flex scroll-mt-28 flex-col gap-4">
-              <div className="rounded-card border border-line bg-surface p-6">
+              <div className="rounded-tile bg-surface p-6">
                 <span className="flex size-10 items-center justify-center rounded-control bg-violet-light text-violet">
-                  <Mail className="size-[18px]" />
+                  <Mail className="size-[1.125rem]" />
                 </span>
                 <h2 className="mt-4 text-lg font-semibold text-ink">
                   Email us directly
@@ -74,7 +74,7 @@ export default function ContactPage() {
               {ROUTES.map((route) => (
                 <div
                   key={route.title}
-                  className="rounded-card border border-line bg-white p-6"
+                  className="rounded-tile bg-surface p-6"
                 >
                   <h2 className="text-lg font-semibold text-ink">
                     {route.title}

@@ -62,7 +62,7 @@ export function CommandSearch({
         if (event.target === dialogRef.current) onClose();
       }}
       aria-label="Search and navigate"
-      className="m-0 mx-auto mt-[12vh] w-[min(92vw,34rem)] rounded-panel border border-line bg-white p-0 shadow-float backdrop:bg-ink/45 backdrop:backdrop-blur-sm"
+      className="m-0 mx-auto mt-[12vh] w-[min(92vw,34rem)] rounded-tile bg-white p-0 shadow-float backdrop:bg-ink/45 backdrop:backdrop-blur-sm"
     >
       <div className="flex items-center gap-2.5 border-b border-line px-4">
         <Search className="size-4 shrink-0 text-muted" />
@@ -93,7 +93,7 @@ export function CommandSearch({
           aria-controls="command-results"
           className="h-14 w-full bg-transparent text-md text-ink outline-none placeholder:text-muted"
         />
-        <kbd className="shrink-0 rounded-[5px] border border-line bg-surface px-1.5 py-0.5 font-sans text-[10px] font-medium text-muted">
+        <kbd className="shrink-0 rounded-[0.3125rem] border border-line bg-surface px-1.5 py-0.5 font-sans text-[0.625rem] font-medium text-muted">
           Esc
         </kbd>
       </div>

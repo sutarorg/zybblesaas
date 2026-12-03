@@ -27,7 +27,7 @@ export default function AdminPaymentsPage({ searchParams }: PageProps) {
         action={
           <Link
             href="/admin/credits"
-            className="inline-flex h-11 items-center justify-center rounded-pill bg-violet px-5 text-base font-medium text-white shadow-violet transition-colors duration-200 hover:bg-violet-hover"
+            className="inline-flex h-11 items-center justify-center rounded-control bg-violet px-5 text-base font-medium text-white transition-colors duration-200 hover:bg-violet-hover"
           >
             Adjust a balance
           </Link>

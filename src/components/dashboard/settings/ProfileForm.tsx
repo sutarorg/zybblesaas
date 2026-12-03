@@ -119,9 +119,9 @@ export function ProfileForm({ account }: { account: Query<Account> }) {
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? "profile-name-error" : undefined}
             className={cn(
-              "mt-2 h-11 w-full rounded-control border bg-white px-3.5 text-base text-ink transition-colors duration-150",
+              "mt-2 h-11 w-full rounded-control bg-white px-3.5 text-base text-ink transition-colors duration-150",
               "focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet",
-              error ? "border-error" : "border-line hover:border-line-strong",
+              error ? "ring-2 ring-error/40" : undefined,
             )}
           />
           {error ? (
@@ -148,7 +148,7 @@ export function ProfileForm({ account }: { account: Query<Account> }) {
               value={data?.email ?? ""}
               readOnly
               aria-describedby="profile-email-hint"
-              className="h-11 w-full rounded-control border border-line bg-surface pl-10 pr-3.5 text-base text-body"
+              className="h-11 w-full rounded-control bg-surface-2 pl-10 pr-3.5 text-base text-body"
             />
           </div>
           <p id="profile-email-hint" className="mt-2 text-sm text-body">
@@ -187,7 +187,7 @@ export function ProfileForm({ account }: { account: Query<Account> }) {
           <button
             type="submit"
             disabled={status.phase === "saving"}
-            className="mt-6 inline-flex h-11 items-center justify-center gap-2 rounded-pill bg-violet px-5 text-base font-medium text-white shadow-violet transition-colors duration-200 hover:bg-violet-hover disabled:pointer-events-none disabled:opacity-50"
+            className="mt-6 inline-flex h-11 items-center justify-center gap-2 rounded-control bg-violet px-5 text-base font-medium text-white transition-colors duration-200 hover:bg-violet-hover disabled:pointer-events-none disabled:opacity-50"
           >
             {status.phase === "saving" ? (
               <Spinner
@@ -205,7 +205,7 @@ export function ProfileForm({ account }: { account: Query<Account> }) {
           title="Email verification"
           description="A verified address is what password resets and receipts are sent to."
         />
-        <div className="flex items-start gap-3 rounded-card bg-surface p-4">
+        <div className="flex items-start gap-3 rounded-card bg-white p-4">
           <ShieldCheck
             className={cn(
               "mt-0.5 size-4 shrink-0",

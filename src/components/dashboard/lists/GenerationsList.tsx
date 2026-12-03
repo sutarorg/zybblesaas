@@ -174,7 +174,7 @@ export function GenerationsList({ query }: { query: Query<Generation[]> }) {
               description="Widen the date range or clear the status filter to see more."
             />
           ) : (
-            <div className="overflow-hidden rounded-panel border border-line bg-white">
+            <div className="overflow-hidden rounded-tile bg-surface">
               {visible.map((generation) => (
                 <GenerationRow key={generation.id} generation={generation} />
               ))}

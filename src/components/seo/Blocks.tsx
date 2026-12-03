@@ -10,26 +10,22 @@ import { Check, ChevronRight, Alert } from "@/components/ui/Icons";
    blocks are a kit, not a template that stamps out near-identical pages.
    ========================================================================== */
 
+/**
+ * A page section. Like every section on the landing page it sits on the
+ * canvas: grey tiles carry the structure, so there are no full-width grey
+ * bands for a tile to disappear into.
+ */
 export function Section({
   id,
-  tone = "default",
   className,
   children,
 }: {
   id?: string;
-  tone?: "default" | "surface";
   className?: string;
   children: ReactNode;
 }) {
   return (
-    <section
-      id={id}
-      className={cn(
-        "section-y scroll-mt-24",
-        tone === "surface" && "bg-surface",
-        className,
-      )}
-    >
+    <section id={id} className={cn("section-y scroll-mt-24", className)}>
       <Container>{children}</Container>
     </section>
   );
@@ -89,7 +85,7 @@ export function BenefitGrid({
       {items.map((item) => (
         <li
           key={item.title}
-          className="rounded-card border border-line bg-white p-6"
+          className="rounded-tile bg-surface p-6"
         >
           <h3 className="text-lg font-semibold text-ink">{item.title}</h3>
           <p className="mt-2 text-base leading-relaxed text-body">
@@ -113,7 +109,7 @@ export function NumberedSteps({
       {items.map((item, index) => (
         <li
           key={item.title}
-          className="flex gap-4 rounded-card border border-line bg-white p-5 sm:p-6"
+          className="flex gap-4 rounded-tile bg-surface p-5 sm:p-6"
         >
           <span className="flex size-7 shrink-0 items-center justify-center rounded-pill bg-violet-light text-sm font-semibold tabular-nums text-violet">
             {index + 1}
@@ -173,14 +169,14 @@ export function DataTable({
   return (
     <div
       className={cn(
-        "overflow-x-auto rounded-panel border border-line",
+        "overflow-x-auto rounded-tile bg-white",
         className,
       )}
     >
       <table className="w-full border-collapse text-left">
         <caption className="sr-only">{caption}</caption>
         <thead>
-          <tr className="bg-surface">
+          <tr className="border-b border-line bg-surface">
             {columns.map((column) => (
               <th
                 key={column}
@@ -194,7 +190,7 @@ export function DataTable({
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={row[0]} className="border-t border-line bg-white">
+            <tr key={row[0]} className="border-t border-line">
               {row.map((cell, index) =>
                 index === 0 && firstColumnHeader ? (
                   <th
@@ -233,10 +229,8 @@ export function Callout({
   return (
     <div
       className={cn(
-        "rounded-card border p-5",
-        tone === "warning"
-          ? "border-warning/40 bg-warning-soft"
-          : "border-line bg-surface",
+        "rounded-tile p-5",
+        tone === "warning" ? "bg-warning-soft" : "bg-surface",
       )}
     >
       <p className="flex items-center gap-2 text-base font-semibold text-ink">
@@ -287,7 +281,7 @@ export function RelatedLinks({
   links: Array<{ label: string; href: string; description: string }>;
 }) {
   return (
-    <Section tone="surface" id="related">
+    <Section id="related">
       <div className="flex flex-col gap-3">
         <h2 className="text-subsection text-ink">{title}</h2>
         {lede ? (
@@ -302,7 +296,7 @@ export function RelatedLinks({
           <li key={link.href}>
             <Link
               href={link.href}
-              className="group flex h-full flex-col rounded-card border border-line bg-white p-5 transition-colors duration-150 hover:border-line-strong"
+              className="group flex h-full flex-col rounded-tile bg-surface p-5 transition-colors duration-150"
             >
               <span className="flex items-center gap-1.5 text-base font-semibold text-ink">
                 {link.label}

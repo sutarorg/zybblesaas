@@ -49,7 +49,7 @@ export default function HelpCenterPage() {
                 ))}
               </ul>
 
-              <div className="mt-8 rounded-card border border-line bg-surface p-5">
+              <div className="mt-8 rounded-tile bg-surface p-5">
                 <h2 className="text-base font-semibold text-ink">
                   Still stuck?
                 </h2>
@@ -85,7 +85,7 @@ export default function HelpCenterPage() {
                       <li key={entry.id}>
                         <details
                           id={entry.id}
-                          className="group scroll-mt-28 rounded-card border border-line bg-surface transition-colors duration-200 open:bg-white hover:border-line-strong"
+                          className="group scroll-mt-28 rounded-tile bg-surface transition-colors duration-200 hover:bg-surface-2"
                         >
                           <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-md font-medium text-ink [&::-webkit-details-marker]:hidden">
                             {entry.question}

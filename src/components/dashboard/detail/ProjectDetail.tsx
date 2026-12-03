@@ -89,7 +89,7 @@ export function ProjectDetail({
           action={
             <Link
               href="/dashboard/projects/new"
-              className="inline-flex h-11 items-center justify-center gap-1.5 rounded-pill bg-violet px-5 text-base font-medium text-white shadow-violet transition-colors duration-200 hover:bg-violet-hover"
+              className="inline-flex h-11 items-center justify-center gap-1.5 rounded-control bg-violet px-5 text-base font-medium text-white transition-colors duration-200 hover:bg-violet-hover"
             >
               <Plus className="size-4" />
               New Generation
@@ -162,7 +162,7 @@ export function ProjectDetail({
             }
           >
             {(rows) => (
-              <div className="overflow-hidden rounded-card border border-line">
+              <div className="overflow-hidden rounded-tile bg-white">
                 {rows.map((generation) => (
                   <GenerationRow key={generation.id} generation={generation} />
                 ))}
@@ -262,7 +262,7 @@ export function ProjectDetail({
                 setResult(null);
                 setConfirming(true);
               }}
-              className="mt-4 inline-flex h-11 items-center gap-1.5 rounded-pill border border-error/40 bg-white px-5 text-base font-medium text-error-ink transition-colors duration-150 hover:bg-error hover:text-white"
+              className="mt-4 inline-flex h-11 items-center gap-1.5 rounded-control border border-error/40 bg-white px-5 text-base font-medium text-error-ink transition-colors duration-150 hover:bg-error hover:text-white"
             >
               <Trash className="size-4" />
               Delete project
@@ -328,7 +328,7 @@ function SourceVideoRow({ video }: { video: SourceVideo }) {
   } = video;
 
   return (
-    <div className="flex items-center gap-4 rounded-card border border-line p-4">
+    <div className="flex items-center gap-4 rounded-tile bg-surface p-4">
       <span className="relative size-14 shrink-0 overflow-hidden rounded-control bg-surface-2">
         {posterUrl ? (
           <Image src={posterUrl} alt="" fill sizes="56px" className="object-cover" />

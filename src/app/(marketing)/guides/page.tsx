@@ -34,10 +34,10 @@ export default function GuidesPage() {
               <li
                 key={guide.slug}
                 id={guide.slug}
-                className="scroll-mt-28 rounded-panel border border-line bg-white p-6 sm:p-8"
+                className="scroll-mt-28 rounded-tile bg-surface p-6 sm:p-8"
               >
                 <div className="flex flex-wrap items-center gap-3">
-                  <span className="rounded-pill bg-violet-light px-2.5 py-1 text-xs font-medium text-violet">
+                  <span className="rounded-control bg-violet-light px-2.5 py-1 text-xs font-medium text-violet">
                     Guide {String(index + 1).padStart(2, "0")}
                   </span>
                   <span className="text-sm text-muted">

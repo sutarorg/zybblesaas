@@ -95,12 +95,12 @@ export function DataTable<T>({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="overflow-hidden rounded-panel border border-line bg-white">
+      <div className="overflow-hidden rounded-tile bg-white">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[48rem] border-collapse text-left">
             <caption className="sr-only">{caption}</caption>
             <thead>
-              <tr className="bg-surface">
+              <tr className="border-b border-line bg-surface">
                 {statusIndicator ? (
                   <th scope="col" className="w-8 px-2 py-3" />
                 ) : null}
@@ -172,7 +172,7 @@ export function DataTable<T>({
                         <span className="font-medium">{column.header}</span>
                       )}
                       {column.hint ? (
-                        <span className="block text-[10px] font-normal normal-case tracking-normal text-muted">
+                        <span className="block text-[0.625rem] font-normal normal-case tracking-normal text-muted">
                           {column.hint}
                         </span>
                       ) : null}
@@ -201,7 +201,7 @@ export function DataTable<T>({
                     <tr
                       key={rowKey(row)}
                       className={cn(
-                        "border-t border-line transition-colors duration-150 hover:bg-surface",
+                        "border-t border-line transition-colors duration-150 hover:bg-surface-2",
                       )}
                     >
                       {statusIndicator ? (
@@ -331,7 +331,7 @@ function TableFooter({
   const to = (page - 1) * pageSize + shown;
 
   return (
-    <div className="flex flex-col gap-3 rounded-panel border border-line bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-3 rounded-tile bg-surface px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
       {/* The scale of the data set is never hidden. */}
       <p aria-live="polite" className="text-sm text-body">
         Showing{" "}
@@ -389,7 +389,7 @@ function PageButton({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="inline-flex size-9 items-center justify-center rounded-control border border-line bg-white text-body transition-colors duration-150 hover:bg-surface hover:text-ink disabled:pointer-events-none disabled:opacity-40"
+      className="inline-flex size-9 items-center justify-center rounded-control border border-line bg-white text-body transition-colors duration-150 hover:border-line-strong hover:bg-surface hover:text-ink disabled:pointer-events-none disabled:opacity-40"
     >
       {children}
     </button>

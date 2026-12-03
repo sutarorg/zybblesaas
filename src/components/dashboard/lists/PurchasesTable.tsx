@@ -102,11 +102,11 @@ export function PurchasesTable({ query }: { query: Query<Purchase[]> }) {
               description="Clear the status filter or search for a different order reference."
             />
           ) : (
-            <div className="overflow-x-auto rounded-panel border border-line">
+            <div className="overflow-x-auto rounded-tile bg-white">
               <table className="w-full min-w-[52rem] border-collapse text-left">
                 <caption className="sr-only">Purchase history</caption>
                 <thead>
-                  <tr className="bg-surface">
+                  <tr className="border-b border-line bg-surface">
                     <Th>Date</Th>
                     <Th>Order reference</Th>
                     <Th>Package</Th>

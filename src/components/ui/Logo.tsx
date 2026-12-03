@@ -29,20 +29,28 @@ export function ZybbleMark({ className }: { className?: string }) {
   );
 }
 
+/** The wordmark as it is set everywhere: capitals, bold, slightly open. */
+export const WORDMARK = "ZYBBLE";
+
 /**
  * Mark plus wordmark.
  *
  * The mark is fixed artwork; only the wordmark responds to the surface it
- * sits on.
+ * sits on. `markClassName` and `textClassName` size the two parts — the site
+ * header sets both a step larger than the footer and the application rails.
  */
 export function Logo({
   className,
   tone = "default",
   href = "/",
+  markClassName,
+  textClassName,
 }: {
   className?: string;
   tone?: "default" | "onDark";
   href?: string;
+  markClassName?: string;
+  textClassName?: string;
 }) {
   return (
     <Link
@@ -53,14 +61,15 @@ export function Logo({
       )}
       aria-label="Zybble — home"
     >
-      <ZybbleMark className="size-7" />
+      <ZybbleMark className={cn("size-7", markClassName)} />
       <span
         className={cn(
-          "text-[1.0625rem] font-semibold tracking-[-0.02em]",
+          "text-[1.0625rem] font-bold uppercase tracking-[0.06em]",
           tone === "onDark" ? "text-white" : "text-ink",
+          textClassName,
         )}
       >
-        Zybble
+        {WORDMARK}
       </span>
     </Link>
   );

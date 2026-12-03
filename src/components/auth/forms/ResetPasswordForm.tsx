@@ -46,7 +46,7 @@ export function ResetPasswordForm() {
         </AuthSuccessMessage>
         <Link
           href="/login"
-          className="inline-flex h-12 w-full items-center justify-center rounded-pill bg-violet text-md font-medium text-white shadow-violet transition-colors duration-200 hover:bg-violet-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
+          className="inline-flex h-12 w-full items-center justify-center rounded-control bg-violet text-md font-medium text-white transition-colors duration-200 hover:bg-violet-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
         >
           Go to sign in
         </Link>

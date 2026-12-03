@@ -14,7 +14,7 @@ export function ToolPanel({
   results: ReactNode;
 }) {
   return (
-    <div className="grid overflow-hidden rounded-panel border border-line bg-white lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+    <div className="grid overflow-hidden rounded-tile bg-surface lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
       <div className="border-b border-line p-6 sm:p-8 lg:border-b-0 lg:border-r">
         <h2 className="text-xl font-semibold text-ink">{title}</h2>
         <p className="mt-1.5 max-w-[46ch] text-base leading-relaxed text-body">
@@ -22,7 +22,7 @@ export function ToolPanel({
         </p>
         <div className="mt-6 flex flex-col gap-5">{children}</div>
       </div>
-      <div className="bg-surface p-6 sm:p-8">{results}</div>
+      <div className="bg-surface-2 p-6 sm:p-8">{results}</div>
     </div>
   );
 }
@@ -60,8 +60,8 @@ export function Field({
 }
 
 export const inputClass =
-  "h-11 w-full rounded-control border border-line bg-white px-3.5 text-base text-ink " +
-  "tabular-nums transition-[border-color] duration-150 hover:border-line-strong " +
+  "h-11 w-full rounded-control bg-white px-3.5 text-base text-ink " +
+  "tabular-nums transition-[border-color] duration-150 " +
   "focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet";
 
 export function ResultRow({
@@ -124,11 +124,11 @@ export function SegmentedControl<T extends string>({
               <label
                 htmlFor={id}
                 className={cn(
-                  "flex min-h-10 cursor-pointer items-center rounded-pill border px-3.5 text-base transition-colors duration-150",
+                  "flex min-h-10 cursor-pointer items-center rounded-pill px-3.5 text-base transition-colors duration-150",
                   "peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-violet",
                   selected
-                    ? "border-violet bg-violet text-white"
-                    : "border-line bg-white text-body hover:border-line-strong",
+                    ? "bg-violet text-white"
+                    : "bg-white text-body hover:bg-surface-2",
                 )}
               >
                 {option.label}

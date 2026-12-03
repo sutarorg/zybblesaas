@@ -137,7 +137,7 @@ export default function AiVideoRepurposingPage() {
       <SampleClips />
 
       {/* ---- manual vs automated, honestly ---- */}
-      <Section tone="surface">
+      <Section>
         <Heading
           eyebrow="Where the time goes"
           lead="Doing it by hand,"
@@ -145,7 +145,7 @@ export default function AiVideoRepurposingPage() {
           lede="The steps that disappear are the mechanical ones. The step that stays is the one that decides whether any of this works."
         />
         <DataTable
-          className="mt-10 bg-white"
+          className="mt-10"
           caption="Comparison of the manual repurposing workflow and the Zybble workflow"
           columns={["Step", "By hand", "With Zybble"]}
           rows={[

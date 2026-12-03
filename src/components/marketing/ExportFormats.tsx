@@ -24,7 +24,7 @@ export function ExportFormats() {
               <li key={item.ratio} className="flex items-center gap-2.5">
                 <span
                   aria-hidden="true"
-                  className="block h-6 rounded-[4px] border-2 border-ink"
+                  className="block h-6 rounded-[0.25rem] border-2 border-ink"
                   style={{ aspectRatio: item.value }}
                 />
                 <span className="text-[1.1875rem] font-medium leading-none text-ink">

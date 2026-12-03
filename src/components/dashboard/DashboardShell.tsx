@@ -112,7 +112,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   }, [mobileOpen]);
 
   return (
-    <div className="min-h-[100dvh] bg-surface">
+    <div className="min-h-[100dvh] bg-canvas">
       <Sidebar
         collapsed={collapsed}
         onToggleCollapse={toggleCollapse}
@@ -125,11 +125,11 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       <div
         className={cn(
           "flex min-h-[100dvh] flex-col transition-[padding] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]",
-          collapsed ? "lg:pl-[76px]" : "lg:pl-[232px]",
+          collapsed ? "lg:pl-[4.75rem]" : "lg:pl-[16rem]",
         )}
       >
         {/* ---- top bar ---- */}
-        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b border-line bg-white/95 px-4 backdrop-blur-sm sm:px-6">
+        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 bg-canvas/90 px-4 backdrop-blur-md sm:px-6">
           <button
             type="button"
             onClick={() => setMobileOpen(true)}
@@ -167,7 +167,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           <button
             type="button"
             onClick={() => setSearchOpen(true)}
-            className="flex size-10 shrink-0 items-center justify-center rounded-control text-body transition-colors duration-150 hover:bg-surface hover:text-ink lg:hidden"
+            className="flex size-10 shrink-0 items-center justify-center rounded-control text-body transition-colors duration-150 hover:bg-surface-2 hover:text-ink lg:hidden"
           >
             <span className="sr-only">Search</span>
             <Search className="size-4" />
@@ -178,7 +178,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           <Link
             href="/dashboard/credits"
             data-credit-chip
-            className="flex h-9 shrink-0 items-center gap-1.5 rounded-pill border border-line bg-white px-3 text-sm transition-colors duration-150 hover:border-line-strong"
+            className="flex h-9 shrink-0 items-center gap-1.5 rounded-pill bg-surface px-3 text-sm transition-colors duration-150 hover:bg-surface-2"
             title="Credit balance"
           >
             <Wallet className="size-3.5 text-violet" />
@@ -192,7 +192,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 
           <Link
             href="/dashboard/settings/profile"
-            className="flex size-9 shrink-0 items-center justify-center rounded-pill bg-surface-2 text-muted transition-colors duration-150 hover:bg-violet-light hover:text-violet"
+            className="flex size-9 shrink-0 items-center justify-center rounded-pill bg-surface text-muted transition-colors duration-150 hover:bg-violet-light hover:text-violet"
           >
             <span className="sr-only">Your account</span>
             <User className="size-4" />
@@ -203,7 +203,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         {!DASHBOARD_BACKEND.ready ? <BackendNotice /> : null}
 
         <div className="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-          <div className="mx-auto w-full max-w-[82rem]">{children}</div>
+          <div className="mx-auto w-full max-w-[92rem]">{children}</div>
         </div>
       </div>
     </div>
@@ -225,7 +225,7 @@ function BackendNotice() {
 
   return (
     <div className="border-b border-warning/30 bg-warning-soft px-4 py-3 sm:px-6 lg:px-8">
-      <div className="mx-auto flex w-full max-w-[82rem] items-start gap-2.5">
+      <div className="mx-auto flex w-full max-w-[92rem] items-start gap-2.5">
         <Alert className="mt-0.5 size-4 shrink-0 text-warning" />
         <p className="text-base leading-relaxed text-ink">
           <strong className="font-medium">

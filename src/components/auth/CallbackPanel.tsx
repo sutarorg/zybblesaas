@@ -235,7 +235,7 @@ export function CallbackPanel({ input }: { input: CallbackInput }) {
         >
           <Link
             href={view.intent === "recovery" ? "/reset-password" : view.next}
-            className="inline-flex h-12 w-full items-center justify-center rounded-pill bg-violet text-md font-medium text-white shadow-violet transition-colors duration-200 hover:bg-violet-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
+            className="inline-flex h-12 w-full items-center justify-center rounded-control bg-violet text-md font-medium text-white transition-colors duration-200 hover:bg-violet-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
           >
             {view.intent === "recovery" ? "Set a new password" : "Continue"}
           </Link>
@@ -273,14 +273,14 @@ export function CallbackPanel({ input }: { input: CallbackInput }) {
         <div className="flex flex-col gap-2.5">
           <Link
             href={copy.primary.href}
-            className="inline-flex h-12 w-full items-center justify-center rounded-pill bg-violet text-md font-medium text-white shadow-violet transition-colors duration-200 hover:bg-violet-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
+            className="inline-flex h-12 w-full items-center justify-center rounded-control bg-violet text-md font-medium text-white transition-colors duration-200 hover:bg-violet-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
           >
             {copy.primary.label}
           </Link>
           {showSecondary ? (
             <Link
               href="/login"
-              className="inline-flex h-12 w-full items-center justify-center rounded-pill border border-line bg-white text-md font-medium text-ink transition-colors duration-150 hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
+              className="inline-flex h-12 w-full items-center justify-center rounded-control border border-line bg-white text-md font-medium text-ink transition-colors duration-150 hover:border-line-strong hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
             >
               Back to sign in
             </Link>
@@ -288,7 +288,7 @@ export function CallbackPanel({ input }: { input: CallbackInput }) {
         </div>
 
         {note ? (
-          <div className="mt-5 rounded-card border border-warning/40 bg-warning-soft p-4 text-left">
+          <div className="mt-5 rounded-tile bg-warning-soft p-4 text-left">
             <p className="text-base leading-relaxed text-body">
               <strong className="font-medium text-ink">
                 Authentication isn&apos;t connected yet.

@@ -81,7 +81,7 @@ export function PermissionMatrix() {
             return (
               <li
                 key={role.id}
-                className="flex flex-col rounded-card border border-line p-4"
+                className="flex flex-col rounded-tile bg-white p-4"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
@@ -97,7 +97,7 @@ export function PermissionMatrix() {
                   </StatusPill>
                 </div>
 
-                <p className="mt-3 rounded-control bg-surface p-3 text-sm leading-relaxed text-body">
+                <p className="mt-3 rounded-control bg-surface-2 p-3 text-sm leading-relaxed text-body">
                   <strong className="font-medium text-ink">Cannot:</strong>{" "}
                   {role.cannotDo}
                 </p>
@@ -134,7 +134,7 @@ export function PermissionMatrix() {
               id="explain-role"
               value={explainRole}
               onChange={(event) => setExplainRole(event.target.value as AdminRole)}
-              className="h-11 w-full appearance-none rounded-control border border-line bg-white px-3.5 text-base text-ink transition-colors duration-150 hover:border-line-strong focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
+              className="h-11 w-full appearance-none rounded-control bg-white px-3.5 text-base text-ink transition-colors duration-150 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
             >
               {ROLES.map((role) => (
                 <option key={role.id} value={role.id}>
@@ -155,7 +155,7 @@ export function PermissionMatrix() {
               id="explain-permission"
               value={explainPermission}
               onChange={(event) => setExplainPermission(event.target.value)}
-              className="h-11 w-full appearance-none rounded-control border border-line bg-white px-3.5 text-base text-ink transition-colors duration-150 hover:border-line-strong focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
+              className="h-11 w-full appearance-none rounded-control bg-white px-3.5 text-base text-ink transition-colors duration-150 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
             >
               {groups.map((group) => (
                 <optgroup key={group.id} label={group.label}>
@@ -174,10 +174,8 @@ export function PermissionMatrix() {
         <div
           role="status"
           className={cn(
-            "mt-4 rounded-card border p-4",
-            explanation
-              ? "border-success/30 bg-success-soft"
-              : "border-line bg-surface",
+            "mt-4 rounded-control p-4",
+            explanation ? "bg-success-soft" : "bg-white",
           )}
         >
           <p className="flex items-start gap-2.5 text-base leading-relaxed">
@@ -228,7 +226,7 @@ export function PermissionMatrix() {
       </Panel>
 
       {/* ---- the matrix ---- */}
-      <Panel padded={false}>
+      <Panel padded={false} className="overflow-hidden">
         <div className="p-5 sm:p-6">
           <PanelHeading
             title="Permission matrix"
@@ -242,7 +240,7 @@ export function PermissionMatrix() {
               Which role holds which permission
             </caption>
             <thead>
-              <tr className="bg-surface">
+              <tr className="border-b border-line bg-surface-2">
                 <th
                   scope="col"
                   className="px-4 py-3 text-xs font-medium uppercase tracking-[0.06em] text-muted"
@@ -256,7 +254,7 @@ export function PermissionMatrix() {
                     className="px-3 py-3 text-center text-xs font-medium uppercase tracking-[0.06em] text-muted"
                   >
                     {role.label}
-                    <span className="mt-0.5 block text-[10px] font-normal normal-case tracking-normal text-muted">
+                    <span className="mt-0.5 block text-[0.625rem] font-normal normal-case tracking-normal text-muted">
                       {permissionsFor(role.id).length} powers
                     </span>
                   </th>
@@ -266,7 +264,7 @@ export function PermissionMatrix() {
             <tbody>
               {groups.map((group) => (
                 <Fragment key={group.id}>
-                  <tr className="bg-surface/60">
+                  <tr className="bg-surface-2">
                     <th
                       colSpan={ROLES.length + 1}
                       scope="colgroup"
@@ -279,7 +277,7 @@ export function PermissionMatrix() {
                   {group.permissions.map((permission) => (
                     <tr
                       key={permission.id}
-                      className="border-t border-line bg-white transition-colors duration-150 hover:bg-surface"
+                      className="border-t border-line transition-colors duration-150 hover:bg-surface-2"
                     >
                       <th scope="row" className="px-4 py-3 text-left font-normal">
                         <span className="flex items-start gap-2">
@@ -369,7 +367,7 @@ export function PermissionMatrix() {
           ))}
         </ul>
 
-        <div className="mt-5 flex items-start gap-2.5 rounded-card border border-dashed border-line-strong p-4">
+        <div className="mt-5 flex items-start gap-2.5 rounded-tile bg-white p-4">
           <Help className="mt-0.5 size-4 shrink-0 text-muted" />
           <p className="text-sm leading-relaxed text-body">
             <strong className="font-medium text-ink">
@@ -394,7 +392,7 @@ export function RoleSummary() {
       {ROLES.map((role) => (
         <li
           key={role.id}
-          className="flex items-center gap-3 rounded-control border border-line p-3"
+          className="flex items-center gap-3 rounded-control bg-white p-3"
         >
           <span className="flex size-8 shrink-0 items-center justify-center rounded-pill bg-violet-light text-violet">
             <User className="size-4" />

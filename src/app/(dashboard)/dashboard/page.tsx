@@ -41,7 +41,7 @@ export default async function OverviewPage({ searchParams }: PageProps) {
         action={
           <Link
             href="/dashboard/projects/new"
-            className="inline-flex h-11 items-center justify-center gap-1.5 rounded-pill bg-violet px-5 text-base font-medium text-white shadow-violet transition-colors duration-200 hover:bg-violet-hover"
+            className="inline-flex h-11 items-center justify-center gap-1.5 rounded-control bg-violet px-5 text-base font-medium text-white transition-colors duration-200 hover:bg-violet-hover"
           >
             <Upload className="size-4" />
             Upload New Video
@@ -207,7 +207,7 @@ async function RecentProjects({
         query={query}
         loading={<SkeletonRows rows={2} />}
         empty={
-          <div className="rounded-card border border-dashed border-line-strong px-5 py-8 text-center">
+          <div className="rounded-card bg-surface-2 px-5 py-8 text-center">
             <p className="text-base font-medium text-ink">No projects yet</p>
             <p className="mx-auto mt-1.5 max-w-[34ch] text-sm leading-relaxed text-body">
               A project is created the first time you upload a video. You can
@@ -215,7 +215,7 @@ async function RecentProjects({
             </p>
             <Link
               href="/dashboard/projects/new"
-              className="mt-5 inline-flex h-10 items-center rounded-pill border border-line bg-white px-4 text-base font-medium text-ink transition-colors duration-150 hover:bg-surface"
+              className="mt-5 inline-flex h-10 items-center rounded-control border border-line bg-white px-4 text-base font-medium text-ink transition-colors duration-150 hover:border-line-strong hover:bg-surface"
             >
               Create a project
             </Link>

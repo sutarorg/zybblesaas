@@ -138,7 +138,7 @@ export function ClipsList({ query }: { query: Query<Clip[]> }) {
               ))}
             </div>
           ) : (
-            <div className="overflow-hidden rounded-panel border border-line bg-white">
+            <div className="overflow-hidden rounded-tile bg-surface">
               {visible.map((clip) => (
                 <ClipListRow key={clip.id} clip={clip} />
               ))}
@@ -152,8 +152,8 @@ export function ClipsList({ query }: { query: Query<Clip[]> }) {
 
 function ClipListRow({ clip }: { clip: Clip }) {
   return (
-    <div className="flex items-center gap-4 border-b border-line p-3.5 transition-colors duration-150 last:border-0 hover:bg-surface">
-      <span className="flex h-14 w-[2.1rem] shrink-0 items-center justify-center overflow-hidden rounded-[7px] bg-surface-2 text-muted">
+    <div className="flex items-center gap-4 border-b border-line p-3.5 transition-colors duration-150 last:border-0 hover:bg-surface-2">
+      <span className="flex h-14 w-[2.1rem] shrink-0 items-center justify-center overflow-hidden rounded-[0.4375rem] bg-surface-2 text-muted">
         <Film className="size-3.5" />
       </span>
 
@@ -185,7 +185,7 @@ function ClipListRow({ clip }: { clip: Clip }) {
         <a
           href={clip.mp4Url}
           download
-          className="inline-flex size-9 shrink-0 items-center justify-center rounded-control border border-line text-body transition-colors duration-150 hover:bg-white hover:text-ink"
+          className="inline-flex size-9 shrink-0 items-center justify-center rounded-control border border-line bg-white text-body transition-colors duration-150 hover:border-line-strong hover:bg-surface hover:text-ink"
         >
           <Download className="size-4" />
           <span className="sr-only">Download {clip.title}</span>

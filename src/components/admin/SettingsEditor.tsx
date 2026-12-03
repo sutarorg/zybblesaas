@@ -40,7 +40,7 @@ export function ConfirmActionClient({
           setResult(null);
           setOpen(true);
         }}
-        className="inline-flex h-10 shrink-0 items-center rounded-pill border border-line bg-white px-4 text-base font-medium text-ink transition-colors duration-150 hover:bg-surface"
+        className="inline-flex h-10 shrink-0 items-center rounded-control border border-line bg-white px-4 text-base font-medium text-ink transition-colors duration-150 hover:border-line-strong hover:bg-surface"
       >
         Change
       </button>
@@ -85,7 +85,7 @@ export function ConfirmActionClient({
               value={value}
               onChange={(event) => setValue(event.target.value)}
               placeholder="Enter the new value"
-              className="mt-2 h-11 w-full rounded-control border border-line bg-white px-3.5 text-base text-ink transition-colors duration-150 hover:border-line-strong focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
+              className="mt-2 h-11 w-full rounded-control bg-white px-3.5 text-base text-ink transition-colors duration-150 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
             />
           </div>
         }

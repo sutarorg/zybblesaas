@@ -51,7 +51,7 @@ export function GenerationConfigPanel({
           />
           <output
             htmlFor={`${id}-clips`}
-            className="w-12 shrink-0 rounded-control border border-line bg-white py-1.5 text-center text-base font-medium tabular-nums text-ink"
+            className="w-12 shrink-0 rounded-control bg-white py-1.5 text-center text-base font-medium tabular-nums text-ink"
           >
             {params.clips}
           </output>
@@ -169,7 +169,7 @@ export function GenerationConfigPanel({
           value={params.language}
           disabled={disabled}
           onChange={(event) => onChange({ language: event.target.value })}
-          className="h-11 w-full appearance-none rounded-control border border-line bg-white pl-3.5 pr-9 text-base text-ink transition-colors duration-150 hover:border-line-strong focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
+          className="h-11 w-full appearance-none rounded-control bg-white pl-3.5 pr-9 text-base text-ink transition-colors duration-150 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
           style={{
             backgroundImage:
               "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23706d83' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.5 6 4.5 4.5L12.5 6'/%3E%3C/svg%3E\")",
@@ -200,9 +200,9 @@ export function GenerationConfigPanel({
           disabled={disabled}
           onChange={(event) => onChange({ prompt: event.target.value })}
           className={cn(
-            "w-full resize-y rounded-control border bg-white px-3.5 py-2.5 text-base text-ink transition-colors duration-150",
+            "w-full resize-y rounded-control bg-white px-3.5 py-2.5 text-base text-ink transition-colors duration-150",
             "focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet",
-            errors.prompt ? "border-error" : "border-line hover:border-line-strong",
+            errors.prompt ? "ring-2 ring-error/40" : undefined,
           )}
         />
         <p className="mt-1 text-right text-xs tabular-nums text-muted">
@@ -289,9 +289,9 @@ function NumberInput({
         aria-invalid={invalid || undefined}
         onChange={(event) => onChange(Number(event.target.value))}
         className={cn(
-          "h-11 w-full rounded-control border bg-white pl-3.5 pr-12 text-base tabular-nums text-ink transition-colors duration-150",
+          "h-11 w-full rounded-control bg-white pl-3.5 pr-12 text-base tabular-nums text-ink transition-colors duration-150",
           "focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet",
-          invalid ? "border-error" : "border-line hover:border-line-strong",
+          invalid ? "ring-2 ring-error/40" : undefined,
         )}
       />
       <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-sm text-muted">
@@ -334,11 +334,11 @@ function OptionTile({
       <label
         htmlFor={id}
         className={cn(
-          "flex h-full cursor-pointer flex-col justify-center rounded-control border px-3 py-2.5 transition-colors duration-150",
+          "flex h-full cursor-pointer flex-col justify-center rounded-control px-3 py-2.5 transition-colors duration-150",
           "peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-violet",
           checked
-            ? "border-violet bg-violet-light"
-            : "border-line bg-white hover:border-line-strong",
+            ? "bg-violet-light"
+            : "bg-white hover:bg-surface-2",
           disabled && "cursor-not-allowed opacity-60",
         )}
       >

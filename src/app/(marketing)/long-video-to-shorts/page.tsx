@@ -126,7 +126,7 @@ export default function LongVideoToShortsPage() {
       </Section>
 
       {/* ---- platform specs ---- */}
-      <Section tone="surface" id="specs">
+      <Section id="specs">
         <Heading
           eyebrow="Platform specifications"
           lead="One export"
@@ -135,7 +135,7 @@ export default function LongVideoToShortsPage() {
         />
 
         <DataTable
-          className="mt-10 bg-white"
+          className="mt-10"
           caption="Published short-form video specifications for YouTube Shorts, Instagram Reels and TikTok"
           columns={["Platform", "Resolution", "Ratio", "Maximum length"]}
           rows={PLATFORM_SPECS.map((spec) => [

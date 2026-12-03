@@ -35,7 +35,7 @@ export function Eyebrow({
       <span
         aria-hidden="true"
         className={cn(
-          "h-[4.5px] w-3 shrink-0 rounded-pill",
+          "h-[0.28125rem] w-3 shrink-0 rounded-pill",
           tone === "onDark" ? "bg-white/45" : "bg-body",
         )}
       />

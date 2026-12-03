@@ -132,7 +132,7 @@ export function RepurposingCalculator() {
                 />
               </div>
 
-              <div className="mt-6 rounded-card border border-warning/40 bg-warning-soft p-4">
+              <div className="mt-6 rounded-tile bg-warning-soft p-4">
                 <p className="text-base font-medium text-ink">
                   These are estimates from your inputs
                 </p>
@@ -225,7 +225,7 @@ export function RepurposingCalculator() {
       <button
         type="button"
         onClick={() => setInputs(DEFAULTS)}
-        className="flex min-h-10 w-fit items-center rounded-pill border border-line bg-white px-4 text-base text-body transition-colors duration-150 hover:border-line-strong hover:text-ink"
+        className="flex min-h-10 w-fit items-center rounded-control border border-line bg-white px-4 text-base text-body transition-colors duration-150 hover:border-line-strong hover:text-ink"
       >
         Reset to defaults
       </button>

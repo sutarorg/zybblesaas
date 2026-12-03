@@ -107,7 +107,7 @@ export function CreditAdjustTool() {
           </div>
         </div>
 
-        <div className="mt-3 rounded-panel border border-line bg-white p-5">
+        <div className="mt-3 rounded-tile bg-surface p-5">
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
             <input
@@ -119,13 +119,13 @@ export function CreditAdjustTool() {
               }}
               placeholder="Search by email or name"
               aria-label="Search customers"
-              className="h-11 w-full rounded-control border border-line bg-white pl-9 pr-3 text-base text-ink transition-colors duration-150 hover:border-line-strong placeholder:text-muted focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
+              className="h-11 w-full rounded-control bg-white pl-9 pr-3 text-base text-ink transition-colors duration-150 placeholder:text-muted focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
             />
           </div>
 
           {users.state === "unavailable" ? (
-            <div className="mt-4 rounded-card border border-dashed border-line-strong px-4 py-8 text-center">
-              <span className="mx-auto flex size-10 items-center justify-center rounded-pill bg-surface-2 text-muted">
+            <div className="mt-4 rounded-card bg-surface-2 px-4 py-8 text-center">
+              <span className="mx-auto flex size-10 items-center justify-center rounded-pill bg-white text-muted">
                 <User className="size-4" />
               </span>
               <p className="mt-3 text-base font-medium text-ink">
@@ -138,7 +138,7 @@ export function CreditAdjustTool() {
               </p>
             </div>
           ) : matches.length === 0 ? (
-            <div className="mt-4 rounded-card bg-surface px-4 py-8 text-center">
+            <div className="mt-4 rounded-card bg-surface-2 px-4 py-8 text-center">
               <p className="text-base font-medium text-ink">
                 {needle ? "No customer matches that." : "No customer accounts yet."}
               </p>
@@ -159,10 +159,10 @@ export function CreditAdjustTool() {
                       onClick={() => setSelected(user)}
                       aria-pressed={active}
                       className={cn(
-                        "flex w-full items-center gap-3 rounded-control border p-3.5 text-left transition-colors duration-150",
+                        "flex w-full items-center gap-3 rounded-control p-3.5 text-left transition-colors duration-150",
                         active
-                          ? "border-violet bg-violet-light"
-                          : "border-line bg-white hover:border-line-strong hover:bg-surface",
+                          ? "bg-violet-light"
+                          : "bg-white hover:bg-surface-2",
                       )}
                     >
                       <span
@@ -226,7 +226,7 @@ export function CreditAdjustTool() {
 
         <div
           className={cn(
-            "mt-3 rounded-panel border border-line bg-white p-5",
+            "mt-3 rounded-tile bg-white p-5",
             !selected && "opacity-60",
           )}
         >
@@ -270,10 +270,10 @@ export function CreditAdjustTool() {
                     <label
                       key={option.value}
                       className={cn(
-                        "cursor-pointer rounded-control border p-3.5 transition-colors duration-150",
+                        "cursor-pointer rounded-control p-3.5 transition-colors duration-150",
                         mode === option.value
-                          ? "border-violet bg-violet-light"
-                          : "border-line bg-white hover:border-line-strong",
+                          ? "bg-violet-light"
+                          : "bg-white hover:bg-surface-2",
                       )}
                     >
                       <input
@@ -321,11 +321,10 @@ export function CreditAdjustTool() {
                   }
                   placeholder="0"
                   className={cn(
-                    "mt-2 h-11 w-40 rounded-control border bg-white px-3.5 text-base tabular-nums text-ink transition-colors duration-150",
+                    "mt-2 h-11 w-40 rounded-control bg-white px-3.5 text-base tabular-nums text-ink transition-colors duration-150",
                     "focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet",
                     amount.trim() !== "" && !validAmount
-                      ? "border-error"
-                      : "border-line hover:border-line-strong",
+                      ? "ring-2 ring-error/40" : undefined,
                   )}
                 />
                 {amount.trim() !== "" && !validAmount ? (
@@ -360,12 +359,12 @@ export function CreditAdjustTool() {
           </div>
         </div>
 
-        <div className="mt-3 rounded-panel border border-line bg-white p-5">
+        <div className="mt-3 rounded-tile bg-surface p-5">
           <button
             type="button"
             disabled={!selected || !validAmount}
             onClick={() => setDialogOpen(true)}
-            className="inline-flex h-11 items-center justify-center rounded-pill bg-violet px-5 text-base font-medium text-white shadow-violet transition-colors duration-200 hover:bg-violet-hover disabled:pointer-events-none disabled:opacity-50"
+            className="inline-flex h-11 items-center justify-center rounded-control bg-violet px-5 text-base font-medium text-white transition-colors duration-200 hover:bg-violet-hover disabled:pointer-events-none disabled:opacity-50"
           >
             Review and confirm
           </button>

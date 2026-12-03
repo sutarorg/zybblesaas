@@ -80,7 +80,7 @@ export default function AboutPage() {
               {PRINCIPLES.map((principle) => (
                 <div
                   key={principle.title}
-                  className="rounded-card border border-line bg-surface p-6"
+                  className="rounded-tile bg-surface p-6"
                 >
                   <h3 className="text-lg font-semibold text-ink">
                     {principle.title}
@@ -97,7 +97,7 @@ export default function AboutPage() {
 
       <section className="section-y pt-0">
         <Container>
-          <div className="rounded-panel border border-line bg-surface p-6 text-center sm:p-10">
+          <div className="rounded-tile bg-surface p-6 text-center sm:p-10">
             <SectionHeading
               eyebrow="Get in touch"
               lead="Questions are welcome."
