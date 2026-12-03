@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { showcaseRecords } from "@/lib/admin/data";
 import { SAMPLE_CLIPS } from "@/content/clips";
 import { ShowcaseManager } from "@/components/admin/content/ShowcaseManager";
 import { DataNotice } from "@/components/admin/Primitives";
-import { PageHeader } from "@/components/dashboard/Primitives";
+import { PageHeader, SkeletonRows } from "@/components/dashboard/Primitives";
 
 export const metadata: Metadata = { title: "Showcase Clips" };
 
@@ -15,7 +16,7 @@ export const metadata: Metadata = { title: "Showcase Clips" };
  * the screen — the gap between what is published and what is cleared is the
  * thing an administrator needs to see.
  */
-export default async function AdminShowcasePage() {
+export default function AdminShowcasePage() {
   return (
     <>
       <PageHeader
@@ -37,8 +38,18 @@ export default async function AdminShowcasePage() {
           </span>
         </DataNotice>
 
-        <ShowcaseManager records={await showcaseRecords()} />
+        <Suspense fallback={<SkeletonRows rows={6} />}>
+          <ShowcaseSection />
+        </Suspense>
       </div>
     </>
   );
+}
+
+// The records are read inside this boundary so they are fetched per request,
+// after the administrator check, rather than at build time. Reading them at
+// the top of the page fails the production build under Cache Components as
+// soon as a database is configured.
+async function ShowcaseSection() {
+  return <ShowcaseManager records={await showcaseRecords()} />;
 }
