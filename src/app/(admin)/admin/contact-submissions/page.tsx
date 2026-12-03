@@ -33,7 +33,7 @@ export default function AdminContactPage({ searchParams }: PageProps) {
         description="Messages sent through the public contact form, with their delivery status."
       />
 
-      <div className="mb-5 flex items-start gap-2.5 rounded-panel border border-line bg-white p-4">
+      <div className="mb-5 flex items-start gap-2.5 rounded-tile bg-surface p-4">
         <ShieldCheck className="mt-0.5 size-4 shrink-0 text-success-ink" />
         <p className="text-base leading-relaxed text-body">
           <strong className="font-medium text-ink">

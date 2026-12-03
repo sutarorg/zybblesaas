@@ -40,7 +40,7 @@ export default async function AdminGenerationDetailPage({
         action={
           <Link
             href="/admin/generations"
-            className="inline-flex h-11 items-center justify-center gap-1.5 rounded-pill border border-line bg-white px-5 text-base font-medium text-ink transition-colors duration-150 hover:bg-surface"
+            className="inline-flex h-11 items-center justify-center gap-1.5 rounded-control border border-line bg-white px-5 text-base font-medium text-ink transition-colors duration-150 hover:border-line-strong hover:bg-surface"
           >
             <ChevronLeft className="size-4" />
             All generations

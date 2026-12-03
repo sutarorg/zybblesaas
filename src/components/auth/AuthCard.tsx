@@ -29,7 +29,7 @@ export function AuthCard({
   return (
     <section
       className={cn(
-        "",
+        "rounded-tile bg-surface p-6 sm:p-8",
         align === "center" && "text-center",
       )}
     >

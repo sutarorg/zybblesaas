@@ -99,7 +99,7 @@ export default function ComparePage() {
       </Section>
 
       {/* ---- the four products in brief ---- */}
-      <Section tone="surface">
+      <Section>
         <Heading
           eyebrow="The shortlist"
           lead="Four products,"
@@ -107,10 +107,10 @@ export default function ComparePage() {
         />
 
         <ul className="mt-10 grid gap-4 lg:grid-cols-2">
-          <li className="rounded-card border border-violet bg-white p-6">
+          <li className="rounded-tile bg-surface p-6">
             <div className="flex items-center gap-2">
               <h3 className="text-lg font-semibold text-ink">Zybble</h3>
-              <span className="rounded-pill bg-violet px-2 py-0.5 text-xs font-medium text-white">
+              <span className="rounded-control bg-violet px-2 py-0.5 text-xs font-medium text-white">
                 This site
               </span>
             </div>
@@ -128,7 +128,7 @@ export default function ComparePage() {
           {COMPETITORS.map((competitor) => (
             <li
               key={competitor.slug}
-              className="rounded-card border border-line bg-white p-6"
+              className="rounded-tile bg-surface p-6"
             >
               <h3 className="text-lg font-semibold text-ink">
                 {competitor.name}
@@ -163,7 +163,7 @@ export default function ComparePage() {
       </Section>
 
       {/* ---- how to choose ---- */}
-      <Section tone="surface">
+      <Section>
         <Heading
           eyebrow="Choosing"
           lead="Which one"
@@ -188,7 +188,7 @@ export default function ComparePage() {
           ].map((item, index) => (
             <li
               key={item.q}
-              className="flex gap-4 rounded-card border border-line bg-white p-5 sm:p-6"
+              className="flex gap-4 rounded-tile bg-surface p-5 sm:p-6"
             >
               <span className="flex size-7 shrink-0 items-center justify-center rounded-pill bg-violet-light text-sm font-semibold tabular-nums text-violet">
                 {index + 1}

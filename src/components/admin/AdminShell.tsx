@@ -116,7 +116,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   }, [mobileOpen]);
 
   return (
-    <div className="min-h-[100dvh] bg-surface">
+    <div className="min-h-[100dvh] bg-canvas">
       <AdminSidebar
         collapsed={collapsed}
         onToggleCollapse={toggleCollapse}
@@ -129,10 +129,10 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       <div
         className={cn(
           "flex min-h-[100dvh] flex-col transition-[padding] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]",
-          collapsed ? "lg:pl-[76px]" : "lg:pl-[248px]",
+          collapsed ? "lg:pl-[4.75rem]" : "lg:pl-[16rem]",
         )}
       >
-        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b border-line bg-white/95 px-4 backdrop-blur-sm sm:px-6">
+        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 bg-canvas/90 px-4 backdrop-blur-md sm:px-6">
           <button
             type="button"
             onClick={() => setMobileOpen(true)}
@@ -170,7 +170,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           <button
             type="button"
             onClick={() => setSearchOpen(true)}
-            className="flex size-10 shrink-0 items-center justify-center rounded-control text-body transition-colors duration-150 hover:bg-surface hover:text-ink lg:hidden"
+            className="flex size-10 shrink-0 items-center justify-center rounded-control text-body transition-colors duration-150 hover:bg-surface-2 hover:text-ink lg:hidden"
           >
             <span className="sr-only">Search</span>
             <Search className="size-4" />
@@ -229,7 +229,7 @@ function ProfileMenu({
         onClick={onToggle}
         aria-expanded={open}
         aria-haspopup="menu"
-        className="flex size-10 items-center justify-center rounded-pill bg-surface-2 text-muted transition-colors duration-150 hover:bg-violet-light hover:text-violet"
+        className="flex size-9 items-center justify-center rounded-pill bg-surface text-muted transition-colors duration-150 hover:bg-violet-light hover:text-violet"
       >
         <span className="sr-only">Administrator menu</span>
         <User className="size-4" />
@@ -238,9 +238,9 @@ function ProfileMenu({
       {open ? (
         <div
           role="menu"
-          className="absolute right-0 top-12 w-[19rem] overflow-hidden rounded-panel border border-line bg-white shadow-float"
+          className="absolute right-0 top-12 w-[19rem] overflow-hidden rounded-tile bg-white shadow-float"
         >
-          <div className="border-b border-line bg-surface px-4 py-3">
+          <div className="border-b border-line px-4 py-3">
             <p className="text-base font-medium text-ink">
               {ADMIN_BACKEND.ready ? "Administrator" : "Not signed in"}
             </p>

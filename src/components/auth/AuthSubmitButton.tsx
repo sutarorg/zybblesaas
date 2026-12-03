@@ -32,8 +32,8 @@ export function AuthSubmitButton({
       disabled={loading || disabled}
       aria-busy={loading || undefined}
       className={cn(
-        "inline-flex h-12 w-full items-center justify-center gap-2 rounded-pill",
-        "bg-violet text-md font-medium text-white shadow-violet",
+        "inline-flex h-12 w-full items-center justify-center gap-2 rounded-control",
+        "bg-violet text-md font-medium text-white",
         "transition-[background-color,box-shadow,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]",
         "hover:bg-violet-hover active:translate-y-px",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet",

@@ -27,19 +27,19 @@ const SECTIONS = [
     href: "/dashboard/settings/profile",
     title: "Profile",
     description: "Your name and the email address on the account.",
-    icon: <User className="size-[18px]" />,
+    icon: <User className="size-[1.125rem]" />,
   },
   {
     href: "/dashboard/settings/security",
     title: "Security",
     description: "Password, sessions and account deletion.",
-    icon: <Lock className="size-[18px]" />,
+    icon: <Lock className="size-[1.125rem]" />,
   },
   {
     href: "/dashboard/credits",
     title: "Credits and billing",
     description: "Balance, the credit ledger and your purchases.",
-    icon: <Wallet className="size-[18px]" />,
+    icon: <Wallet className="size-[1.125rem]" />,
   },
 ];
 
@@ -62,7 +62,7 @@ export default async function SettingsPage({ searchParams }: PageProps) {
             <Link
               key={section.href}
               href={section.href}
-              className="group flex flex-col rounded-panel border border-line bg-white p-5 transition-colors duration-150 hover:border-line-strong"
+              className="group flex flex-col rounded-tile bg-surface p-5 transition-colors duration-150"
             >
               <span className="flex size-9 items-center justify-center rounded-control bg-violet-light text-violet">
                 {section.icon}

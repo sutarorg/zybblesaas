@@ -42,15 +42,15 @@ export function PasswordInput({ label, hint, error, labelAction, ...rest }: Prop
             onClick={() => setVisible((current) => !current)}
             aria-pressed={visible}
             aria-controls={rest.id}
-            className="flex size-9 items-center justify-center rounded-control text-body transition-colors duration-150 hover:bg-surface hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
+            className="flex size-9 items-center justify-center rounded-control text-body transition-colors duration-150 hover:bg-surface-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
           >
             <span className="sr-only">
               {visible ? "Hide password" : "Show password"}
             </span>
             {visible ? (
-              <EyeOff className="size-[18px]" />
+              <EyeOff className="size-[1.125rem]" />
             ) : (
-              <Eye className="size-[18px]" />
+              <Eye className="size-[1.125rem]" />
             )}
           </button>
         }

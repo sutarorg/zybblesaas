@@ -45,13 +45,13 @@ export function ResetPasswordPanel() {
         <div className="flex flex-col gap-2.5">
           <Link
             href="/forgot-password"
-            className="inline-flex h-12 w-full items-center justify-center rounded-pill bg-violet text-md font-medium text-white shadow-violet transition-colors duration-200 hover:bg-violet-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
+            className="inline-flex h-12 w-full items-center justify-center rounded-control bg-violet text-md font-medium text-white transition-colors duration-200 hover:bg-violet-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
           >
             Request a new link
           </Link>
           <Link
             href="/login"
-            className="inline-flex h-12 w-full items-center justify-center rounded-pill border border-line bg-white text-md font-medium text-ink transition-colors duration-150 hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
+            className="inline-flex h-12 w-full items-center justify-center rounded-control border border-line bg-white text-md font-medium text-ink transition-colors duration-150 hover:border-line-strong hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
           >
             Back to sign in
           </Link>

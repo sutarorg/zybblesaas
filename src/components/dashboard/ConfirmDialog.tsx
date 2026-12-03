@@ -74,7 +74,7 @@ export function ConfirmDialog({
       }}
       onClose={onCancel}
       aria-labelledby={`${id}-title`}
-      className="m-auto w-[calc(100vw-2rem)] max-w-[30rem] rounded-panel border border-line bg-white p-0 text-ink shadow-float backdrop:bg-ink/45 open:animate-none"
+      className="m-auto w-[calc(100vw-2rem)] max-w-[30rem] rounded-tile bg-white p-0 text-ink shadow-float backdrop:bg-ink/45 open:animate-none"
     >
       <div className="p-6">
         <span className="flex size-11 items-center justify-center rounded-pill bg-error-soft text-error">
@@ -108,7 +108,7 @@ export function ConfirmDialog({
           value={typed}
           autoComplete="off"
           onChange={(event) => setTyped(event.target.value)}
-          className="mt-2 h-11 w-full rounded-control border border-line bg-white px-3.5 text-base text-ink transition-colors duration-150 hover:border-line-strong focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
+          className="mt-2 h-11 w-full rounded-control bg-surface px-3.5 text-base text-ink transition-colors duration-150 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
         />
 
         {result ? (
@@ -129,7 +129,7 @@ export function ConfirmDialog({
           <button
             type="button"
             onClick={onCancel}
-            className="inline-flex h-11 items-center justify-center rounded-pill border border-line bg-white px-5 text-base font-medium text-ink transition-colors duration-150 hover:bg-surface"
+            className="inline-flex h-11 items-center justify-center rounded-control border border-line bg-white px-5 text-base font-medium text-ink transition-colors duration-150 hover:border-line-strong hover:bg-surface"
           >
             Keep it
           </button>

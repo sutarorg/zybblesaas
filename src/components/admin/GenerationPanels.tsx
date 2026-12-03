@@ -352,6 +352,7 @@ function TimelinePanel({ generation }: { generation: Query<AdminGenerationDetail
         </ol>
       ) : (
         <UnavailableState
+          inset
           title="No timeline to show."
           description="Stage history is recorded by the processing service, which is not connected in this build."
           reason={
@@ -372,7 +373,7 @@ function FailurePanel({ generation }: { generation: Query<AdminGenerationDetail>
   return (
     <div
       role="alert"
-      className="rounded-panel border border-error/30 bg-error-soft p-5 sm:p-6"
+      className="rounded-tile bg-error-soft p-5 sm:p-6"
     >
       <div className="flex items-start gap-3">
         <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white text-error">
@@ -503,6 +504,7 @@ function WebhookPanel({ webhooks }: { webhooks: Query<AdminWebhookEvent[]> }) {
           />
         ) : (
           <UnavailableState
+            inset
             title="No webhook history to show."
             description="Incoming provider events are recorded by the webhook service, which is not connected in this build."
             reason={
@@ -609,6 +611,7 @@ function AssetPanel({ assets }: { assets: Query<AdminAsset[]> }) {
           />
         ) : (
           <UnavailableState
+            inset
             title="No asset records to show."
             description="Storage metadata comes from R2, which is not connected in this build."
             reason={
@@ -665,12 +668,12 @@ function ProviderPanel({
             </dl>
           </div>
         ) : (
-          <p className="mt-4 rounded-card bg-surface p-3.5 text-sm leading-relaxed text-body">
+          <p className="mt-4 rounded-card bg-white p-3.5 text-sm leading-relaxed text-body">
             No provider payload recorded for this job.
           </p>
         )
       ) : (
-        <p className="mt-4 rounded-card bg-surface p-3.5 text-sm leading-relaxed text-body">
+        <p className="mt-4 rounded-card bg-white p-3.5 text-sm leading-relaxed text-body">
           Provider metadata loads from the processing service. It is not
           connected in this build.
         </p>
@@ -705,7 +708,7 @@ function RecoveryPanel({
             type="button"
             onClick={onRetry}
             disabled={!retryable}
-            className="flex w-full items-start gap-3 rounded-control border border-line bg-white p-3.5 text-left transition-colors duration-150 hover:border-line-strong hover:bg-surface disabled:pointer-events-none disabled:opacity-45"
+            className="flex w-full items-start gap-3 rounded-control bg-white p-3.5 text-left transition-colors duration-150 hover:bg-surface-2 disabled:pointer-events-none disabled:opacity-45"
           >
             <span className="flex size-8 shrink-0 items-center justify-center rounded-pill bg-violet-light text-violet">
               <Refresh className="size-4" />
@@ -727,7 +730,7 @@ function RecoveryPanel({
           <button
             type="button"
             onClick={onReconcile}
-            className="flex w-full items-start gap-3 rounded-control border border-line bg-white p-3.5 text-left transition-colors duration-150 hover:border-line-strong hover:bg-surface"
+            className="flex w-full items-start gap-3 rounded-control bg-white p-3.5 text-left transition-colors duration-150 hover:bg-surface-2"
           >
             <span className="flex size-8 shrink-0 items-center justify-center rounded-pill bg-violet-light text-violet">
               <Upload className="size-4" />
@@ -746,7 +749,7 @@ function RecoveryPanel({
       </ul>
 
       {/* Deliberately not controls. */}
-      <div className="mt-5 rounded-card border border-dashed border-line-strong p-4">
+      <div className="mt-5 rounded-tile bg-white p-4">
         <p className="flex items-center gap-2 text-sm font-medium text-ink">
           <Lock className="size-3.5 shrink-0 text-muted" />
           Not offered in this interface
@@ -775,7 +778,7 @@ function RecoveryPanel({
       {result ? (
         <p
           role="alert"
-          className="mt-4 flex items-start gap-2 rounded-card border border-warning/40 bg-warning-soft p-3.5 text-sm leading-relaxed text-ink"
+          className="mt-4 flex items-start gap-2 rounded-tile bg-warning-soft p-3.5 text-sm leading-relaxed text-ink"
         >
           <Alert className="mt-0.5 size-3.5 shrink-0 text-warning-ink" />
           {result.message}

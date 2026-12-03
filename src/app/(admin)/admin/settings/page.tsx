@@ -41,7 +41,7 @@ export default function AdminSettingsPage({ searchParams }: PageProps) {
         action={
           <Link
             href="/admin/roles"
-            className="inline-flex h-11 items-center justify-center rounded-pill bg-violet px-5 text-base font-medium text-white shadow-violet transition-colors duration-200 hover:bg-violet-hover"
+            className="inline-flex h-11 items-center justify-center rounded-control bg-violet px-5 text-base font-medium text-white transition-colors duration-200 hover:bg-violet-hover"
           >
             Admin Roles
           </Link>
@@ -111,7 +111,7 @@ async function SettingsBody({ searchParams }: { searchParams: SearchParams }) {
                       </div>
 
                       <div className="flex shrink-0 items-center gap-3">
-                        <span className="min-w-[8rem] rounded-control border border-line bg-surface px-3 py-2 text-right text-base font-medium tabular-nums text-ink">
+                        <span className="min-w-[8rem] rounded-control bg-white px-3 py-2 text-right text-base font-medium tabular-nums text-ink">
                           {live ? live.value : "—"}
                         </span>
                         {definition.editable ? (
@@ -137,7 +137,7 @@ async function SettingsBody({ searchParams }: { searchParams: SearchParams }) {
             action={<StatusPill tone="warning">Never rendered</StatusPill>}
           />
 
-          <div className="mb-5 flex items-start gap-2.5 rounded-card border border-dashed border-line-strong p-4">
+          <div className="mb-5 flex items-start gap-2.5 rounded-tile bg-white p-4">
             <ShieldAlert className="mt-0.5 size-4 shrink-0 text-muted" />
             <p className="text-sm leading-relaxed text-body">
               <strong className="font-medium text-ink">
@@ -171,7 +171,7 @@ async function SettingsBody({ searchParams }: { searchParams: SearchParams }) {
             ))}
           </KeyList>
 
-          <div className="mt-5 rounded-card bg-surface p-4">
+          <div className="mt-5 rounded-card bg-white p-4">
             <p className="flex items-start gap-2 text-sm leading-relaxed text-body">
               <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-success-ink" />
               <span>

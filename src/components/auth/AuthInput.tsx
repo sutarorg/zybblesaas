@@ -4,11 +4,11 @@ import { forwardRef, useId, type InputHTMLAttributes, type ReactNode } from "rea
 import { cn } from "@/lib/cn";
 
 export const authInputClass =
-  "h-12 w-full rounded-control border bg-white px-3.5 text-md text-ink " +
-  "transition-[border-color,box-shadow] duration-150 " +
+  "h-12 w-full rounded-control bg-white px-3.5 text-md text-ink " +
+  "transition-[box-shadow] duration-150 " +
   "placeholder:text-muted " +
   "focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet " +
-  "disabled:cursor-not-allowed disabled:bg-surface disabled:text-muted";
+  "disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-muted";
 
 type Props = InputHTMLAttributes<HTMLInputElement> & {
   label: string;
@@ -66,7 +66,7 @@ export const AuthInput = forwardRef<HTMLInputElement, Props>(
             aria-describedby={describedBy}
             className={cn(
               authInputClass,
-              error ? "border-error" : "border-line hover:border-line-strong",
+              error ? "ring-2 ring-error/40" : undefined,
               trailing ? "pr-12" : undefined,
               className,
             )}

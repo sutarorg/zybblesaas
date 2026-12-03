@@ -69,27 +69,29 @@
 
   /* ---- Display scale (measured from the reference at 1920px) ------------
      Each step is fluid and tops out at the reference size, so a 1920px
-     viewport reproduces it exactly and smaller screens scale down in step. */
-  --text-display: clamp(2.25rem, 1.1rem + 4.1vw, 5.5rem); /* 88 */
+     viewport reproduces it exactly and smaller screens scale down in step.
+     The vw part of each step is 80% of the measured slope, so the whole
+     scale — not only its ceiling — shrinks with the 80% root font-size. */
+  --text-display: clamp(2.25rem, 1.1rem + 3.28vw, 5.5rem); /* 88 */
   --text-display--line-height: 1.02;
   --text-display--letter-spacing: -0.036em;
 
-  --text-section: clamp(2rem, 1.2rem + 2.3vw, 3.4375rem); /* 55 */
+  --text-section: clamp(2rem, 1.2rem + 1.84vw, 3.4375rem); /* 55 */
   --text-section--line-height: 1.06;
   --text-section--letter-spacing: -0.035em;
 
-  --text-feature: clamp(1.75rem, 1.3rem + 1.3vw, 2.53125rem); /* 40.5 */
+  --text-feature: clamp(1.75rem, 1.3rem + 1.04vw, 2.53125rem); /* 40.5 */
   --text-feature--line-height: 1.15;
   --text-feature--letter-spacing: -0.035em;
 
-  --text-step: clamp(1.625rem, 1.35rem + 0.7vw, 2.03125rem); /* 32.5 */
+  --text-step: clamp(1.625rem, 1.35rem + 0.56vw, 2.03125rem); /* 32.5 */
   --text-step--line-height: 1.15;
   --text-step--letter-spacing: -0.025em;
 
-  --text-lede: clamp(1.125rem, 0.95rem + 0.55vw, 1.5rem); /* 24 */
+  --text-lede: clamp(1.125rem, 0.95rem + 0.44vw, 1.5rem); /* 24 */
   --text-lede--line-height: 1.65;
 
-  --text-copy: clamp(1.0625rem, 1rem + 0.2vw, 1.21875rem); /* 19.5 */
+  --text-copy: clamp(1.0625rem, 1rem + 0.16vw, 1.21875rem); /* 19.5 */
   --text-copy--line-height: 1.75;
 
   /* ---- Radii ---------------------------------------------------------- */
@@ -130,7 +132,18 @@
     border-color: var(--color-line);
   }
 
+  /* Site-wide scale: 80%.
+     Every size in this file and in the Tailwind utilities is a rem, so the
+     root font-size is the one place the whole interface is scaled. 80% of
+     the 16px default is the site's 20% zoom-out: type, spacing, radii,
+     containers and breakpoints all shrink together, exactly as they do at
+     80% browser zoom, and the header's larger logo and link sizes below are
+     the one deliberate exception. The one thing that does not scale is the
+     1px hairline, which stays crisp. Product mocks are rem-based too, so
+     they shrink with everything else; `.mock-fit` still fits them to their
+     tile. */
   html {
+    font-size: 80%;
     -webkit-text-size-adjust: 100%;
     /* keeps focused elements clear of the sticky header — WCAG 2.4.11 */
     scroll-padding-top: 6.5rem;
@@ -211,7 +224,7 @@
 
 /* Third-level heading used across the inner pages */
 @utility text-subsection {
-  font-size: clamp(1.375rem, 1.1rem + 1.22vw, 1.875rem);
+  font-size: clamp(1.375rem, 1.1rem + 0.976vw, 1.875rem);
   line-height: 1.14;
   letter-spacing: -0.025em;
   font-weight: 600;
@@ -377,8 +390,8 @@
     position: absolute;
     left: 0.25rem;
     top: 0.75rem;
-    width: 5px;
-    height: 5px;
+    width: 0.3125rem;
+    height: 0.3125rem;
     border-radius: 999px;
     background: var(--color-violet);
   }

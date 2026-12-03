@@ -53,8 +53,8 @@ export function Panel({
   return (
     <section
       className={cn(
-        "rounded-panel border bg-white",
-        tone === "danger" ? "border-error/30" : "border-line",
+        "rounded-tile",
+        tone === "danger" ? "bg-error-soft" : "bg-surface",
         padded && "p-5 sm:p-6",
         className,
       )}
@@ -134,7 +134,7 @@ export function StatCard({
     return (
       <Link
         href={href}
-        className="rounded-panel border border-line bg-white p-5 transition-colors duration-150 hover:border-line-strong"
+        className="rounded-tile bg-surface p-5 transition-colors duration-150"
       >
         {body}
       </Link>
@@ -142,7 +142,7 @@ export function StatCard({
   }
 
   return (
-    <div className="rounded-panel border border-line bg-white p-5">{body}</div>
+    <div className="rounded-tile bg-surface p-5">{body}</div>
   );
 }
 
@@ -207,9 +207,9 @@ export function StatusBadge({
 const EMPTY_TONES = {
   /** Standalone, fills the page. */
   panel:
-    "rounded-panel border border-dashed border-line-strong bg-white px-6 py-14",
+    "rounded-tile bg-surface px-6 py-14",
   /** Inside a panel that already has its own frame. */
-  inset: "rounded-card bg-surface px-6 py-10",
+  inset: "rounded-card bg-surface-2 px-6 py-10",
   /** Inside a panel with no inner frame at all. */
   bare: "px-0 py-6",
 } as const;
@@ -248,7 +248,7 @@ export function EmptyState({
           {primary ? (
             <Link
               href={primary.href}
-              className="inline-flex h-11 items-center justify-center gap-1.5 rounded-pill bg-violet px-5 text-base font-medium text-white shadow-violet transition-colors duration-200 hover:bg-violet-hover"
+              className="inline-flex h-11 items-center justify-center gap-1.5 rounded-control bg-violet px-5 text-base font-medium text-white transition-colors duration-200 hover:bg-violet-hover"
             >
               {primary.icon === false ? null : <Plus className="size-4" />}
               {primary.label}
@@ -257,7 +257,7 @@ export function EmptyState({
           {secondary ? (
             <Link
               href={secondary.href}
-              className="inline-flex h-11 items-center justify-center rounded-pill border border-line bg-white px-5 text-base font-medium text-ink transition-colors duration-150 hover:bg-surface"
+              className="inline-flex h-11 items-center justify-center rounded-control border border-line bg-white px-5 text-base font-medium text-ink transition-colors duration-150 hover:border-line-strong hover:bg-surface"
             >
               {secondary.label}
             </Link>
@@ -280,7 +280,7 @@ export function ErrorState({
   return (
     <div
       role="alert"
-      className="rounded-panel border border-error/30 bg-error-soft px-6 py-10 text-center"
+      className="rounded-tile bg-error-soft px-6 py-10 text-center"
     >
       <span className="mx-auto mb-4 flex size-12 items-center justify-center rounded-pill bg-white text-error-ink">
         <Alert className="size-5" />
@@ -294,7 +294,7 @@ export function ErrorState({
       {retryHref ? (
         <Link
           href={retryHref}
-          className="mt-5 inline-flex h-10 items-center rounded-pill border border-line bg-white px-4 text-base font-medium text-ink transition-colors duration-150 hover:bg-surface"
+          className="mt-5 inline-flex h-10 items-center rounded-control border border-line bg-white px-4 text-base font-medium text-ink transition-colors duration-150 hover:border-line-strong hover:bg-surface"
         >
           Try again
         </Link>
@@ -323,7 +323,7 @@ export function SkeletonStats({ count = 4 }: { count?: number }) {
       {Array.from({ length: count }).map((_, index) => (
         <div
           key={index}
-          className="rounded-panel border border-line bg-white p-5"
+          className="rounded-tile bg-surface p-5"
         >
           <Skeleton className="h-4 w-24" />
           <Skeleton className="mt-4 h-8 w-16" />
@@ -336,7 +336,7 @@ export function SkeletonStats({ count = 4 }: { count?: number }) {
 
 export function SkeletonRows({ rows = 4 }: { rows?: number }) {
   return (
-    <div className="overflow-hidden rounded-panel border border-line bg-white">
+    <div className="overflow-hidden rounded-tile bg-surface">
       {Array.from({ length: rows }).map((_, index) => (
         <div
           key={index}
@@ -360,7 +360,7 @@ export function SkeletonCards({ count = 8 }: { count?: number }) {
       {Array.from({ length: count }).map((_, index) => (
         <div
           key={index}
-          className="overflow-hidden rounded-panel border border-line bg-white"
+          className="overflow-hidden rounded-tile bg-surface"
         >
           <Skeleton className="aspect-[9/16] w-full rounded-none" />
           <div className="p-3">
@@ -386,25 +386,33 @@ export function UnavailableState({
   description,
   reason,
   primary,
+  inset = false,
 }: {
   title: string;
   description: string;
   reason: string;
   primary?: { label: string; href: string };
+  /** Use inside a panel, where the panel itself is already the tile. */
+  inset?: boolean;
 }) {
   return (
-    <div className="rounded-panel border border-dashed border-line-strong bg-white px-6 py-12 text-center">
+    <div
+      className={cn(
+        "px-6 py-12 text-center",
+        inset ? "rounded-card bg-surface-2" : "rounded-tile bg-surface",
+      )}
+    >
       <h2 className="text-subsection text-ink">{title}</h2>
       <p className="mx-auto mt-2.5 max-w-[48ch] text-base leading-relaxed text-body">
         {description}
       </p>
-      <p className="mx-auto mt-4 max-w-[52ch] rounded-card bg-surface px-4 py-3 text-sm leading-relaxed text-body">
+      <p className="mx-auto mt-4 max-w-[52ch] rounded-control bg-white px-4 py-3 text-sm leading-relaxed text-body">
         {reason}
       </p>
       {primary ? (
         <Link
           href={primary.href}
-          className="mt-6 inline-flex h-11 items-center justify-center rounded-pill bg-violet px-5 text-base font-medium text-white shadow-violet transition-colors duration-200 hover:bg-violet-hover"
+          className="mt-6 inline-flex h-11 items-center justify-center rounded-control bg-violet px-5 text-base font-medium text-white transition-colors duration-200 hover:bg-violet-hover"
         >
           {primary.label}
         </Link>

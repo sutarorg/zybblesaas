@@ -109,7 +109,7 @@ export function BrandLogoManager({ records }: { records: Query<BrandLogoRecord[]
           action={<StatusPill tone="neutral">Exact spelling preserved</StatusPill>}
         />
 
-        <div className="mb-4 flex items-start gap-2.5 rounded-card border border-dashed border-line-strong p-4">
+        <div className="mb-4 flex items-start gap-2.5 rounded-tile bg-white p-4">
           <ShieldAlert className="mt-0.5 size-4 shrink-0 text-muted" />
           <p className="text-sm leading-relaxed text-body">
             <strong className="font-medium text-ink">
@@ -126,7 +126,7 @@ export function BrandLogoManager({ records }: { records: Query<BrandLogoRecord[]
 
         <ul data-brand-list className="grid grid-cols-1 gap-3 xl:grid-cols-2">
           {items.map((item, index) => (
-            <li key={item.id} className="min-w-0 rounded-card border border-line p-4">
+            <li key={item.id} className="min-w-0 rounded-tile bg-white p-4">
               <div className="flex items-start gap-3">
                 <div className="flex items-center gap-2 lg:flex-col lg:gap-1">
                   <button
@@ -134,7 +134,7 @@ export function BrandLogoManager({ records }: { records: Query<BrandLogoRecord[]
                     onClick={() => move(index, -1)}
                     disabled={index === 0}
                     aria-label={`Move ${item.name} earlier`}
-                    className="flex size-8 items-center justify-center rounded-control border border-line text-body transition-colors duration-150 hover:bg-surface hover:text-ink disabled:pointer-events-none disabled:opacity-35"
+                    className="flex size-8 items-center justify-center rounded-control border border-line bg-white text-body transition-colors duration-150 hover:border-line-strong hover:bg-surface hover:text-ink disabled:pointer-events-none disabled:opacity-35"
                   >
                     <ChevronDown className="size-3.5 rotate-180" />
                   </button>
@@ -146,7 +146,7 @@ export function BrandLogoManager({ records }: { records: Query<BrandLogoRecord[]
                     onClick={() => move(index, 1)}
                     disabled={index === items.length - 1}
                     aria-label={`Move ${item.name} later`}
-                    className="flex size-8 items-center justify-center rounded-control border border-line text-body transition-colors duration-150 hover:bg-surface hover:text-ink disabled:pointer-events-none disabled:opacity-35"
+                    className="flex size-8 items-center justify-center rounded-control border border-line bg-white text-body transition-colors duration-150 hover:border-line-strong hover:bg-surface hover:text-ink disabled:pointer-events-none disabled:opacity-35"
                   >
                     <ChevronDown className="size-3.5" />
                   </button>
@@ -171,8 +171,8 @@ export function BrandLogoManager({ records }: { records: Query<BrandLogoRecord[]
                   {/* ---- asset slot ---- */}
                   <div
                     className={cn(
-                      "mt-3 flex items-center gap-3 rounded-control border p-3",
-                      item.assetPath ? "border-line bg-white" : "border-dashed border-line-strong bg-surface",
+                      "mt-3 flex items-center gap-3 rounded-control p-3",
+                      item.assetPath ? "bg-surface" : "border border-dashed border-line-strong",
                     )}
                   >
                     <span className="flex size-10 shrink-0 items-center justify-center rounded-control bg-surface-2 text-muted">
@@ -191,7 +191,7 @@ export function BrandLogoManager({ records }: { records: Query<BrandLogoRecord[]
                     <button
                       type="button"
                       onClick={() => setUploading(item)}
-                      className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-control border border-line bg-white px-3 text-xs font-medium text-ink transition-colors duration-150 hover:bg-surface"
+                      className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-control border border-line bg-white px-3 text-xs font-medium text-ink transition-colors duration-150 hover:border-line-strong hover:bg-surface"
                     >
                       <Upload className="size-3" />
                       Upload
@@ -239,10 +239,10 @@ export function BrandLogoManager({ records }: { records: Query<BrandLogoRecord[]
                       aria-pressed={item.published}
                       disabled={!ready(item) && !item.published}
                       className={cn(
-                        "inline-flex h-9 items-center gap-1.5 rounded-control border px-3 text-sm font-medium transition-colors duration-150 disabled:pointer-events-none disabled:opacity-45",
+                        "inline-flex h-9 items-center gap-1.5 rounded-control px-3 text-sm font-medium transition-colors duration-150 disabled:pointer-events-none disabled:opacity-45",
                         item.published
-                          ? "border-error/30 bg-error-soft text-error-ink hover:bg-error hover:text-white"
-                          : "border-line bg-white text-ink hover:bg-surface",
+                          ? "bg-error-soft text-error-ink hover:bg-error hover:text-white"
+                          : "border border-line bg-white text-ink hover:border-line-strong hover:bg-surface",
                       )}
                     >
                       {item.published ? (
@@ -369,7 +369,7 @@ export function BrandLogoManager({ records }: { records: Query<BrandLogoRecord[]
               value={altDraft}
               maxLength={120}
               onChange={(event) => setAltDraft(event.target.value)}
-              className="mt-2 h-11 w-full rounded-control border border-line bg-white px-3.5 text-base text-ink transition-colors duration-150 hover:border-line-strong focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
+              className="mt-2 h-11 w-full rounded-control bg-white px-3.5 text-base text-ink transition-colors duration-150 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
             />
           </div>
         }

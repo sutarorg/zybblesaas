@@ -28,11 +28,11 @@ export function ProjectCard({ project }: { project: Project }) {
   return (
     <Link
       href={`/dashboard/projects/${project.id}`}
-      className="group flex flex-col rounded-panel border border-line bg-white p-5 transition-colors duration-150 hover:border-line-strong"
+      className="group flex flex-col rounded-tile bg-surface p-5 transition-colors duration-150"
     >
       <div className="flex items-start justify-between gap-3">
         <span className="flex size-9 shrink-0 items-center justify-center rounded-control bg-violet-light text-violet">
-          <Folder className="size-[18px]" />
+          <Folder className="size-[1.125rem]" />
         </span>
         {project.latestStatus ? (
           <StatusBadge status={project.latestStatus} />
@@ -76,7 +76,7 @@ export function GenerationRow({ generation }: { generation: Generation }) {
   return (
     <Link
       href={`/dashboard/generations/${generation.id}`}
-      className="group flex items-center gap-4 border-b border-line p-4 transition-colors duration-150 last:border-0 hover:bg-surface"
+      className="group flex items-center gap-4 border-b border-line p-4 transition-colors duration-150 last:border-0 hover:bg-surface-2"
     >
       <span className="relative hidden size-12 shrink-0 overflow-hidden rounded-control bg-surface-2 sm:block">
         {generation.sourceVideo.posterUrl ? (
@@ -142,7 +142,7 @@ export function ClipCard({
   selectable?: boolean;
 }) {
   return (
-    <article className="group relative flex flex-col overflow-hidden rounded-panel border border-line bg-white transition-colors duration-150 hover:border-line-strong">
+    <article className="group relative flex flex-col overflow-hidden rounded-tile bg-surface transition-colors duration-150">
       <div className="relative aspect-[9/16] w-full bg-surface-2">
         {clip.posterUrl ? (
           <Image
@@ -173,12 +173,12 @@ export function ClipCard({
           </span>
         </Link>
 
-        <span className="pointer-events-none absolute bottom-2 right-2 rounded-[5px] bg-ink/75 px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-white">
+        <span className="pointer-events-none absolute bottom-2 right-2 rounded-[0.3125rem] bg-ink/75 px-1.5 py-0.5 text-[0.6875rem] font-medium tabular-nums text-white">
           {formatDuration(clip.durationSeconds)}
         </span>
 
         {clip.score !== null ? (
-          <span className="pointer-events-none absolute left-2 top-2 rounded-pill bg-white/92 px-2 py-0.5 text-[11px] font-medium text-ink backdrop-blur-sm">
+          <span className="pointer-events-none absolute left-2 top-2 rounded-pill bg-white/92 px-2 py-0.5 text-[0.6875rem] font-medium text-ink backdrop-blur-sm">
             {clip.score}
           </span>
         ) : null}
@@ -189,7 +189,7 @@ export function ClipCard({
           <label className="absolute right-1 top-1 flex cursor-pointer items-center p-1">
             <input
               type="checkbox"
-              className="size-5 cursor-pointer rounded-[5px] border border-white/70 bg-white/80 accent-[var(--color-violet)]"
+              className="size-5 cursor-pointer rounded-[0.3125rem] border border-white/70 bg-white/80 accent-[var(--color-violet)]"
             />
             <span className="sr-only">Select {clip.title}</span>
           </label>
@@ -222,7 +222,7 @@ export function PurchaseRow({ purchase }: { purchase: Purchase }) {
   } as const;
 
   return (
-    <tr className="border-t border-line bg-white">
+    <tr className="border-t border-line">
       <td className="whitespace-nowrap px-4 py-3.5 text-base text-body">
         {formatDate(purchase.createdAt)}
       </td>

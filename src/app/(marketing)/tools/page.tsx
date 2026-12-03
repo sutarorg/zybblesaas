@@ -44,7 +44,7 @@ export default function ToolsIndexPage() {
             <li key={tool.slug}>
               <Link
                 href={`/tools/${tool.slug}`}
-                className="group flex h-full flex-col rounded-panel border border-line bg-white p-6 transition-colors duration-150 hover:border-line-strong sm:p-7"
+                className="group flex h-full flex-col rounded-tile bg-surface p-6 transition-colors duration-150 sm:p-7"
               >
                 <h2 className="text-xl font-semibold text-ink">{tool.name}</h2>
                 <p className="mt-2 text-base leading-relaxed text-body">
@@ -72,7 +72,7 @@ export default function ToolsIndexPage() {
           ))}
         </ul>
 
-        <div className="mt-10 max-w-[72ch] rounded-panel border border-line bg-surface p-6 sm:p-8">
+        <div className="mt-10 max-w-[72ch] rounded-tile bg-surface p-6 sm:p-8">
           <h2 className="text-lg font-semibold text-ink">
             Why these and not more
           </h2>

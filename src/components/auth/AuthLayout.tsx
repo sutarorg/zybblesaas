@@ -50,9 +50,9 @@ export function AuthLayout({ children }: { children: ReactNode }) {
     // the signup form, so the whole page nudged even though every box in the
     // tree measured correctly. A fixed element contributes no scrollable
     // overflow at all, so the only scroll region left is the form column.
-    <div className="relative min-h-[100dvh] bg-white md:fixed md:inset-0 md:grid md:grid-cols-2 md:overflow-hidden">
+    <div className="relative min-h-[100dvh] bg-canvas md:fixed md:inset-0 md:grid md:grid-cols-2 md:overflow-hidden">
       {/* ---- left: brand and illustration. Never scrolls. ---- */}
-      <aside className="relative hidden flex-col overflow-hidden bg-[linear-gradient(160deg,var(--color-violet-light)_0%,var(--color-violet-tint)_55%,var(--color-surface)_100%)] px-8 py-8 md:flex lg:px-10 xl:px-14 xl:py-10">
+      <aside className="relative hidden flex-col overflow-hidden bg-surface px-8 py-8 md:flex lg:px-10 xl:px-14 xl:py-10">
         <div className="relative z-10 shrink-0">
           <Logo />
         </div>
@@ -61,7 +61,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
           {/* The illustration yields height first, so the panel always fits
               the viewport and never needs a scrollbar of its own. */}
           <div className="hidden min-h-0 flex-1 items-center justify-center lg:flex">
-            <div className="w-full max-w-[20rem] overflow-hidden rounded-[28px] bg-[#ece3f8] shadow-card xl:max-w-[23rem]">
+            <div className="w-full max-w-[20rem] overflow-hidden rounded-photo bg-violet-tint xl:max-w-[23rem]">
               <Image
                 src="/images/auth-illustration.png"
                 alt=""
@@ -135,7 +135,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
         {/* Not a <main>: app/layout.tsx already renders <main id="main">, and
             a nested main is invalid and splits the screen-reader landmark. */}
         <div className="flex flex-1 items-center justify-center px-5 py-8 sm:px-8 sm:py-12">
-          <div className="w-full max-w-[21rem] lg:max-w-[26rem]">{children}</div>
+          <div className="w-full max-w-[24rem] lg:max-w-[30rem]">{children}</div>
         </div>
 
         <footer className="shrink-0 px-5 pb-8 sm:px-8 md:hidden">

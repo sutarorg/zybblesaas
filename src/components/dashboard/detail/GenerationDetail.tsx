@@ -154,7 +154,7 @@ function Body({ data, clips }: { data: Generation; clips: Query<Clip[]> }) {
         {data.status === "failed" && data.failure ? (
           <div
             role="alert"
-            className="rounded-panel border border-error/30 bg-error-soft p-5 sm:p-6"
+            className="rounded-tile bg-error-soft p-5 sm:p-6"
           >
             <div className="flex items-start gap-3">
               <span className="flex size-10 shrink-0 items-center justify-center rounded-pill bg-white text-error">
@@ -182,7 +182,7 @@ function Body({ data, clips }: { data: Generation; clips: Query<Clip[]> }) {
                       type="button"
                       onClick={() => run("retry")}
                       disabled={action.phase === "busy"}
-                      className="inline-flex h-11 items-center justify-center gap-1.5 rounded-pill bg-violet px-5 text-base font-medium text-white shadow-violet transition-colors duration-200 hover:bg-violet-hover disabled:pointer-events-none disabled:opacity-50"
+                      className="inline-flex h-11 items-center justify-center gap-1.5 rounded-control bg-violet px-5 text-base font-medium text-white transition-colors duration-200 hover:bg-violet-hover disabled:pointer-events-none disabled:opacity-50"
                     >
                       {action.phase === "busy" && action.kind === "retry" ? (
                         <Spinner
@@ -197,7 +197,7 @@ function Body({ data, clips }: { data: Generation; clips: Query<Clip[]> }) {
                   ) : null}
                   <Link
                     href="/contact"
-                    className="inline-flex h-11 items-center justify-center rounded-pill border border-line bg-white px-5 text-base font-medium text-ink transition-colors duration-150 hover:bg-surface"
+                    className="inline-flex h-11 items-center justify-center rounded-control border border-line bg-white px-5 text-base font-medium text-ink transition-colors duration-150 hover:border-line-strong hover:bg-surface"
                   >
                     Contact support
                   </Link>
@@ -230,7 +230,7 @@ function Body({ data, clips }: { data: Generation; clips: Query<Clip[]> }) {
                 type="button"
                 onClick={() => run("cancel")}
                 disabled={action.phase === "busy"}
-                className="inline-flex h-10 items-center gap-1.5 rounded-pill border border-line bg-white px-4 text-base font-medium text-ink transition-colors duration-150 hover:bg-surface disabled:pointer-events-none disabled:opacity-50"
+                className="inline-flex h-10 items-center gap-1.5 rounded-control border border-line bg-white px-4 text-base font-medium text-ink transition-colors duration-150 hover:border-line-strong hover:bg-surface disabled:pointer-events-none disabled:opacity-50"
               >
                 {action.phase === "busy" && action.kind === "cancel" ? (
                   <Spinner

@@ -55,11 +55,11 @@ export function ToolPageLayout({
         {children}
 
         <div className="mt-10 grid gap-5 lg:grid-cols-2">
-          <div className="rounded-panel border border-line bg-white p-6">
+          <div className="rounded-tile bg-surface p-6">
             <h2 className="text-lg font-semibold text-ink">What it does</h2>
             <Checklist className="mt-4" columns={1} items={tool.does} />
           </div>
-          <div className="rounded-panel border border-line bg-surface p-6">
+          <div className="rounded-tile bg-surface p-6">
             <h2 className="text-lg font-semibold text-ink">
               What it does not do
             </h2>
@@ -92,14 +92,14 @@ export function ToolPageLayout({
         </p>
       </Section>
 
-      <Section tone="surface">
+      <Section>
         <h2 className="text-subsection text-ink">Related</h2>
         <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {related.map((link) => (
             <li key={link.href}>
               <Link
                 href={link.href}
-                className="flex h-full flex-col rounded-card border border-line bg-white p-5 transition-colors duration-150 hover:border-line-strong"
+                className="flex h-full flex-col rounded-tile bg-surface p-5 transition-colors duration-150"
               >
                 <span className="text-base font-semibold text-ink">
                   {link.label}

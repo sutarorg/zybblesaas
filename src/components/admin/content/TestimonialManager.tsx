@@ -109,7 +109,7 @@ export function TestimonialManager({ records }: { records: Query<TestimonialReco
           action={<StatusPill tone="neutral">Verbatim quotes</StatusPill>}
         />
 
-        <div className="mb-4 flex items-start gap-2.5 rounded-card border border-dashed border-line-strong p-4">
+        <div className="mb-4 flex items-start gap-2.5 rounded-tile bg-white p-4">
           <ShieldAlert className="mt-0.5 size-4 shrink-0 text-muted" />
           <p className="text-sm leading-relaxed text-body">
             <strong className="font-medium text-ink">
@@ -138,7 +138,7 @@ export function TestimonialManager({ records }: { records: Query<TestimonialReco
             return (
               <li
                 key={item.id}
-                className="rounded-card border border-line p-4"
+                className="rounded-tile bg-white p-4"
               >
                 <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
                   {/* order */}
@@ -148,7 +148,7 @@ export function TestimonialManager({ records }: { records: Query<TestimonialReco
                       onClick={() => move(index, -1)}
                       disabled={index === 0}
                       aria-label={`Move ${item.name} earlier`}
-                      className="flex size-8 items-center justify-center rounded-control border border-line text-body transition-colors duration-150 hover:bg-surface hover:text-ink disabled:pointer-events-none disabled:opacity-35"
+                      className="flex size-8 items-center justify-center rounded-control border border-line bg-white text-body transition-colors duration-150 hover:border-line-strong hover:bg-surface hover:text-ink disabled:pointer-events-none disabled:opacity-35"
                     >
                       <ChevronDown className="size-3.5 rotate-180" />
                     </button>
@@ -163,7 +163,7 @@ export function TestimonialManager({ records }: { records: Query<TestimonialReco
                       onClick={() => move(index, 1)}
                       disabled={index === items.length - 1}
                       aria-label={`Move ${item.name} later`}
-                      className="flex size-8 items-center justify-center rounded-control border border-line text-body transition-colors duration-150 hover:bg-surface hover:text-ink disabled:pointer-events-none disabled:opacity-35"
+                      className="flex size-8 items-center justify-center rounded-control border border-line bg-white text-body transition-colors duration-150 hover:border-line-strong hover:bg-surface hover:text-ink disabled:pointer-events-none disabled:opacity-35"
                     >
                       <ChevronDown className="size-3.5" />
                     </button>
@@ -245,7 +245,7 @@ export function TestimonialManager({ records }: { records: Query<TestimonialReco
                           setEditing(item);
                           setDraftQuote(item.quote);
                         }}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-control border border-line bg-white px-3 text-sm font-medium text-ink transition-colors duration-150 hover:bg-surface"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-control border border-line bg-white px-3 text-sm font-medium text-ink transition-colors duration-150 hover:border-line-strong hover:bg-surface"
                       >
                         <History className="size-3.5" />
                         Edit quote
@@ -256,10 +256,10 @@ export function TestimonialManager({ records }: { records: Query<TestimonialReco
                         onClick={() => togglePublish(item)}
                         aria-pressed={item.published}
                         className={cn(
-                          "inline-flex h-9 items-center gap-1.5 rounded-control border px-3 text-sm font-medium transition-colors duration-150",
+                          "inline-flex h-9 items-center gap-1.5 rounded-control px-3 text-sm font-medium transition-colors duration-150",
                           item.published
-                            ? "border-error/30 bg-error-soft text-error-ink hover:bg-error hover:text-white"
-                            : "border-line bg-white text-ink hover:bg-surface",
+                            ? "bg-error-soft text-error-ink hover:bg-error hover:text-white"
+                            : "border border-line bg-white text-ink hover:border-line-strong hover:bg-surface",
                         )}
                       >
                         {item.published ? (
@@ -320,7 +320,7 @@ export function TestimonialManager({ records }: { records: Query<TestimonialReco
               rows={5}
               maxLength={600}
               onChange={(event) => setDraftQuote(event.target.value)}
-              className="mt-2 w-full rounded-control border border-line bg-white px-3.5 py-2.5 text-base leading-relaxed text-ink transition-colors duration-150 hover:border-line-strong focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
+              className="mt-2 w-full rounded-control bg-white px-3.5 py-2.5 text-base leading-relaxed text-ink transition-colors duration-150 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
             />
           </div>
         }

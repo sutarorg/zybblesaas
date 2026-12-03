@@ -47,13 +47,13 @@ export default function ExamplesPage() {
             trail="Measured, not estimated."
           />
 
-          <div className="mt-10 overflow-hidden rounded-panel border border-line lg:mt-12">
+          <div className="mt-10 overflow-hidden rounded-tile bg-white lg:mt-12">
             <table className="w-full border-collapse text-left">
               <caption className="sr-only">
                 Format, duration and resolution of each sample clip
               </caption>
               <thead>
-                <tr className="bg-surface">
+                <tr className="border-b border-line bg-surface">
                   <th
                     scope="col"
                     className="px-5 py-3.5 text-sm font-semibold text-ink"
@@ -82,7 +82,7 @@ export default function ExamplesPage() {
               </thead>
               <tbody>
                 {SAMPLE_CLIPS.map((clip) => (
-                  <tr key={clip.id} className="border-t border-line bg-white">
+                  <tr key={clip.id} className="border-t border-line">
                     <th
                       scope="row"
                       className="px-5 py-4 text-base font-medium text-ink"

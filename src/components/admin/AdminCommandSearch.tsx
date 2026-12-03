@@ -73,7 +73,7 @@ export function AdminCommandSearch({
       aria-label="Search administration"
       className="m-0 max-h-full max-w-full bg-transparent p-0 backdrop:bg-ink/45"
     >
-      <div className="mx-auto mt-[12vh] w-[min(92vw,36rem)] overflow-hidden rounded-panel border border-line bg-white shadow-float">
+      <div className="mx-auto mt-[12vh] w-[min(92vw,36rem)] overflow-hidden rounded-tile bg-white shadow-float">
         <div className="flex items-center gap-2.5 border-b border-line px-4">
           <Search className="size-4 shrink-0 text-muted" />
           <input

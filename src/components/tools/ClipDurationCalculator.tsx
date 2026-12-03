@@ -153,7 +153,7 @@ export function ClipDurationCalculator() {
                   return (
                     <li
                       key={spec.platform}
-                      className="flex items-start gap-2.5 rounded-card border border-line bg-white p-3"
+                      className="flex items-start gap-2.5 rounded-tile bg-white p-3"
                     >
                       <span
                         className={cn(
@@ -177,7 +177,7 @@ export function ClipDurationCalculator() {
               </ul>
 
               {result.words !== null ? (
-                <div className="mt-6 rounded-card border border-line bg-white p-4">
+                <div className="mt-6 rounded-tile bg-white p-4">
                   <p className="text-base font-medium text-ink">
                     Roughly {result.words.toLocaleString()} spoken words
                   </p>

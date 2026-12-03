@@ -183,7 +183,7 @@ export function UploadWorkspace({
             description="A podcast, interview, webinar or talk. Upload the whole recording — trimming first removes the context the model uses."
           />
 
-          <div className="mb-4 inline-flex rounded-control border border-line bg-white p-0.5">
+          <div className="mb-4 inline-flex rounded-control bg-white p-0.5">
             {(
               [
                 ["upload", "Upload a file"],
@@ -196,7 +196,7 @@ export function UploadWorkspace({
                 onClick={() => setMode(value)}
                 aria-pressed={mode === value}
                 className={cn(
-                  "h-9 rounded-[7px] px-3.5 text-sm font-medium transition-colors duration-150",
+                  "h-9 rounded-[0.4375rem] px-3.5 text-sm font-medium transition-colors duration-150",
                   mode === value
                     ? "bg-violet-light text-violet"
                     : "text-body hover:text-ink",
@@ -249,7 +249,7 @@ export function UploadWorkspace({
             maxLength={80}
             onChange={(event) => setProjectName(event.target.value)}
             placeholder="Season 4 — Episode 12"
-            className="h-11 w-full rounded-control border border-line bg-white px-3.5 text-base text-ink transition-colors duration-150 hover:border-line-strong placeholder:text-muted focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
+            className="h-11 w-full rounded-control bg-white px-3.5 text-base text-ink transition-colors duration-150 placeholder:text-muted focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
           />
         </Panel>
 
@@ -317,7 +317,7 @@ function UploadStatus({
       <button
         type="button"
         onClick={onStart}
-        className="mt-4 inline-flex h-11 items-center justify-center gap-1.5 rounded-pill bg-violet px-5 text-base font-medium text-white shadow-violet transition-colors duration-200 hover:bg-violet-hover"
+        className="mt-4 inline-flex h-11 items-center justify-center gap-1.5 rounded-control bg-violet px-5 text-base font-medium text-white transition-colors duration-200 hover:bg-violet-hover"
       >
         <Upload className="size-4" />
         Start upload
@@ -358,7 +358,7 @@ function UploadStatus({
         <button
           type="button"
           onClick={onCancel}
-          className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-pill border border-line bg-white px-3.5 text-sm font-medium text-ink transition-colors duration-150 hover:bg-surface"
+          className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-control border border-line bg-white px-3.5 text-sm font-medium text-ink transition-colors duration-150 hover:border-line-strong hover:bg-surface"
         >
           <Close className="size-3.5" />
           Cancel upload
@@ -413,7 +413,7 @@ function UploadStatus({
           <button
             type="button"
             onClick={onStart}
-            className="mt-3 inline-flex h-9 items-center rounded-pill border border-line bg-white px-3.5 text-sm font-medium text-ink transition-colors duration-150 hover:bg-surface"
+            className="mt-3 inline-flex h-9 items-center rounded-control border border-line bg-white px-3.5 text-sm font-medium text-ink transition-colors duration-150 hover:border-line-strong hover:bg-surface"
           >
             Try again
           </button>
@@ -456,9 +456,9 @@ function UrlImport({
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? "source-url-error" : undefined}
         className={cn(
-          "mt-2.5 h-11 w-full rounded-control border bg-white px-3.5 text-base text-ink transition-colors duration-150",
+          "mt-2.5 h-11 w-full rounded-control bg-white px-3.5 text-base text-ink transition-colors duration-150",
           "focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet",
-          error ? "border-error" : "border-line hover:border-line-strong",
+          error ? "ring-2 ring-error/40" : undefined,
         )}
       />
 
@@ -541,7 +541,7 @@ function CostPanel({
           </dl>
 
           {estimate.truncated ? (
-            <p className="mt-4 flex items-start gap-1.5 rounded-card border border-warning/40 bg-warning-soft p-3 text-sm leading-relaxed text-ink">
+            <p className="mt-4 flex items-start gap-1.5 rounded-tile bg-warning-soft p-3 text-sm leading-relaxed text-ink">
               <Alert className="mt-0.5 size-3.5 shrink-0 text-warning" />
               This recording is longer than {estimate.processedHours} hours.
               ClipSDK processes the first {estimate.processedHours} hours, and
@@ -550,8 +550,8 @@ function CostPanel({
           ) : null}
         </>
       ) : (
-        <div className="rounded-card border border-dashed border-line-strong px-4 py-8 text-center">
-          <span className="mx-auto flex size-10 items-center justify-center rounded-pill bg-surface-2 text-muted">
+        <div className="rounded-card bg-surface-2 px-4 py-8 text-center">
+          <span className="mx-auto flex size-10 items-center justify-center rounded-pill bg-white text-muted">
             <Wallet className="size-4" />
           </span>
           <p className="mt-3 text-base font-medium text-ink">
@@ -568,7 +568,7 @@ function CostPanel({
       )}
 
       {/* How the number is produced — stated next to the number itself. */}
-      <div className="mt-5 rounded-card bg-surface p-4">
+      <div className="mt-5 rounded-card bg-white p-4">
         <p className="text-sm font-medium text-ink">How this is calculated</p>
         <ul className="mt-2 flex flex-col gap-1.5 text-sm leading-relaxed text-body">
           <li>
@@ -631,7 +631,7 @@ function CostPanel({
         type="button"
         onClick={onSubmit}
         disabled={!hasSource || hasErrors || submitState.phase === "submitting"}
-        className="mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-pill bg-violet text-md font-medium text-white shadow-violet transition-colors duration-200 hover:bg-violet-hover disabled:pointer-events-none disabled:opacity-50"
+        className="mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-control bg-violet text-md font-medium text-white transition-colors duration-200 hover:bg-violet-hover disabled:pointer-events-none disabled:opacity-50"
       >
         {submitState.phase === "submitting" ? (
           <>

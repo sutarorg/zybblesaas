@@ -27,7 +27,7 @@ export default function AdminUsersPage({ searchParams }: PageProps) {
         action={
           <Link
             href="/admin/audit-logs"
-            className="inline-flex h-11 items-center justify-center rounded-pill border border-line bg-white px-5 text-base font-medium text-ink transition-colors duration-150 hover:bg-surface"
+            className="inline-flex h-11 items-center justify-center rounded-control border border-line bg-white px-5 text-base font-medium text-ink transition-colors duration-150 hover:border-line-strong hover:bg-surface"
           >
             View audit log
           </Link>

@@ -103,7 +103,7 @@ export function VerifyEmailPanel({ initialEmail }: { initialEmail: string }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="rounded-card border border-line bg-surface p-4">
+      <div className="rounded-tile bg-white p-4">
         <p className="text-base leading-relaxed text-body">
           {email ? (
             <>

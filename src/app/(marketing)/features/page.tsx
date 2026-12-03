@@ -88,7 +88,7 @@ export default function FeaturesPage() {
                 className="rounded-tile bg-surface p-6 lg:p-8"
               >
                 <span className="flex size-10 items-center justify-center rounded-control bg-violet-light text-violet">
-                  <capability.icon className="size-[18px]" />
+                  <capability.icon className="size-[1.125rem]" />
                 </span>
                 <h3 className="mt-5 text-[1.3125rem] font-semibold tracking-[-0.024em] text-ink">
                   {capability.title}

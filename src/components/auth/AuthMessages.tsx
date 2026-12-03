@@ -22,10 +22,8 @@ export const AuthErrorMessage = forwardRef<
       tabIndex={-1}
       role="alert"
       className={cn(
-        "rounded-card border p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet",
-        tone === "error"
-          ? "border-error/35 bg-error-soft"
-          : "border-warning/40 bg-warning-soft",
+        "rounded-control p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet",
+        tone === "error" ? "bg-error-soft" : "bg-warning-soft",
       )}
     >
       <div className="flex items-start gap-2.5">
@@ -56,7 +54,7 @@ export function AuthSuccessMessage({
   return (
     <div
       role="status"
-      className="rounded-card border border-success/30 bg-success-soft p-4"
+      className="rounded-control bg-success-soft p-4"
     >
       <div className="flex items-start gap-2.5">
         <Check className="mt-0.5 size-4 shrink-0 text-success-ink" />

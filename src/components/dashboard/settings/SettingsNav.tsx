@@ -21,7 +21,7 @@ export function SettingsNav() {
 
   return (
     <nav aria-label="Settings sections" className="mb-6">
-      <ul className="flex gap-1 overflow-x-auto rounded-control border border-line bg-white p-1">
+      <ul className="flex gap-0.5 overflow-x-auto rounded-control bg-surface p-0.5">
         {LINKS.map((link) => {
           const active = pathname === link.href;
           return (
@@ -30,7 +30,7 @@ export function SettingsNav() {
                 href={link.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "inline-flex h-9 items-center whitespace-nowrap rounded-[7px] px-3.5 text-sm font-medium transition-colors duration-150",
+                  "inline-flex h-9 items-center whitespace-nowrap rounded-[0.4375rem] px-3.5 text-sm font-medium transition-colors duration-150",
                   active
                     ? "bg-violet-light text-violet"
                     : "text-body hover:text-ink",

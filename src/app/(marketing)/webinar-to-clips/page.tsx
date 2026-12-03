@@ -107,7 +107,7 @@ export default function WebinarToClipsPage() {
       </Section>
 
       {/* ---- the 30-day plan ---- */}
-      <Section tone="surface" id="plan">
+      <Section id="plan">
         <Heading
           eyebrow="A practical plan"
           lead="Thirty days"
@@ -117,7 +117,7 @@ export default function WebinarToClipsPage() {
         />
 
         <DataTable
-          className="mt-10 bg-white"
+          className="mt-10"
           caption="A thirty-day plan for using one webinar recording"
           columns={["When", "What you do", "What it produces"]}
           rows={[
@@ -169,7 +169,7 @@ export default function WebinarToClipsPage() {
         </p>
 
         <div className="mt-10 grid gap-5 lg:grid-cols-2">
-          <div className="rounded-panel border border-line bg-white p-6 sm:p-8">
+          <div className="rounded-tile bg-surface p-6 sm:p-8">
             <h3 className="text-lg font-semibold text-ink">Clips well</h3>
             <Checklist
               className="mt-4"
@@ -184,7 +184,7 @@ export default function WebinarToClipsPage() {
             />
           </div>
 
-          <div className="rounded-panel border border-line bg-surface p-6 sm:p-8">
+          <div className="rounded-tile bg-surface p-6 sm:p-8">
             <h3 className="text-lg font-semibold text-ink">Clips badly</h3>
             <Checklist
               className="mt-4"

@@ -50,7 +50,7 @@ export function AnalyticsView() {
   return (
     <div className="flex flex-col gap-7">
       {/* ---- period ---- */}
-      <div className="flex flex-col gap-3 rounded-panel border border-line bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 rounded-tile bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <p className="text-base font-medium text-ink">Reporting period</p>
           <p className="mt-0.5 text-sm text-muted">
@@ -62,7 +62,7 @@ export function AnalyticsView() {
         <div
           role="group"
           aria-label="Reporting period"
-          className="flex flex-wrap rounded-control border border-line p-0.5"
+          className="flex flex-wrap rounded-control bg-white p-0.5"
         >
           {PERIODS.map((entry) => (
             <button
@@ -71,7 +71,7 @@ export function AnalyticsView() {
               onClick={() => setPeriod(entry.value)}
               aria-pressed={period === entry.value}
               className={cn(
-                "h-9 rounded-[7px] px-3 text-sm font-medium transition-colors duration-150",
+                "h-9 rounded-[0.4375rem] px-3 text-sm font-medium transition-colors duration-150",
                 period === entry.value
                   ? "bg-violet-light text-violet"
                   : "text-body hover:text-ink",

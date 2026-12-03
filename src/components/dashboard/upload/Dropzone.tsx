@@ -102,7 +102,7 @@ export function Dropzone({
 
   if (source) {
     return (
-      <div className="rounded-panel border border-line bg-white p-4 sm:p-5">
+      <div className="rounded-tile bg-surface p-4 sm:p-5">
         <div className="flex items-start gap-4">
           <span className="flex size-11 shrink-0 items-center justify-center rounded-control bg-violet-light text-violet">
             <FileVideo className="size-5" />
@@ -167,7 +167,7 @@ export function Dropzone({
         onDragLeave={() => setDragging(false)}
         onDrop={onDrop}
         className={cn(
-          "flex cursor-pointer flex-col items-center justify-center rounded-panel border-2 border-dashed px-6 py-12 text-center transition-colors duration-150",
+          "flex cursor-pointer flex-col items-center justify-center rounded-tile border-2 border-dashed px-6 py-12 text-center transition-colors duration-150",
           dragging
             ? "border-violet bg-violet-light/60"
             : "border-line-strong bg-white hover:border-violet hover:bg-violet-tint/40",

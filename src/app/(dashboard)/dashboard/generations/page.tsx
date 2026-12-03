@@ -25,7 +25,7 @@ export default async function GenerationsPage({ searchParams }: PageProps) {
         action={
           <Link
             href="/dashboard/projects/new"
-            className="inline-flex h-11 items-center justify-center gap-1.5 rounded-pill bg-violet px-5 text-base font-medium text-white shadow-violet transition-colors duration-200 hover:bg-violet-hover"
+            className="inline-flex h-11 items-center justify-center gap-1.5 rounded-control bg-violet px-5 text-base font-medium text-white transition-colors duration-200 hover:bg-violet-hover"
           >
             <Plus className="size-4" />
             New Generation

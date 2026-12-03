@@ -44,11 +44,11 @@ export default function BlogIndexPage() {
       <Section>
         <Link
           href={`/blog/${featured.slug}`}
-          className="group grid overflow-hidden rounded-panel border border-line bg-surface transition-colors duration-150 hover:border-line-strong lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]"
+          className="group grid overflow-hidden rounded-tile bg-surface transition-colors duration-150 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]"
         >
           <div className="flex flex-col justify-center px-6 py-9 sm:px-9 lg:px-11">
             <div className="flex items-center gap-2.5">
-              <span className="rounded-pill bg-violet px-2.5 py-1 text-xs font-medium text-white">
+              <span className="rounded-control bg-violet px-2.5 py-1 text-xs font-medium text-white">
                 Start here
               </span>
               <span className="text-sm text-muted">
@@ -65,7 +65,7 @@ export default function BlogIndexPage() {
             </span>
           </div>
 
-          <div className="flex flex-col justify-center gap-3 border-t border-line bg-white px-6 py-8 sm:px-9 lg:border-l lg:border-t-0">
+          <div className="flex flex-col justify-center gap-3 border-t border-line px-6 py-8 sm:px-9 lg:border-l lg:border-t-0">
             <p className="text-xs font-semibold uppercase tracking-[0.09em] text-muted">
               What you&apos;ll take away
             </p>
@@ -87,7 +87,7 @@ export default function BlogIndexPage() {
       </Section>
 
       {/* ---- everything else, grouped by category ---- */}
-      <Section tone="surface" className="pt-0">
+      <Section className="pt-0">
         <div className="flex flex-col gap-12">
           {ARTICLE_CATEGORIES.map((category) => {
             const items = rest.filter(
@@ -108,7 +108,7 @@ export default function BlogIndexPage() {
                     <li key={article.slug}>
                       <Link
                         href={`/blog/${article.slug}`}
-                        className="group flex h-full flex-col rounded-card border border-line bg-white p-6 transition-colors duration-150 hover:border-line-strong"
+                        className="group flex h-full flex-col rounded-tile bg-surface p-6 transition-colors duration-150"
                       >
                         <p className="text-sm text-muted">
                           {article.readingMinutes} min read

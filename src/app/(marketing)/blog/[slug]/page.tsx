@@ -110,12 +110,12 @@ export default async function ArticlePage({ params }: Params) {
       <ArticleEngagement slug={article.slug} />
 
       {/* ---- header ---- */}
-      <header className="border-b border-line bg-surface py-12 lg:py-16">
+      <header className="pt-12 pb-6 lg:pt-16 lg:pb-8">
         <Container>
           <Breadcrumbs trail={trail} className="mb-6" />
           <div className="max-w-[48rem]">
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-body">
-              <span className="rounded-pill bg-violet-light px-2.5 py-1 text-xs font-medium text-violet">
+              <span className="rounded-control bg-violet-light px-2.5 py-1 text-xs font-medium text-violet">
                 {article.category}
               </span>
               <span>{article.readingMinutes} min read</span>
@@ -156,7 +156,7 @@ export default async function ArticlePage({ params }: Params) {
         <Container>
           <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-16">
             <article className="min-w-0">
-              <div className="rounded-panel border border-line bg-surface p-6 sm:p-7">
+              <div className="rounded-tile bg-surface p-6 sm:p-7">
                 <h2 className="text-base font-semibold text-ink">
                   Key takeaways
                 </h2>
@@ -211,7 +211,7 @@ export default async function ArticlePage({ params }: Params) {
                 </section>
               ) : null}
 
-              <div className="mt-12 rounded-panel border border-line bg-surface p-6 sm:p-8">
+              <div className="mt-12 rounded-tile bg-surface p-6 sm:p-8">
                 <h2 className="text-subsection text-ink">
                   Try it on your own recording
                 </h2>

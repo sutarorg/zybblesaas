@@ -22,8 +22,8 @@ export type ToolbarFilter = {
 };
 
 const selectClass =
-  "h-10 w-full appearance-none rounded-control border border-line bg-white pl-3 pr-9 text-base text-ink " +
-  "transition-colors duration-150 hover:border-line-strong " +
+  "h-10 w-full appearance-none rounded-control bg-surface pl-3 pr-9 text-base text-ink " +
+  "transition-colors duration-150 " +
   "focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet";
 
 const chevronStyle = {
@@ -66,12 +66,12 @@ export function Toolbar({
             onChange={(event) => onSearchChange(event.target.value)}
             placeholder={searchPlaceholder}
             aria-label={searchPlaceholder}
-            className="h-10 w-full rounded-control border border-line bg-white pl-9 pr-3 text-base text-ink transition-colors duration-150 hover:border-line-strong placeholder:text-muted focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
+            className="h-10 w-full rounded-control bg-surface pl-9 pr-3 text-base text-ink transition-colors duration-150 placeholder:text-muted focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
           />
         </div>
 
         {view ? (
-          <div className="ml-auto flex shrink-0 rounded-control border border-line bg-white p-0.5">
+          <div className="ml-auto flex shrink-0 rounded-control bg-surface p-0.5">
             {(["grid", "list"] as const).map((mode) => (
               <button
                 key={mode}
@@ -79,7 +79,7 @@ export function Toolbar({
                 onClick={() => view.onChange(mode)}
                 aria-pressed={view.value === mode}
                 className={cn(
-                  "flex h-9 items-center gap-1.5 rounded-[7px] px-3 text-sm font-medium transition-colors duration-150",
+                  "flex h-9 items-center gap-1.5 rounded-[0.4375rem] px-3 text-sm font-medium transition-colors duration-150",
                   view.value === mode
                     ? "bg-violet-light text-violet"
                     : "text-body hover:text-ink",

@@ -141,7 +141,7 @@ export default function PodcastClipMakerPage() {
       </Section>
 
       {/* ---- episode workflow ---- */}
-      <Section tone="surface" id="workflow">
+      <Section id="workflow">
         <Heading
           eyebrow="Episode workflow"
           lead="From published episode"
@@ -154,7 +154,7 @@ export default function PodcastClipMakerPage() {
       {/* ---- source material quality ---- */}
       <Section>
         <div className="grid gap-10 lg:grid-cols-2 lg:gap-14">
-          <div className="rounded-panel border border-line bg-white p-6 sm:p-8">
+          <div className="rounded-tile bg-surface p-6 sm:p-8">
             <h2 className="text-subsection text-ink">
               Recordings that clip well
             </h2>
@@ -172,7 +172,7 @@ export default function PodcastClipMakerPage() {
             />
           </div>
 
-          <div className="rounded-panel border border-line bg-surface p-6 sm:p-8">
+          <div className="rounded-tile bg-surface p-6 sm:p-8">
             <h2 className="text-subsection text-ink">
               Recordings that fight back
             </h2>

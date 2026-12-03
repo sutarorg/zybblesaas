@@ -35,7 +35,7 @@ export default async function CreditsPage({ searchParams }: PageProps) {
         action={
           <Link
             href="/pricing"
-            className="inline-flex h-11 items-center justify-center rounded-pill bg-violet px-5 text-base font-medium text-white shadow-violet transition-colors duration-200 hover:bg-violet-hover"
+            className="inline-flex h-11 items-center justify-center rounded-control bg-violet px-5 text-base font-medium text-white transition-colors duration-200 hover:bg-violet-hover"
           >
             Buy Credits
           </Link>
@@ -73,7 +73,7 @@ export default async function CreditsPage({ searchParams }: PageProps) {
             ))}
           </dl>
 
-          <p className="mt-6 flex items-start gap-2 rounded-card bg-surface p-4 text-sm leading-relaxed text-body">
+          <p className="mt-6 flex items-start gap-2 rounded-card bg-white p-4 text-sm leading-relaxed text-body">
             <Clock className="mt-0.5 size-3.5 shrink-0 text-muted" />
             <span>
               The current rate is {CREDIT_POLICY.creditsPerSourceMinute} credit
@@ -95,7 +95,7 @@ export default async function CreditsPage({ searchParams }: PageProps) {
             {CREDIT_PACKS.map((pack) => (
               <div
                 key={pack.id}
-                className="flex flex-col rounded-card border border-line p-5"
+                className="flex flex-col rounded-tile bg-white p-5"
               >
                 <p className="text-base font-semibold text-ink">{pack.name}</p>
                 <p className="mt-3 text-[1.75rem] font-semibold leading-none tabular-nums tracking-[-0.02em] text-ink">
@@ -109,7 +109,7 @@ export default async function CreditsPage({ searchParams }: PageProps) {
                 </p>
                 <Link
                   href="/pricing"
-                  className="mt-5 inline-flex h-10 items-center justify-center rounded-pill border border-line bg-white px-4 text-base font-medium text-ink transition-colors duration-150 hover:bg-surface"
+                  className="mt-5 inline-flex h-10 items-center justify-center rounded-control border border-line bg-white px-4 text-base font-medium text-ink transition-colors duration-150 hover:border-line-strong hover:bg-surface"
                 >
                   View pack
                 </Link>

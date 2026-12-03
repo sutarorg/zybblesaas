@@ -58,7 +58,7 @@ export function ForgotPasswordForm() {
         <div className="flex flex-col gap-2.5">
           <Link
             href="/login"
-            className="inline-flex h-12 w-full items-center justify-center rounded-pill border border-line bg-white text-md font-medium text-ink transition-colors duration-150 hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
+            className="inline-flex h-12 w-full items-center justify-center rounded-control border border-line bg-white text-md font-medium text-ink transition-colors duration-150 hover:border-line-strong hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
           >
             Back to sign in
           </Link>

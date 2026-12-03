@@ -125,7 +125,7 @@ export function ContactForm() {
     return (
       <div
         role="status"
-        className="rounded-panel border border-line bg-surface p-7 text-center"
+        className="rounded-tile bg-surface p-7 text-center"
       >
         <span className="mx-auto flex size-11 items-center justify-center rounded-pill bg-success-soft text-success-ink">
           <Check className="size-5" />
@@ -143,7 +143,7 @@ export function ContactForm() {
     <form
       onSubmit={onSubmit}
       noValidate
-      className="rounded-panel border border-line bg-white p-6 sm:p-8"
+      className="rounded-tile bg-surface p-6 sm:p-8"
     >
       {invalidFields.length > 0 ? (
         <div
@@ -292,7 +292,7 @@ export function ContactForm() {
       {status === "unavailable" ? (
         <div
           role="alert"
-          className="mt-6 rounded-card border border-warning/40 bg-warning-soft p-4"
+          className="mt-6 rounded-tile bg-warning-soft p-4"
         >
           <p className="flex items-start gap-2 text-base text-ink">
             <Alert className="mt-0.5 size-4 shrink-0 text-warning" />
@@ -355,10 +355,10 @@ export function ContactForm() {
 
 function inputClass(invalid: boolean) {
   return cn(
-    "h-11 w-full rounded-control border bg-white px-3.5 text-base text-ink",
-    "transition-[border-color,box-shadow] duration-150",
+    "h-11 w-full rounded-control bg-white px-3.5 text-base text-ink",
+    "transition-[box-shadow] duration-150",
     "placeholder:text-muted focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet",
-    invalid ? "border-error" : "border-line hover:border-line-strong",
+    invalid ? "ring-2 ring-error/40" : undefined,
   );
 }
 

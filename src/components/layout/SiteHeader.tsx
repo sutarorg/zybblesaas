@@ -67,7 +67,10 @@ export function SiteHeader() {
     >
       <div className="container-site">
         <div className="relative flex h-[4.5rem] items-center justify-between gap-4 lg:h-[6.25rem]">
-          <Logo />
+          {/* The one deliberate exception to the 80% site scale: the mark and
+              the links are set a step larger so the header keeps its weight
+              next to the zoomed-out page. */}
+          <Logo markClassName="size-9" textClassName="text-[1.3125rem]" />
 
           {/* ---- desktop navigation ---- */}
           <nav
@@ -78,7 +81,7 @@ export function SiteHeader() {
               <Link
                 key={item.href}
                 href={item.href}
-                className="whitespace-nowrap rounded-control px-3.5 py-2 text-[1.15625rem] font-medium tracking-[-0.015em] text-body transition-colors duration-150 hover:text-ink"
+                className="whitespace-nowrap rounded-control px-3.5 py-2 text-[1.3125rem] font-medium tracking-[-0.015em] text-body transition-colors duration-150 hover:text-ink"
               >
                 {item.label}
               </Link>

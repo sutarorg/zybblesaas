@@ -97,7 +97,7 @@ function BlockView({ block }: { block: Block }) {
           {block.items.map((item, index) => (
             <li
               key={item.title}
-              className="flex gap-4 rounded-card border border-line bg-white p-5"
+              className="flex gap-4 rounded-tile bg-surface p-5"
             >
               <span className="flex size-7 shrink-0 items-center justify-center rounded-pill bg-violet-light text-sm font-semibold tabular-nums text-violet">
                 {index + 1}
@@ -119,10 +119,8 @@ function BlockView({ block }: { block: Block }) {
       return (
         <aside
           className={cn(
-            "mt-7 rounded-card border p-5 sm:p-6",
-            block.tone === "warning"
-              ? "border-warning/40 bg-warning-soft"
-              : "border-line bg-surface",
+            "mt-7 rounded-tile p-5 sm:p-6",
+            block.tone === "warning" ? "bg-warning-soft" : "bg-surface",
           )}
         >
           <p className="flex items-center gap-2 text-base font-semibold text-ink">
@@ -142,11 +140,11 @@ function BlockView({ block }: { block: Block }) {
     case "table":
       return (
         <figure className="mt-7">
-          <div className="overflow-x-auto rounded-panel border border-line">
+          <div className="overflow-x-auto rounded-tile bg-white">
             <table className="w-full min-w-[34rem] border-collapse text-left">
               <caption className="sr-only">{block.caption}</caption>
               <thead>
-                <tr className="bg-surface">
+                <tr className="border-b border-line bg-surface">
                   {block.columns.map((column) => (
                     <th
                       key={column}
@@ -160,7 +158,7 @@ function BlockView({ block }: { block: Block }) {
               </thead>
               <tbody>
                 {block.rows.map((row) => (
-                  <tr key={row.join("|")} className="border-t border-line bg-white">
+                  <tr key={row.join("|")} className="border-t border-line">
                     {row.map((cell, index) =>
                       index === 0 ? (
                         <th
@@ -210,7 +208,7 @@ function BlockView({ block }: { block: Block }) {
       const Preview = PREVIEWS[block.preview];
       return (
         <figure className="mt-8">
-          <div className="relative flex items-center justify-center overflow-hidden rounded-panel border border-line px-5 py-8">
+          <div className="relative flex items-center justify-center overflow-hidden rounded-tile bg-surface px-5 py-8">
             <Image
               src="/images/backdrops/panel-a.webp"
               alt=""

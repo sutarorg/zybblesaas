@@ -131,7 +131,7 @@ export default function AiClipGeneratorPage() {
       </Section>
 
       {/* ---- settings panel, real UI ---- */}
-      <Section tone="surface">
+      <Section>
         <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
           <div>
             <Heading
@@ -184,7 +184,7 @@ export default function AiClipGeneratorPage() {
             </div>
           </div>
 
-          <div className="relative flex min-h-[380px] items-center justify-center overflow-hidden rounded-panel border border-line px-6 py-10">
+          <div className="relative flex min-h-[23.75rem] items-center justify-center overflow-hidden rounded-tile bg-surface px-6 py-10">
             <Image
               src="/images/backdrops/panel-b.webp"
               alt=""
@@ -211,7 +211,7 @@ export default function AiClipGeneratorPage() {
       </Section>
 
       {/* ---- honest failure modes ---- */}
-      <Section tone="surface">
+      <Section>
         <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-14">
           <div>
             <Heading
@@ -235,7 +235,7 @@ export default function AiClipGeneratorPage() {
             </div>
           </div>
 
-          <div className="rounded-panel border border-line bg-white p-6 sm:p-8">
+          <div className="rounded-tile bg-surface p-6 sm:p-8">
             <h3 className="text-lg font-semibold text-ink">
               Footage that produces weak clips
             </h3>

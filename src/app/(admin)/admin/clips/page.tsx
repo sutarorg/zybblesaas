@@ -35,7 +35,7 @@ export default function AdminClipsPage({ searchParams }: PageProps) {
         description="Generated media assets, their ownership and their copy status."
       />
 
-      <div className="mb-5 flex items-start gap-2.5 rounded-panel border border-warning/35 bg-warning-soft p-4">
+      <div className="mb-5 flex items-start gap-2.5 rounded-tile bg-warning-soft p-4">
         <ShieldAlert className="mt-0.5 size-4 shrink-0 text-warning-ink" />
         <p className="text-base leading-relaxed text-ink">
           <strong className="font-medium">

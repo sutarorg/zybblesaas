@@ -24,10 +24,7 @@ export function PageHero({
 }) {
   return (
     <section
-      className={cn(
-        "bg-surface py-14 lg:py-18",
-        className,
-      )}
+      className={cn("pt-14 pb-6 lg:pt-18 lg:pb-8", className)}
     >
       <Container>
         <div

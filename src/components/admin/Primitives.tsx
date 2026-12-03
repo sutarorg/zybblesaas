@@ -17,7 +17,7 @@ import { Alert, Clock, ExternalLink, ShieldCheck } from "@/components/ui/Icons";
 
 export function MetricCard({ metric }: { metric: BusinessMetric }) {
   return (
-    <div className="flex flex-col rounded-panel border border-line bg-white p-5">
+    <div className="flex flex-col rounded-tile bg-surface p-5">
       <div className="flex items-start justify-between gap-3">
         <p className="text-sm font-medium text-body">{metric.label}</p>
         <UnitTag unit={metric.unit} />
@@ -47,7 +47,7 @@ function UnitTag({ unit }: { unit: BusinessMetric["unit"] }) {
   }[unit];
 
   return (
-    <span className="shrink-0 rounded-pill bg-surface-2 px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.06em] text-body">
+    <span className="shrink-0 rounded-pill bg-surface-2 px-2 py-0.5 text-[0.625rem] font-medium uppercase tracking-[0.06em] text-body">
       {label}
     </span>
   );
@@ -79,7 +79,7 @@ export function Provenance({
       <p>
         <span className="font-medium text-body">From</span> {source}
       </p>
-      <p className="mt-1 font-mono text-[11px] text-muted">{formula}</p>
+      <p className="mt-1 font-mono text-[0.6875rem] text-muted">{formula}</p>
     </div>
   );
 }
@@ -162,7 +162,7 @@ export function StatusPill({
  */
 export function DataNotice({ children }: { children: ReactNode }) {
   return (
-    <div className="flex items-start gap-2.5 rounded-panel border border-warning/35 bg-warning-soft p-4">
+    <div className="flex items-start gap-2.5 rounded-tile bg-warning-soft p-4">
       <Alert className="mt-0.5 size-4 shrink-0 text-warning" />
       <div className="min-w-0 text-base leading-relaxed text-ink">{children}</div>
     </div>
@@ -251,7 +251,7 @@ export function TableEmptyState({
       {action ? (
         <a
           href={action.href}
-          className="mt-6 inline-flex h-11 items-center justify-center gap-1.5 rounded-pill border border-line bg-white px-5 text-base font-medium text-ink transition-colors duration-150 hover:bg-surface"
+          className="mt-6 inline-flex h-11 items-center justify-center gap-1.5 rounded-control border border-line bg-white px-5 text-base font-medium text-ink transition-colors duration-150 hover:border-line-strong hover:bg-surface"
         >
           {action.label}
           <ExternalLink className="size-3.5" />
@@ -283,7 +283,7 @@ export function NoResultsState({
         <button
           type="button"
           onClick={onClear}
-          className="mt-6 inline-flex h-11 items-center justify-center rounded-pill border border-line bg-white px-5 text-base font-medium text-ink transition-colors duration-150 hover:bg-surface"
+          className="mt-6 inline-flex h-11 items-center justify-center rounded-control border border-line bg-white px-5 text-base font-medium text-ink transition-colors duration-150 hover:border-line-strong hover:bg-surface"
         >
           Clear all filters
         </button>
