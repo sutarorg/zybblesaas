@@ -25,7 +25,9 @@ import {
 export const metadata: Metadata = pageMetadata({
   title: "Examples",
   description:
-    "Examples of long videos turned into short clips: which moments get cut, how the frame is reframed, the three caption styles, and what to check before posting.",
+    "Explore examples of AI generated podcast, interview and short video clips with vertical framing and captions created from long form recordings.",
+  keywords:
+    "AI video examples, podcast clip examples, interview video clips, video repurposing examples",
   path: "/examples",
 });
 

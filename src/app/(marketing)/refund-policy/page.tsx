@@ -11,7 +11,9 @@ import { DocumentIllustration } from "@/components/pages/illustrations";
 export const metadata: Metadata = pageMetadata({
   title: "Refund Policy",
   description:
-    "Zybble's refund policy: what is not refundable, what is always put right, how to ask, and how your statutory consumer rights apply to a one-time credit pack.",
+    "Understand Zybble refund conditions for one time credit purchases, failed video generations, duplicate payments, billing errors and applicable consumer rights.",
+  keywords:
+    "Zybble refund policy, video credit refunds, payment refunds, billing corrections",
   path: "/refund-policy",
 });
 

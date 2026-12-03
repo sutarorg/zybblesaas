@@ -19,9 +19,11 @@ import {
 import { BacklogIllustration, CreatorIllustration } from "@/components/pages/illustrations";
 
 export const metadata: Metadata = pageMetadata({
-  title: "For Content Creators",
+  title: "AI Video Repurposing for Content Creators",
   description:
-    "How a solo creator turns one long recording into a week of short posts: a batching routine, a publishing table with credit costs, and what Zybble does not do.",
+    "Turn podcasts, interviews and long videos into multiple short clips without manually editing every moment and spend more time creating content.",
+  keywords:
+    "AI tools for content creators, video repurposing for creators, creator video editing, short form content",
   path: "/for-content-creators",
 });
 

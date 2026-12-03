@@ -20,9 +20,11 @@ import {
 import { DevicesIllustration } from "@/components/pages/illustrations";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Long Video to Shorts",
+  title: "Turn Long Videos Into Shorts With AI",
   description:
-    "How to turn a long video into YouTube Shorts: the 9:16 frame, the three-minute limit, which moments make good Shorts, and a plan for a two-hour recording.",
+    "Convert long landscape recordings into vertical short videos with AI speaker focused reframing, highlight selection and captions for short form platforms.",
+  keywords:
+    "long video to Shorts, long video to short clips, YouTube Shorts maker, vertical video converter",
   path: "/long-video-to-shorts",
 });
 

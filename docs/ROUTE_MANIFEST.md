@@ -42,19 +42,20 @@ and not the others is a bug.
 
 | Route | Title (`<title>`) | Description | Key sections |
 | --- | --- | --- | --- |
-| `/` | `Zybble — Turn long videos into short clips with AI` | Zybble turns podcasts, interviews and long-form videos into short-form clips. Upload once, generate multiple clips and download content ready to share. | Hero · sample carousel (`#examples`) · 3-step workflow (`#how-it-works`) · 3 feature panels (`#features`) · testimonials · pricing (`#pricing`) · FAQ (`#faq`) · final CTA |
-| `/features` | `Features \| Zybble` | What Zybble does with one long video: highlight detection, multiple clips, automatic captions, supported reframing, aspect ratios and MP4, SRT and VTT exports. | Hero · 6 capability tabs (`#capabilities`) · controls table (`#controls`) · what comes back (`#outputs`) · formats (`#formats`) · what it does not do (`#not-doing`) · FAQ · related · CTA |
-| `/how-it-works` | `How It Works \| Zybble` | How Zybble turns one long video into short clips: upload, choose settings, see the credit cost, review the clips and download MP4, poster, SRT and VTT files. | Hero · 5-step walkthrough (`#walkthrough`) · what happens while a job runs (`#inside`) · what each stage needs (`#inputs`) · four failure modes (`#failures`) · first-recording checklist (`#checklist`) · FAQ · related · CTA |
-| `/examples` | `Examples \| Zybble` | Examples of long videos turned into short clips: which moments get cut, how the frame is reframed, the three caption styles, and what to check before posting. | Hero · clip anatomy (`#anatomy`) · three worked recordings (`#worked-examples`) · caption styles (`#captions`) · reframe comparison (`#reframe`) · pre-post checklist (`#before-you-post`) · related · CTA |
-| `/pricing` | `Pricing \| Zybble` | Zybble pricing: three one-time credit packs at $9, $19 and $39. Every pack is the whole product, a credit is a started minute of source, credits never expire. | Hero · 3 packs (`#packs`) · credit planner (`#planner`) · credit rules (`#credits`) · no subscription (`#no-subscription`) · refund summary (`#refunds`) · FAQ · CTA |
-| `/about` | `About \| Zybble` | What Zybble is for, the principles behind it, what it deliberately does not do, and how to reach the people who build it. | Hero · essay · 4 principles · decisions that shaped the product · what is not on the page · facts · related · CTA |
-| `/contact` | `Contact \| Zybble` | Contact Zybble about a job that failed, credits and billing, a bug, a procurement review or a product question — and what to send so we can answer in one reply. | Hero · form (`#write`) · 4 routing topics (`#support`) · FAQ · CTA. `?intent=purchase&pack=<id>` shows the checkout notice and names the pack in the subject line |
-| `/guides` | `Guides \| Zybble` | Reading paths through the Zybble blog: a start-here route for repurposing, a path for each recording format, and a path for choosing and paying for tools. | Hero · 3 reading paths (`#start-here`, `#by-format`, `#choosing-tools`) · CTA |
-| `/tutorials` | `Tutorials \| Zybble` | Step-by-step Zybble tutorials: run your first job, do a second pass with a prompt, fix clips that end early, and turn a webinar into a week of clips. | Hero · 7 interactive tutorials (`#tutorials`) · related · CTA |
-| `/help-center` | `Help Center \| Zybble` | Answers to the questions that come up most: what you can upload, how credits are calculated, why a job failed, and what happens to your files. | Hero · search and topic browser (`#browse`): 5 topics, 20 answers · tutorials link · CTA |
-| `/privacy` | `Privacy Policy \| Zybble` | What Zybble collects, why, who processes it, how long it is kept and how to exercise your rights. A working draft that documents the product's actual behaviour. | Hero · draft notice · 12 sections · sticky TOC |
-| `/terms` | `Terms of Service \| Zybble` | The terms that apply to using Zybble: what the service does, your content, credits and payments, acceptable use, and the limits of what we promise. | Hero · draft notice · 15 sections · sticky TOC |
-| `/refund-policy` | `Refund Policy \| Zybble` | Zybble's refund policy: what is not refundable, what is always put right, how to ask, and how your statutory consumer rights apply to a one-time credit pack. | Hero · draft notice · 9 sections · sticky TOC |
+| `/` | `AI Video Repurposing Tool for Short Clips` | Turn podcasts, interviews, webinars and long videos into engaging short clips with AI powered highlight detection, speaker focused framing and automatic captions. | Hero · sample carousel (`#examples`) · 3-step workflow (`#how-it-works`) · 3 feature panels (`#features`) · testimonials · pricing (`#pricing`) · FAQ (`#faq`) · final CTA |
+| `/features` | `Features` | Explore AI highlight detection, multiple clip generation, automatic captions, speaker focused framing and flexible video exports in one simple workflow. | Hero · 6 capability tabs (`#capabilities`) · controls table (`#controls`) · what comes back (`#outputs`) · formats (`#formats`) · what it does not do (`#not-doing`) · FAQ · related · CTA |
+| `/how-it-works` | `How It Works` | Discover how to upload a long video, let AI find engaging moments and download captioned short clips ready for your preferred social platforms. | Hero · 5-step walkthrough (`#walkthrough`) · what happens while a job runs (`#inside`) · what each stage needs (`#inputs`) · four failure modes (`#failures`) · first-recording checklist (`#checklist`) · FAQ · related · CTA |
+| `/examples` | `Examples` | Explore examples of AI generated podcast, interview and short video clips with vertical framing and captions created from long form recordings. | Hero · clip anatomy (`#anatomy`) · three worked recordings (`#worked-examples`) · caption styles (`#captions`) · reframe comparison (`#reframe`) · pre-post checklist (`#before-you-post`) · related · CTA |
+| `/pricing` | `AI Video Repurposing Pricing` | Explore affordable one time credit packs for turning long videos into short clips with AI powered highlight detection, captions and video reframing. | Hero · 3 packs (`#packs`) · credit planner (`#planner`) · credit rules (`#credits`) · no subscription (`#no-subscription`) · refund summary (`#refunds`) · FAQ · CTA |
+| `/about` | `About Us` | Learn about Zybble and our mission to help creators and teams turn long recordings into valuable short form video content with AI. | Hero · essay · 4 principles · decisions that shaped the product · what is not on the page · facts · related · CTA |
+| `/blog` | `Blog` | Explore practical advice on AI video clipping, podcast repurposing, short form content creation, automatic captions and efficient video editing workflows. | Hero · category chips · featured article · grid (`#articles`) · CTA |
+| `/contact` | `Contact Us` | Contact the Zybble team for assistance with video uploads, credit packs, AI clip generation, exports, account questions and billing enquiries. | Hero · form (`#write`) · 4 routing topics (`#support`) · FAQ · CTA. `?intent=purchase&pack=<id>` shows the checkout notice and names the pack in the subject line |
+| `/guides` | `Guides` | Explore practical video repurposing guides to upload long recordings, find engaging highlights and create better short form videos. | Hero · 3 reading paths (`#start-here`, `#by-format`, `#choosing-tools`) · CTA |
+| `/tutorials` | `Tutorials` | Learn how to upload recordings, understand generation credits, preview AI clips, customize captions and export finished videos with Zybble. | Hero · 7 interactive tutorials (`#tutorials`) · related · CTA |
+| `/help-center` | `Help Center` | Find answers about getting started, video uploads, generation credits, automatic captions, clip exports, account management and billing. | Hero · search and topic browser (`#browse`): 5 topics, 20 answers · tutorials link · CTA |
+| `/privacy` | `Privacy Policy` | Read how Zybble collects, processes, stores and protects account information, uploaded videos, generated clips and personal data. | Hero · draft notice · 12 sections · sticky TOC |
+| `/terms` | `Terms and Conditions` | Review the terms governing Zybble accounts, video uploads, AI processing, credit usage, generated content, payments and service responsibilities. | Hero · draft notice · 15 sections · sticky TOC |
+| `/refund-policy` | `Refund Policy` | Understand Zybble refund conditions for one time credit purchases, failed video generations, duplicate payments, billing errors and applicable consumer rights. | Hero · draft notice · 9 sections · sticky TOC |
 
 The three legal pages are working drafts. Each carries a notice saying so, and
 the items marked "to be confirmed" (retention period, processor regions,
@@ -67,22 +68,22 @@ owner before launch.
 
 | Route | Title | Description | Key sections |
 | --- | --- | --- | --- |
-| `/ai-video-repurposing` | `AI Video Repurposing \| Zybble` | What AI video repurposing is, what it does well and badly, and how Zybble turns one long recording into several short, captioned clips you download and post. | Hero · the same job in six steps · six habits · what repurposes well · what an hour costs · FAQ · where next · CTA |
-| `/ai-clip-generator` | `AI Clip Generator \| Zybble` | How Zybble's AI clip generator works: the settings that matter, a prompt builder, recipes for four kinds of recording, and the limits of what it can find. | Hero · six kinds of moment · prompt builder (`#prompt`) · starting settings · what it cannot do · three things to try · FAQ · CTA |
-| `/long-video-to-shorts` | `Long Video to Shorts \| Zybble` | How to turn a long video into YouTube Shorts: the 9:16 frame, the three-minute limit, which moments make good Shorts, and a plan for a two-hour recording. | Hero · frame and limit table, dated · two-hour plan · what makes a good Short · which sources work · FAQ · related · CTA |
-| `/podcast-clip-maker` | `Podcast Clip Maker \| Zybble` | Turn a podcast episode into short clips: settings for two-speaker shows, the six kinds of moment worth cutting, and what to do when you only have the audio. | Hero · starting settings table · six moments · what helps before uploading · FAQ · related · CTA |
-| `/webinar-to-clips` | `Webinar to Clips \| Zybble` | Turn a webinar recording into short clips: which parts are worth cutting, how to handle slides and small webcam frames, and a plan for a 60-minute session. | Hero · segment table · five decisions · slides or speaker · where clips do the most work · FAQ · related · CTA |
-| `/for-content-creators` | `For Content Creators \| Zybble` | How a solo creator turns one long recording into a week of short posts: a batching routine, a publishing table with credit costs, and what Zybble does not do. | Hero · one recording, six posts (`#cadence`) · what a rhythm costs · five habits · what Zybble does not do · FAQ · related · CTA |
-| `/for-agencies` | `For Agencies \| Zybble` | How agencies use Zybble to turn client recordings into short clips: a repeatable workflow, what it lacks for teams, client review, and a cost table per client. | Hero · five-step workflow · what it does not have (`#realities`) · handover without a portal · cost per client · when it is the wrong tool · FAQ · related · CTA |
+| `/ai-video-repurposing` | `AI Video Repurposing Tool for Long Videos` | Repurpose podcasts, interviews, webinars and long recordings into multiple short vertical videos with AI highlight detection, captions and reframing. | Hero · the same job in six steps · six habits · what repurposes well · what an hour costs · FAQ · where next · CTA |
+| `/ai-clip-generator` | `AI Clip Generator for Video Highlights` | Upload long recordings and let AI identify meaningful highlights, create short clips, process conversations and add captions for social media. | Hero · six kinds of moment · prompt builder (`#prompt`) · starting settings · what it cannot do · three things to try · FAQ · CTA |
+| `/long-video-to-shorts` | `Turn Long Videos Into Shorts With AI` | Convert long landscape recordings into vertical short videos with AI speaker focused reframing, highlight selection and captions for short form platforms. | Hero · frame and limit table, dated · two-hour plan · what makes a good Short · which sources work · FAQ · related · CTA |
+| `/podcast-clip-maker` | `AI Podcast Clip Maker` | Turn full podcast episodes and interviews into engaging short clips with AI highlight selection, speaker focused framing and automatic captions. | Hero · starting settings table · six moments · what helps before uploading · FAQ · related · CTA |
+| `/webinar-to-clips` | `Turn Webinars Into Short Clips With AI` | Repurpose webinar recordings into short videos for audience engagement, content marketing, lead nurturing and reusable sales resources with AI. | Hero · segment table · five decisions · slides or speaker · where clips do the most work · FAQ · related · CTA |
+| `/for-content-creators` | `AI Video Repurposing for Content Creators` | Turn podcasts, interviews and long videos into multiple short clips without manually editing every moment and spend more time creating content. | Hero · one recording, six posts (`#cadence`) · what a rhythm costs · five habits · what Zybble does not do · FAQ · related · CTA |
+| `/for-agencies` | `AI Video Repurposing for Agencies` | Create short form video content for multiple clients with AI highlight detection, flexible credit packs and efficient video repurposing workflows. | Hero · five-step workflow · what it does not have (`#realities`) · handover without a portal · cost per client · when it is the wrong tool · FAQ · related · CTA |
 
 ### Comparison
 
-| Route | Title | Notes |
-| --- | --- | --- |
-| `/compare` | `Compare Video Repurposing Tools \| Zybble` | Four-way table, 9 rows, source note with the verification date, three competitor cards, what Zybble does not have, how to run a fair test, FAQ |
-| `/compare/opusclip-alternative` | `OpusClip Alternative: How Zybble Compares \| Zybble` | Generated from `generateStaticParams`. Short version (`#summary`), both plan tables (`#plans`), when each is the better choice, deep dive (`#deep-dive`), caveats, FAQ |
-| `/compare/klap-alternative` | `Klap Alternative: How Zybble Compares \| Zybble` | Same structure; deep dive is per-clip billing worked through |
-| `/compare/vizard-alternative` | `Vizard Alternative: How Zybble Compares \| Zybble` | Same structure; deep dive is rollover and tiers |
+| Route | Title | Description | Notes |
+| --- | --- | --- | --- |
+| `/compare` | `Compare AI Video Tools` | Compare popular AI video clipping tools by pricing, billing models, clip generation, captions, editing capabilities and supported workflows. | Four-way table, 9 rows, source note with the verification date, three competitor cards, what Zybble does not have, how to run a fair test, FAQ |
+| `/compare/opusclip-alternative` | `OpusClip Alternative` | Compare Zybble and OpusClip across pricing, billing models, AI highlight detection, short video generation, captions and content repurposing workflows. | Generated from `generateStaticParams`. Short version (`#summary`), both plan tables (`#plans`), when each is the better choice, deep dive (`#deep-dive`), caveats, FAQ |
+| `/compare/klap-alternative` | `Klap Alternative` | Explore how Zybble compares with Klap in video clipping, credit usage, pricing, AI highlight detection, speaker reframing and short form video exports. | Same structure; deep dive is per-clip billing worked through |
+| `/compare/vizard-alternative` | `Vizard Alternative` | Compare Zybble and Vizard to understand their pricing, billing models, video clipping workflows, captions and export capabilities. | Same structure; deep dive is rollover and tiers |
 
 Unknown slugs under `/compare/` return a real 404.
 
@@ -93,12 +94,12 @@ guessing. There are no comparative adjectives.
 
 ### Free tools
 
-| Route | Title | What it computes |
-| --- | --- | --- |
-| `/tools` | `Free Tools \| Zybble` | Index of the three calculators |
-| `/tools/video-aspect-ratio-calculator` | `Video Aspect Ratio Calculator \| Zybble` | Centre crop and letterboxed fit for 9:16, 4:5, 1:1 and 16:9, picture kept, export size |
-| `/tools/clip-duration-calculator` | `Clip Duration Calculator \| Zybble` | Seconds, frames, timecode and ISO 8601, words that fit, platform limits |
-| `/tools/video-repurposing-calculator` | `Video Repurposing Calculator \| Zybble` | Credits for a schedule, cheapest pack combination, cost per minute and per clip |
+| Route | Title | Description | What it computes |
+| --- | --- | --- | --- |
+| `/tools` | `Free Video Tools` | Use free video calculators to check aspect ratios, calculate clip durations and estimate how much time you can save through video repurposing. | Index of the three calculators |
+| `/tools/video-aspect-ratio-calculator` | `Video Aspect Ratio Calculator` | Calculate video aspect ratios, compare vertical and landscape dimensions, estimate cropping and find suitable export sizes for different video platforms. | Centre crop and letterboxed fit for 9:16, 4:5, 1:1 and 16:9, picture kept, export size |
+| `/tools/clip-duration-calculator` | `Clip Duration Calculator` | Calculate video duration, convert seconds into minutes and frames, estimate speaking time and check clips against published platform length limits. | Seconds, frames, timecode and ISO 8601, words that fit, platform limits |
+| `/tools/video-repurposing-calculator` | `Video Repurposing Calculator` | Estimate how many short videos you could create from your recordings and calculate the editing hours required to produce them manually. | Credits for a schedule, cheapest pack combination, cost per minute and per clip |
 
 Each calculator runs in the browser with nothing uploaded, and each has an
 `id="calculator"` section.
@@ -271,6 +272,25 @@ the palette footer says so.
 | `/_not-found` | `src/app/not-found.tsx` | 404 with four recovery links, `robots: noindex` |
 
 ---
+
+## Search metadata
+
+Title, meta description and meta keywords are set per route and rendered
+exactly as written. No brand suffix is appended to a title, and the same
+string is used for `<title>`, `og:title` and `twitter:title`, so the three
+cannot drift apart.
+
+| Where | Routes it covers |
+| --- | --- |
+| Each page's `export const metadata` | The 26 static public routes |
+| `COMPARE_META` in `src/content/pages/compare.ts` | The three `/compare/[slug]` pages |
+| `ARTICLE_META` in `src/content/articles/meta.ts` | The ten `/blog/[slug]` pages |
+
+The comparison and article entries are separate from the page copy on purpose:
+a change to the title tag does not move the H1 or the lede.
+
+Meta keywords are published because the owner asked for them. Google and Bing
+ignore the tag; it is harmless and costs nothing.
 
 ## Internal link graph
 

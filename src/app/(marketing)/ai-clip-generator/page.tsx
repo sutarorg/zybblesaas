@@ -18,9 +18,11 @@ import { PromptBuilder } from "@/components/pages/PromptBuilder";
 import { TimelineCutIllustration } from "@/components/pages/illustrations";
 
 export const metadata: Metadata = pageMetadata({
-  title: "AI Clip Generator",
+  title: "AI Clip Generator for Video Highlights",
   description:
-    "How Zybble's AI clip generator works: the settings that matter, a prompt builder, recipes for four kinds of recording, and the limits of what it can find.",
+    "Upload long recordings and let AI identify meaningful highlights, create short clips, process conversations and add captions for social media.",
+  keywords:
+    "AI clip generator, automatic video clip maker, AI highlight generator, podcast clip generator",
   path: "/ai-clip-generator",
 });
 

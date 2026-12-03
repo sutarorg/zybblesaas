@@ -18,9 +18,11 @@ import {
 import { BacklogIllustration } from "@/components/pages/illustrations";
 
 export const metadata: Metadata = pageMetadata({
-  title: "AI Video Repurposing",
+  title: "AI Video Repurposing Tool for Long Videos",
   description:
-    "What AI video repurposing is, what it does well and badly, and how Zybble turns one long recording into several short, captioned clips you download and post.",
+    "Repurpose podcasts, interviews, webinars and long recordings into multiple short vertical videos with AI highlight detection, captions and reframing.",
+  keywords:
+    "AI video repurposing, AI video repurposing software, long form video repurposing, automatic video clipping",
   path: "/ai-video-repurposing",
 });
 

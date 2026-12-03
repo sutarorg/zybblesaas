@@ -20,7 +20,9 @@ import { LifeBuoy, Mail, Scroll } from "@/components/ui/Icons";
 export const metadata: Metadata = pageMetadata({
   title: "Help Center",
   description:
-    "Answers to the questions that come up most: what you can upload, how credits are calculated, why a job failed, and what happens to your files.",
+    "Find answers about getting started, video uploads, generation credits, automatic captions, clip exports, account management and billing.",
+  keywords:
+    "Zybble help center, video repurposing help, account support, video export support",
   path: "/help-center",
 });
 

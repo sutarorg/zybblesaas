@@ -17,7 +17,9 @@ import {
 export const metadata: Metadata = pageMetadata({
   title: "Video Repurposing Calculator",
   description:
-    "Free repurposing calculator: turn a publishing schedule into a credit estimate, see the cheapest pack combination, and work out cost per minute and per clip.",
+    "Estimate how many short videos you could create from your recordings and calculate the editing hours required to produce them manually.",
+  keywords:
+    "video repurposing calculator, content repurposing calculator, video editing time calculator, creator productivity calculator",
   path: "/tools/video-repurposing-calculator",
 });
 

@@ -15,9 +15,11 @@ import { ToolsIllustration } from "@/components/pages/illustrations";
 import { ChevronRight, Clock, Crop, Grid, Lock } from "@/components/ui/Icons";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Free Tools",
+  title: "Free Video Tools",
   description:
-    "Three free calculators for video repurposing: aspect ratio, clip duration, and credits and cost. Nothing to sign up for, nothing to install, no email address.",
+    "Use free video calculators to check aspect ratios, calculate clip durations and estimate how much time you can save through video repurposing.",
+  keywords:
+    "free video tools, video calculators, aspect ratio calculator, clip duration calculator",
   path: "/tools",
 });
 

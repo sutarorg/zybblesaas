@@ -17,7 +17,9 @@ import { StepsIllustration } from "@/components/pages/illustrations";
 export const metadata: Metadata = pageMetadata({
   title: "Tutorials",
   description:
-    "Step-by-step Zybble tutorials: run your first job, do a second pass with a prompt, fix clips that end early, and turn a webinar into a week of clips.",
+    "Learn how to upload recordings, understand generation credits, preview AI clips, customize captions and export finished videos with Zybble.",
+  keywords:
+    "Zybble tutorials, video editing tutorials, AI clip generator tutorial, video export guide",
   path: "/tutorials",
 });
 

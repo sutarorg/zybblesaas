@@ -18,9 +18,11 @@ import {
 import { ReframeIllustration, WebinarIllustration } from "@/components/pages/illustrations";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Webinar to Clips",
+  title: "Turn Webinars Into Short Clips With AI",
   description:
-    "Turn a webinar recording into short clips: which parts are worth cutting, how to handle slides and small webcam frames, and a plan for a 60-minute session.",
+    "Repurpose webinar recordings into short videos for audience engagement, content marketing, lead nurturing and reusable sales resources with AI.",
+  keywords:
+    "webinar to clips, webinar video repurposing, AI webinar clipping, webinar highlights",
   path: "/webinar-to-clips",
 });
 

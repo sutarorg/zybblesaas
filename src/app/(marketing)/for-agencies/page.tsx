@@ -20,9 +20,11 @@ import {
 import { AgencyIllustration } from "@/components/pages/illustrations";
 
 export const metadata: Metadata = pageMetadata({
-  title: "For Agencies",
+  title: "AI Video Repurposing for Agencies",
   description:
-    "How agencies use Zybble to turn client recordings into short clips: a repeatable workflow, what it lacks for teams, client review, and a cost table per client.",
+    "Create short form video content for multiple clients with AI highlight detection, flexible credit packs and efficient video repurposing workflows.",
+  keywords:
+    "AI video repurposing for agencies, agency video editing tools, client video clipping, AI content creation",
   path: "/for-agencies",
 });
 

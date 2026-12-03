@@ -18,9 +18,11 @@ import {
 import { PodcastIllustration, WaveformIllustration } from "@/components/pages/illustrations";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Podcast Clip Maker",
+  title: "AI Podcast Clip Maker",
   description:
-    "Turn a podcast episode into short clips: settings for two-speaker shows, the six kinds of moment worth cutting, and what to do when you only have the audio.",
+    "Turn full podcast episodes and interviews into engaging short clips with AI highlight selection, speaker focused framing and automatic captions.",
+  keywords:
+    "AI podcast clip maker, podcast clipping software, podcast shorts generator, podcast highlights",
   path: "/podcast-clip-maker",
 });
 

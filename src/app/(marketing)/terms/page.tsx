@@ -9,9 +9,11 @@ import { Tile } from "@/components/pages/kit";
 import { DocumentIllustration } from "@/components/pages/illustrations";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Terms of Service",
+  title: "Terms and Conditions",
   description:
-    "The terms that apply to using Zybble: what the service does, your content, credits and payments, acceptable use, and the limits of what we promise.",
+    "Review the terms governing Zybble accounts, video uploads, AI processing, credit usage, generated content, payments and service responsibilities.",
+  keywords:
+    "Zybble terms, terms and conditions, user agreement, service conditions",
   path: "/terms",
 });
 

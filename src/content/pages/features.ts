@@ -8,12 +8,6 @@
  * content/site.ts.
  */
 
-export const FEATURES_META = {
-  title: "Features",
-  description:
-    "What Zybble does with one long video: highlight detection, multiple clips, automatic captions, supported reframing, aspect ratios and MP4, SRT and VTT exports.",
-};
-
 export const FEATURES_HERO = {
   eyebrow: "Features",
   title: "One long video in.",

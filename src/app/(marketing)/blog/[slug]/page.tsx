@@ -10,6 +10,7 @@ import {
   articleWordCount,
   getArticle,
 } from "@/content/articles";
+import { ARTICLE_META } from "@/content/articles/meta";
 import { ArticleBody } from "@/components/pages/ArticleBody";
 import { TableOfContents } from "@/components/pages/TableOfContents";
 import { ArticleArt } from "@/components/pages/ArticleArt";
@@ -40,9 +41,11 @@ export async function generateMetadata({
   const { slug } = await params;
   const article = getArticle(slug);
   if (!article) return {};
+  const meta = ARTICLE_META[article.slug];
   return pageMetadata({
-    title: article.title,
-    description: article.description,
+    title: meta?.title ?? article.title,
+    description: meta?.description ?? article.description,
+    keywords: meta?.keywords,
     path: `/blog/${article.slug}`,
     ogType: "article",
   });

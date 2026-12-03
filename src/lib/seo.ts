@@ -2,30 +2,35 @@ import type { Metadata } from "next";
 import { SITE } from "@/content/site";
 
 type PageSeo = {
+  /**
+   * The exact `<title>`. Used as given: the root layout's `%s | Zybble`
+   * template does not apply, and nothing is appended here either.
+   */
   title: string;
   description: string;
   /** Route path, e.g. "/pricing". Resolved against metadataBase. */
   path: string;
   /** Legal and utility pages opt out of being the social share target. */
   ogType?: "website" | "article";
-  /**
-   * The root layout's title template does not apply to a page in the same
-   * route segment, so "/" must spell out the brand itself.
-   */
-  absoluteTitle?: string;
+  /** Comma-separated meta keywords, rendered verbatim. */
+  keywords?: string;
 };
 
 /**
  * Builds a complete, self-referencing metadata object for a public page.
  * Every public route uses this so no page can quietly ship without a unique
  * title, a description or a canonical.
+ *
+ * The title is absolute on purpose. The brand is not appended to it, and the
+ * same string is used for the document title, `og:title` and `twitter:title`
+ * so the three cannot drift apart.
  */
 export function pageMetadata({
   title,
   description,
   path,
   ogType = "website",
-  absoluteTitle,
+  keywords,
 }: PageSeo): Metadata {
   const url = path === "/" ? "/" : path;
 
@@ -40,12 +45,13 @@ export function pageMetadata({
   };
 
   return {
-    title: absoluteTitle ? { absolute: absoluteTitle } : title,
+    title: { absolute: title },
     description,
+    ...(keywords ? { keywords } : {}),
     alternates: { canonical: url },
     openGraph: {
       type: ogType,
-      title: `${title} | ${SITE.name}`,
+      title,
       description,
       url,
       siteName: SITE.name,
@@ -54,7 +60,7 @@ export function pageMetadata({
     },
     twitter: {
       card: "summary_large_image",
-      title: `${title} | ${SITE.name}`,
+      title,
       description,
       images: [image.url],
     },

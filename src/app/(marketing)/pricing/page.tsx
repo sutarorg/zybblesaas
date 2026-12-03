@@ -33,9 +33,11 @@ import { CreditsIllustration } from "@/components/pages/illustrations";
 import { Check } from "@/components/ui/Icons";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Pricing",
+  title: "AI Video Repurposing Pricing",
   description:
-    "Zybble pricing: three one-time credit packs at $9, $19 and $39. Every pack is the whole product, a credit is a started minute of source, credits never expire.",
+    "Explore affordable one time credit packs for turning long videos into short clips with AI powered highlight detection, captions and video reframing.",
+  keywords:
+    "AI video pricing, video clipping cost, AI clip generator pricing, video editing credits, video repurposing cost",
   path: "/pricing",
 });
 

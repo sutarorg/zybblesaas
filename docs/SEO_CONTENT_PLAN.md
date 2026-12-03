@@ -52,8 +52,9 @@ cadence: **6 months**.
 | `/blog/ai-video-repurposing-cost-guide` | Pricing | 11 min | yes | 6 | 3 |
 
 Each article has five FAQ questions (six on the tools comparison), a table of
-contents built from its own `h2` headings, and three related links.
-Descriptions are 142–160 characters.
+contents built from its own `h2` headings, and three related links. An
+article's own `description` field is 142–160 characters; the title tag, meta
+description and meta keywords come from `ARTICLE_META`.
 
 ### Free tools — 3
 
@@ -115,7 +116,10 @@ Checked on the rebuilt pages:
   labels match its `BreadcrumbList` markup.
 - No `FAQPage` structured data and no `AggregateRating` or `Review` markup —
   there is nothing verified to put in them.
-- Every meta description is 160 characters or fewer.
+- Title, meta description and meta keywords are owner-supplied per route and
+  rendered exactly as written, with no brand suffix on a title. Two
+  descriptions are 162 characters (`/` and
+  `/blog/how-ai-video-clipping-works`); the other 37 are 159 or fewer.
 
 ---
 

@@ -10,7 +10,7 @@ import {
   ZYBBLE,
   competitorBySlug,
 } from "@/content/pages/competitors";
-import { compareCopy } from "@/content/pages/compare";
+import { COMPARE_META, compareCopy } from "@/content/pages/compare";
 import { ArticleBody } from "@/components/pages/ArticleBody";
 import {
   Accordion,
@@ -41,9 +41,11 @@ export async function generateMetadata({
   const { slug } = await params;
   const copy = compareCopy(slug);
   if (!copy) return {};
+  const meta = COMPARE_META[copy.slug];
   return pageMetadata({
-    title: copy.title,
-    description: copy.description,
+    title: meta?.title ?? copy.title,
+    description: meta?.description ?? copy.description,
+    keywords: meta?.keywords,
     path: `/compare/${copy.slug}`,
   });
 }

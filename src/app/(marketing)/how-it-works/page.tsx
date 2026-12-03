@@ -32,7 +32,9 @@ import {
 export const metadata: Metadata = pageMetadata({
   title: "How It Works",
   description:
-    "How Zybble turns one long video into short clips: upload, choose settings, see the credit cost, review the clips and download MP4, poster, SRT and VTT files.",
+    "Discover how to upload a long video, let AI find engaging moments and download captioned short clips ready for your preferred social platforms.",
+  keywords:
+    "how AI video repurposing works, video clipping process, AI video workflow, long video to short video",
   path: "/how-it-works",
 });
 

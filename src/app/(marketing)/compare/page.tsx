@@ -22,9 +22,11 @@ import { ScalesIllustration } from "@/components/pages/illustrations";
 import { ChevronRight } from "@/components/ui/Icons";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Compare Video Repurposing Tools",
+  title: "Compare AI Video Tools",
   description:
-    "A neutral comparison of Zybble, OpusClip, Klap and Vizard: how each charges, what a unit buys, unused allowance, publishing, caption files and team seats.",
+    "Compare popular AI video clipping tools by pricing, billing models, clip generation, captions, editing capabilities and supported workflows.",
+  keywords:
+    "AI video tools comparison, video repurposing comparison, AI clip generator comparison, video editing software",
   path: "/compare",
 });
 

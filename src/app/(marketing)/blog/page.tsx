@@ -10,7 +10,9 @@ import { CompassIllustration } from "@/components/pages/illustrations";
 export const metadata: Metadata = pageMetadata({
   title: "Blog",
   description:
-    "Guides and explainers on turning long videos into short clips: choosing moments, framing, captions, podcast and webinar workflows, tool comparisons and costs.",
+    "Explore practical advice on AI video clipping, podcast repurposing, short form content creation, automatic captions and efficient video editing workflows.",
+  keywords:
+    "video repurposing blog, AI video editing tips, podcast clipping guides, short form video strategies",
   path: "/blog",
 });
 

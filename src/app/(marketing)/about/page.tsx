@@ -27,9 +27,11 @@ import {
 } from "@/components/ui/Icons";
 
 export const metadata: Metadata = pageMetadata({
-  title: "About",
+  title: "About Us",
   description:
-    "What Zybble is for, the principles behind it, what it deliberately does not do, and how to reach the people who build it.",
+    "Learn about Zybble and our mission to help creators and teams turn long recordings into valuable short form video content with AI.",
+  keywords:
+    "about Zybble, AI video platform, video repurposing company",
   path: "/about",
 });
 

@@ -259,3 +259,33 @@ export const COMPARE_COPY: CompareCopy[] = [
 export function compareCopy(slug: string): CompareCopy | undefined {
   return COMPARE_COPY.find((copy) => copy.slug === slug);
 }
+
+/**
+ * Search metadata for each comparison page.
+ *
+ * Separate from the copy above so the page's own heading and lede stay
+ * independent of what goes in the title tag.
+ */
+export const COMPARE_META: Record<string, { title: string; description: string; keywords: string }> = {
+  "klap-alternative": {
+    title: "Klap Alternative",
+    description:
+      "Explore how Zybble compares with Klap in video clipping, credit usage, pricing, AI highlight detection, speaker reframing and short form video exports.",
+    keywords:
+      "Klap alternative, Klap competitors, Klap pricing, AI clip maker alternative",
+  },
+  "opusclip-alternative": {
+    title: "OpusClip Alternative",
+    description:
+      "Compare Zybble and OpusClip across pricing, billing models, AI highlight detection, short video generation, captions and content repurposing workflows.",
+    keywords:
+      "OpusClip alternative, OpusClip competitors, OpusClip pricing, AI video clipping alternative",
+  },
+  "vizard-alternative": {
+    title: "Vizard Alternative",
+    description:
+      "Compare Zybble and Vizard to understand their pricing, billing models, video clipping workflows, captions and export capabilities.",
+    keywords:
+      "Vizard alternative, Vizard competitors, Vizard pricing, AI video clipping alternative",
+  },
+};

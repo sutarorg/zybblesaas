@@ -16,7 +16,9 @@ import {
 export const metadata: Metadata = pageMetadata({
   title: "Clip Duration Calculator",
   description:
-    "Free clip duration calculator: convert a length into seconds, frames, timecode and ISO 8601, estimate the words that fit, and check it against platform limits.",
+    "Calculate video duration, convert seconds into minutes and frames, estimate speaking time and check clips against published platform length limits.",
+  keywords:
+    "video duration calculator, clip duration calculator, video length converter, video time calculator",
   path: "/tools/clip-duration-calculator",
 });
 

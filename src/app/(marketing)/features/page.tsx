@@ -7,7 +7,6 @@ import {
   CAPABILITY_LIST,
   FEATURES_FAQ,
   FEATURES_HERO,
-  FEATURES_META,
   FEATURES_RELATED,
   NOT_DOING,
   SETTINGS_TABLE,
@@ -41,8 +40,11 @@ import {
 import { TimelineCutIllustration } from "@/components/pages/illustrations";
 
 export const metadata: Metadata = pageMetadata({
-  title: FEATURES_META.title,
-  description: FEATURES_META.description,
+  title: "Features",
+  description:
+    "Explore AI highlight detection, multiple clip generation, automatic captions, speaker focused framing and flexible video exports in one simple workflow.",
+  keywords:
+    "AI video editing features, AI highlight detection, automatic captions, video reframing, video clip generation",
   path: "/features",
 });
 

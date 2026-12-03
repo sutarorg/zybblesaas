@@ -18,7 +18,9 @@ import { ChevronRight, Clock } from "@/components/ui/Icons";
 export const metadata: Metadata = pageMetadata({
   title: "Guides",
   description:
-    "Reading paths through the Zybble blog: a start-here route for repurposing, a path for each recording format, and a path for choosing and paying for tools.",
+    "Explore practical video repurposing guides to upload long recordings, find engaging highlights and create better short form videos.",
+  keywords:
+    "video repurposing guides, video clipping guide, AI video tutorials, content repurposing",
   path: "/guides",
 });
 

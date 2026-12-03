@@ -17,7 +17,9 @@ import {
 export const metadata: Metadata = pageMetadata({
   title: "Video Aspect Ratio Calculator",
   description:
-    "Free video aspect ratio calculator: see the centre crop and letterboxed fit of any source at 9:16, 4:5, 1:1 or 16:9, how much picture is kept, and export size.",
+    "Calculate video aspect ratios, compare vertical and landscape dimensions, estimate cropping and find suitable export sizes for different video platforms.",
+  keywords:
+    "video aspect ratio calculator, aspect ratio converter, 9:16 calculator, 16:9 video ratio, vertical video dimensions",
   path: "/tools/video-aspect-ratio-calculator",
 });
 

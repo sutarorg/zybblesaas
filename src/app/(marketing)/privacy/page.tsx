@@ -11,7 +11,9 @@ import { DocumentIllustration } from "@/components/pages/illustrations";
 export const metadata: Metadata = pageMetadata({
   title: "Privacy Policy",
   description:
-    "What Zybble collects, why, who processes it, how long it is kept and how to exercise your rights. A working draft that documents the product's actual behaviour.",
+    "Read how Zybble collects, processes, stores and protects account information, uploaded videos, generated clips and personal data.",
+  keywords:
+    "Zybble privacy policy, data protection, personal data privacy, video upload privacy",
   path: "/privacy",
 });
 
