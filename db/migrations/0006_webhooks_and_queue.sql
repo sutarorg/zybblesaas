@@ -183,15 +183,19 @@ as $$
     where status = 'running'
       and locked_at < now() - stale_after
     for update skip locked
+  ),
+  reclaimed as (
+    update public.task_queue q
+    set
+      status       = 'pending',
+      locked_at    = null,
+      locked_by    = null,
+      last_error   = coalesce(q.last_error, 'worker stopped responding; reclaimed'),
+      next_retry_at = now()
+    from stale
+    where q.id = stale.id
+    returning q.id
   )
-  update public.task_queue q
-  set
-    status       = 'pending',
-    locked_at    = null,
-    locked_by    = null,
-    last_error   = coalesce(q.last_error, 'worker stopped responding; reclaimed'),
-    next_retry_at = now()
-  from stale
-  where q.id = stale.id
-  returning q.id
+  -- Returns how many tasks were reclaimed.
+  select count(*)::integer from reclaimed
 $$;

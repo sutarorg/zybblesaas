@@ -827,7 +827,7 @@ export type Database = {
       };
       reclaim_stale_tasks: {
         Args: { stale_after?: string };
-        Returns: string[];
+        Returns: number;
       };
       reserve_credits: {
         Args: {

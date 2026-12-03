@@ -193,5 +193,5 @@ export async function reclaimStaleTasks(): Promise<number> {
     console.error("[queue] reclaim failed:", error);
     return 0;
   }
-  return Array.isArray(data) ? data.length : 0;
+  return typeof data === "number" ? data : 0;
 }
