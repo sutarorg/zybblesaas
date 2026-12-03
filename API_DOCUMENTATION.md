@@ -1,0 +1,336 @@
+# API documentation
+
+Every endpoint in the application. All responses use one shape:
+
+```jsonc
+{ "ok": true,  "data": { /* … */ } }
+{ "ok": false, "error": { "code": "invalid_request", "message": "…" } }
+```
+
+Internal detail — Supabase error strings, provider payloads, stack traces — is
+logged server-side and never returned.
+
+---
+
+## Authentication
+
+| Endpoint | Auth | Notes |
+| --- | --- | --- |
+| `/api/contact` | Public | Rate-limited per IP |
+| `/api/webhooks/*` | Signature | Verified per provider protocol |
+| `/api/internal/*` | `CRON_SECRET` | Worker and scheduler |
+| everything else | Session | `getUser()` revalidates the JWT |
+
+A missing or invalid session returns `401`. A valid session without the
+permission returns `403`. A record that exists but belongs to someone else
+returns `404` — the same answer as one that does not exist.
+
+---
+
+## Uploads
+
+### `POST /api/uploads/presign`
+
+Issues a short-lived upload URL and creates the source record.
+
+```jsonc
+// request
+{
+  "filename": "episode-12.mp4",
+  "contentType": "video/mp4",
+  "sizeBytes": 402000000,
+  "projectId": "uuid"          // optional; a project is created if omitted
+}
+
+// 201
+{
+  "ok": true,
+  "data": {
+    "sourceVideoId": "uuid",
+    "projectId": "uuid",
+    "objectKey": "users/<uid>/sources/<id>.mp4",
+    "uploadUrl": "https://…presigned PUT…",
+    "contentType": "video/mp4",
+    "expiresAt": "2026-12-03T18:30:00.000Z",
+    "maxBytes": 5368709120
+  }
+}
+```
+
+Validates the extension and MIME type against the provider's accepted set,
+the size against the 5 GB limit, and derives the object key from the
+**session**, never from the request.
+
+| Status | Meaning |
+| --- | --- |
+| `400 unsupported_type` | Extension or content type is not accepted |
+| `404 not_found` | The named project is not the caller's |
+| `413` / `400` | Size exceeds the limit |
+
+### `POST /api/uploads/complete`
+
+Verifies the object actually landed.
+
+```jsonc
+// request
+{ "sourceVideoId": "uuid", "objectKey": "users/…" }
+```
+
+Confirms the object exists in R2 and its size matches what was declared. A
+browser claiming an upload is not evidence of one.
+
+| Status | Meaning |
+| --- | --- |
+| `409 not_uploaded` | The bytes have not arrived yet |
+| `422 empty_file` | Zero-byte object |
+| `422 size_mismatch` | Larger than declared |
+
+### `POST /api/uploads/multipart`
+
+Starts a multipart upload for files large enough to need one. Returns the
+upload id and presigned part URLs; `completeMultipart` finishes it.
+
+---
+
+## Generations
+
+### `POST /api/generations`
+
+```jsonc
+// request
+{
+  "sourceVideoId": "uuid",
+  "clips": 8,
+  "minSeconds": 15,
+  "maxSeconds": 45,
+  "aspect": "9:16",
+  "reframe": "auto",
+  "captions": "bold",
+  "language": "en",
+  "prompt": "moments about pricing"
+}
+```
+
+Validates every field against ClipSDK's documented ranges (`clips` 1–20,
+`min_seconds` 10–90, `max_seconds` 10–90 and at least 5 more than the
+minimum). Then preflights the source, estimates credits, **reserves them
+atomically**, and only then creates the job.
+
+```jsonc
+// 201
+{
+  "ok": true,
+  "data": {
+    "generationId": "uuid",
+    "status": "pending",
+    "reservedCredits": 42,
+    "estimatedCredits": 42,
+    "preflight": {
+      "standardRate": true,
+      "elevatedReason": null,
+      "willBeTruncated": false,
+      "explanation": "This source is within the standard pricing envelope…"
+    }
+  }
+}
+```
+
+| Status | Meaning |
+| --- | --- |
+| `400 invalid_request` | A field is outside the provider's range |
+| `402 insufficient_credits` | The reservation was refused |
+| `404 not_found` | The source video is not the caller's |
+| `409 not_ready` | The upload has not completed |
+| `422 source_too_long` | Beyond the 48-hour provider limit |
+
+### `GET /api/generations`
+
+The caller's jobs, newest first. `GET /api/generations/{id}` adds clips,
+assets and the settled cost.
+
+No cancellation or retry endpoints: ClipSDK documents neither, and this
+application does not pretend otherwise. Failure recovery is by starting a new
+generation.
+
+---
+
+## Credits
+
+| Endpoint | Returns |
+| --- | --- |
+| `GET /api/credits` | `{ available, reserved, lifetimePurchased, lifetimeSpent }` |
+| `GET /api/credits/transactions?limit=&before=&kind=` | Paged ledger rows |
+
+Balances never change in response to anything a browser does. `POST` on either
+returns `405` with that said plainly.
+
+---
+
+## Checkout
+
+### `POST /api/checkout`
+
+```jsonc
+// request
+{ "pack": "starter" }        // slug only — never a product id or a price
+
+// 201
+{
+  "ok": true,
+  "data": {
+    "orderId": "uuid",
+    "checkoutUrl": "https://checkout.dodopayments.com/session/…",
+    "pack": { "slug": "starter", "name": "Starter", "priceUsd": 9, "credits": 100 },
+    "note": "Credits are added when the payment is confirmed, not when you return from checkout."
+  }
+}
+```
+
+The order row is created **before** the provider call and marked pending, so a
+provider timeout leaves something reconcilable rather than nothing.
+
+`GET /api/checkout/{orderId}` returns the order status. It grants nothing; the
+webhook does that.
+
+---
+
+## Clips
+
+| Endpoint | Returns |
+| --- | --- |
+| `GET /api/clips` | Clip metadata and asset copy status. **No URLs.** |
+| `GET /api/clips/{id}` | One clip. `?links=1` adds short-lived signed download URLs |
+
+Permanent links to private media are permanent leaks, so URLs are issued per
+request after an ownership check and expire in ten minutes.
+
+---
+
+## Contact
+
+### `POST /api/contact`
+
+```jsonc
+{ "name": "…", "email": "…", "subject": "…", "message": "…" }
+```
+
+Validates with Zod, stores the message, emails the owner's inbox from
+`CONTACT_INBOX_EMAIL`, and sends the sender an acknowledgement.
+
+```jsonc
+// 201
+{
+  "ok": true,
+  "data": {
+    "received": true,
+    "deliveredToTeam": true,
+    "reference": "uuid"
+  }
+}
+```
+
+`deliveredToTeam` is separate from `received` on purpose: a message can be
+stored and fail to send, and the response must not claim the owner was
+notified when they were not. The owner's address is never in a response.
+
+Rate limited to 5 per IP per 10 minutes.
+
+---
+
+## Webhooks
+
+### `POST /api/webhooks/clipsdk`
+
+Handles `job.succeeded` and `job.failed`. Verifies `Clipsdk-Signature`, persists
+the event, enqueues processing, and returns `200`. It does **not** download
+video — the provider allows 15 seconds and the copying is a task.
+
+Retries: 5 attempts at 0 s, 10 s, 1 min 10 s, 6 min 10 s and 36 min 10 s.
+Duplicate deliveries are recognised by the provider's `Idempotency-Key`
+(`<job id>:<outcome>`) and acknowledged without repeating work.
+
+### `POST /api/webhooks/dodo`
+
+Handles `payment.succeeded`, `payment.failed`, `payment.processing`,
+`payment.cancelled` and refund/dispute events. Verified with the Dodo SDK's
+`unwrap` over the Standard Webhooks signature.
+
+On `payment.succeeded`: finds the order, **verifies product id, amount and
+currency against the catalogue**, checks it is not already fulfilled, grants
+credits with `purchase:<payment id>` as the idempotency key, marks the order
+paid, and enqueues the confirmation email.
+
+A payment that does not match its order is **refused and flagged as disputed**
+rather than reconciled automatically.
+
+30-second timeout; the handler acknowledges quickly and does the work through
+the queue.
+
+---
+
+## Workers
+
+### `POST /api/internal/worker`
+
+`Authorization: Bearer <CRON_SECRET>`. Claims up to `?batch=N` tasks (default
+5, maximum 25) atomically and runs each one.
+
+Task types: `generation.submit`, `generation.processed`,
+`generation.copy_assets`, `generation.settle`, `generation.reconcile`,
+`email.send`, `uploads.cleanup`, `storage.delete`, `orders.reconcile`.
+
+A failure schedules a retry with exponential backoff and a `dead` state once
+attempts are exhausted — a dead-letter queue a human has to look at.
+
+### `POST /api/internal/reconcile`
+
+The same secret. Reclaims tasks stranded by a dead worker, polls generations
+whose webhook never arrived, cleans up abandoned uploads, and finds orders
+that never got a checkout session. **Nothing here grants credits or changes
+money** — it only arranges for the work that would to run again.
+
+---
+
+## Administration
+
+All under `/api/admin/*`, all gated by `requireAdmin()`.
+
+| Endpoint | Action | Audit entry |
+| --- | --- | --- |
+| `GET /api/admin/users?q=` | Search the customer directory | — |
+| `POST /api/admin/users/{id}/suspend` | Block sign-in and processing | yes |
+| `POST /api/admin/users/{id}/reactivate` | Restore access | yes |
+| `POST /api/admin/users/{id}/notes` | Add an administrative note | yes |
+| `POST /api/admin/credits/grant` | Promotional credits | yes |
+| `POST /api/admin/credits/adjust` | Ledger correction | yes |
+| `POST /api/admin/generations/{id}/retry` | Resubmit an identical job | yes |
+| `POST /api/admin/generations/{id}/reconcile` | Re-read the provider record | yes |
+| `POST /api/admin/payments/{id}/refund` | Record a refund or dispute | yes |
+| `POST /api/admin/assets/{id}` | Delete a stored asset | yes |
+| `POST /api/admin/webhooks/{id}/replay` | Re-process an event | yes |
+
+Every one of them **requires a written reason of at least 12 characters**, and
+the audit entry is written before the action takes effect. If the audit write
+fails, the action is refused — an unrecorded administrative change is worse
+than one that did not happen.
+
+Manual credit operations create ledger rows. There is no endpoint anywhere
+that edits a balance directly.
+
+---
+
+## Errors
+
+| Status | Code | Meaning |
+| --- | --- | --- |
+| 400 | `invalid_request`, `invalid_json`, `unsupported_type` | The request is malformed |
+| 401 | `unauthenticated`, `unauthorised` | No valid session or secret |
+| 402 | `insufficient_credits` | The reservation was refused |
+| 403 | `forbidden` | Signed in, but not permitted |
+| 404 | `not_found` | Does not exist, or is not the caller's |
+| 405 | `method_not_allowed` | Includes an `Allow` header |
+| 409 | `not_ready`, `not_uploaded`, `conflict` | State conflict |
+| 422 | `empty_file`, `size_mismatch`, `source_too_long` | Valid request, unusable input |
+| 429 | `rate_limited` | Includes `Retry-After` |
+| 500 | `internal_error` | Logged server-side; generic message returned |
+| 503 | `not_configured` | A required integration is not set up |

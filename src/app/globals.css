@@ -1,0 +1,373 @@
+@import "tailwindcss";
+
+/* ==========================================================================
+   ZYBBLE DESIGN SYSTEM — tokens
+   Brand colours are non-negotiable and defined once here.
+   Density target: ~90% of the supplied reference screenshot's visual scale,
+   achieved through the type/space scale (never a global zoom or transform).
+   ========================================================================== */
+
+@theme {
+  /* ---- Brand ---------------------------------------------------------- */
+  --color-violet: #6745f5;
+  --color-violet-hover: #4e32cb;
+  --color-violet-light: #eee9ff;
+  --color-violet-tint: #f4f1ff;
+  --color-violet-deep: #1f1540;
+  --color-violet-deep-2: #2b1f58;
+
+  /* ---- Neutrals ------------------------------------------------------- */
+  --color-canvas: #ffffff;
+  --color-surface: #f8f7fc;
+  --color-surface-2: #f3f1fa;
+  --color-ink: #171525;
+  --color-body: #646174;
+  /* 5.0:1 on white and 4.7:1 on --color-surface — passes AA as body text */
+  --color-muted: #706d83;
+  --color-line: #eae8f0;
+  --color-line-strong: #ddd9e8;
+
+  /* ---- Status --------------------------------------------------------- */
+  --color-success: #16a34a;
+  --color-success-soft: #e8f6ed;
+  --color-warning: #e9a23b;
+  --color-warning-soft: #fdf3e4;
+  --color-error: #dc4545;
+  --color-error-soft: #fcebeb;
+
+  /* Status hues are tuned for icons and borders. These darker pairs are the
+     only ones used for status *text*, so small labels still clear AA. */
+  --color-success-ink: #0e7a37;
+  --color-warning-ink: #8a5a09;
+  --color-error-ink: #b62e2e;
+
+  /* ---- Typography ----------------------------------------------------- */
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo,
+    monospace;
+
+  /* 1.25 major third, tuned to ~90% of the reference density */
+  --text-micro: 0.6875rem; /* 11   */
+  --text-xs: 0.75rem; /* 12   */
+  --text-eyebrow: 0.78125rem; /* 12.5 */
+  --text-sm: 0.84375rem; /* 13.5 */
+  --text-base: 0.9375rem; /* 15   */
+  --text-md: 1rem; /* 16   */
+  --text-lg: 1.0625rem; /* 17   */
+  --text-xl: 1.1875rem; /* 19   */
+  --text-2xl: 1.375rem; /* 22   */
+  --text-3xl: 1.625rem; /* 26   */
+  --text-4xl: 2rem; /* 32   */
+  --text-5xl: 2.625rem; /* 42   */
+  --text-6xl: 3.75rem; /* 60   */
+
+  /* ---- Radii ---------------------------------------------------------- */
+  --radius-control: 0.625rem; /* 10 */
+  --radius-card: 1rem; /* 16 */
+  --radius-panel: 1.25rem; /* 20 */
+  --radius-pill: 999px;
+
+  /* ---- Shadows (restrained) ------------------------------------------- */
+  --shadow-xs: 0 1px 2px rgba(23, 21, 37, 0.05);
+  --shadow-sm: 0 1px 2px rgba(23, 21, 37, 0.04), 0 1px 1px rgba(23, 21, 37, 0.03);
+  --shadow-card: 0 1px 2px rgba(23, 21, 37, 0.04),
+    0 10px 24px -16px rgba(23, 21, 37, 0.18);
+  --shadow-float: 0 2px 4px rgba(23, 21, 37, 0.04),
+    0 18px 40px -22px rgba(23, 21, 37, 0.3);
+  --shadow-violet: 0 10px 24px -14px rgba(103, 69, 245, 0.55);
+
+  /* ---- Layout --------------------------------------------------------- */
+  --container-site: 75rem; /* 1200 */
+  --container-prose: 46rem; /* 736  */
+
+  /* ---- Motion --------------------------------------------------------- */
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 150ms;
+  --duration-base: 200ms;
+  --duration-slow: 250ms;
+}
+
+/* ==========================================================================
+   Base
+   ========================================================================== */
+
+@layer base {
+  * {
+    border-color: var(--color-line);
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    /* keeps focused elements clear of the 68px sticky header — WCAG 2.4.11 */
+    scroll-padding-top: 6rem;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-body);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: 1.6;
+    font-feature-settings: "cv11", "ss01";
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    color: var(--color-ink);
+    font-weight: 600;
+    letter-spacing: -0.022em;
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  /* Single, consistent focus treatment everywhere */
+  :focus-visible {
+    outline: 2px solid var(--color-violet);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  ::selection {
+    background: var(--color-violet-light);
+    color: var(--color-ink);
+  }
+
+  img,
+  video {
+    max-width: 100%;
+    height: auto;
+  }
+}
+
+/* ==========================================================================
+   Utilities / primitives
+   ========================================================================== */
+
+@utility container-site {
+  width: 100%;
+  max-width: var(--container-site);
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+
+  @media (width >= 48rem) {
+    padding-inline: 2rem;
+  }
+
+  @media (width >= 64rem) {
+    padding-inline: 2.5rem;
+  }
+}
+
+/* Fluid display type — never overflows 360px, tops out at the desktop size */
+@utility text-display {
+  font-size: clamp(2.125rem, 1.05rem + 4.78vw, 3.75rem);
+  line-height: 1.04;
+  letter-spacing: -0.032em;
+  font-weight: 600;
+}
+
+@utility text-section {
+  font-size: clamp(1.75rem, 1.18rem + 2.53vw, 2.625rem);
+  line-height: 1.08;
+  letter-spacing: -0.028em;
+  font-weight: 600;
+}
+
+@utility text-subsection {
+  font-size: clamp(1.375rem, 1.1rem + 1.22vw, 1.875rem);
+  line-height: 1.14;
+  letter-spacing: -0.025em;
+  font-weight: 600;
+}
+
+/* Vertical rhythm between major page sections (~90% of reference) */
+@utility section-y {
+  padding-block: 4.5rem;
+
+  @media (width >= 48rem) {
+    padding-block: 5.5rem;
+  }
+
+  @media (width >= 64rem) {
+    padding-block: 7rem;
+  }
+}
+
+@utility section-y-tight {
+  padding-block: 3.5rem;
+
+  @media (width >= 48rem) {
+    padding-block: 4rem;
+  }
+
+  @media (width >= 64rem) {
+    padding-block: 5rem;
+  }
+}
+
+/* Hides a native scrollbar without removing scrollability */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   Component classes used across pages
+   ========================================================================== */
+
+@layer components {
+  .zy-link {
+    color: var(--color-violet);
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 2px;
+    transition: color var(--duration-fast) var(--ease-out-soft);
+  }
+
+  .zy-link:hover {
+    color: var(--color-violet-hover);
+  }
+
+  /* --------------------------------------------------------------- range
+     A 6px track reads well but is a 6px pointer target, which fails WCAG
+     2.2 SC 2.5.8. The element is 24px tall with a transparent background;
+     the visible track is painted by the pseudo-element inside it, so the
+     control looks thin and behaves as a full-height target. */
+  .zy-range {
+    height: 1.5rem;
+    width: 100%;
+    cursor: pointer;
+    appearance: none;
+    background: transparent;
+  }
+
+  .zy-range::-webkit-slider-runnable-track {
+    height: 0.375rem;
+    border-radius: var(--radius-pill);
+    background: var(--color-surface-2);
+  }
+
+  .zy-range::-moz-range-track {
+    height: 0.375rem;
+    border-radius: var(--radius-pill);
+    background: var(--color-surface-2);
+  }
+
+  .zy-range::-webkit-slider-thumb {
+    appearance: none;
+    margin-top: -0.3125rem;
+    height: 1rem;
+    width: 1rem;
+    border-radius: var(--radius-pill);
+    background: var(--color-violet);
+    border: 2px solid #ffffff;
+    box-shadow: var(--shadow-violet);
+  }
+
+  .zy-range::-moz-range-thumb {
+    height: 1rem;
+    width: 1rem;
+    border-radius: var(--radius-pill);
+    background: var(--color-violet);
+    border: 2px solid #ffffff;
+    box-shadow: var(--shadow-violet);
+  }
+
+  .zy-range:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  /* Long-form legal / prose pages */
+  .zy-prose {
+    color: var(--color-body);
+    font-size: var(--text-md);
+    line-height: 1.75;
+  }
+
+  .zy-prose h2 {
+    font-size: var(--text-2xl);
+    margin-top: 3rem;
+    margin-bottom: 0.75rem;
+    scroll-margin-top: 7rem;
+  }
+
+  .zy-prose h3 {
+    font-size: var(--text-lg);
+    margin-top: 2rem;
+    margin-bottom: 0.5rem;
+    scroll-margin-top: 7rem;
+  }
+
+  .zy-prose p + p,
+  .zy-prose ul + p,
+  .zy-prose p + ul {
+    margin-top: 1rem;
+  }
+
+  .zy-prose ul {
+    list-style: none;
+    display: grid;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+  }
+
+  .zy-prose ul > li {
+    position: relative;
+    padding-left: 1.25rem;
+  }
+
+  .zy-prose ul > li::before {
+    content: "";
+    position: absolute;
+    left: 0.25rem;
+    top: 0.75rem;
+    width: 5px;
+    height: 5px;
+    border-radius: 999px;
+    background: var(--color-violet);
+  }
+
+  .zy-prose strong {
+    color: var(--color-ink);
+    font-weight: 600;
+  }
+}
+
+/* ==========================================================================
+   Motion — every non-essential transition is opt-out aware
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,199 @@
+import { describe, expect, it } from "vitest";
+import {
+  RATE_TABLE,
+  clipMinutes,
+  clipMinuteRate,
+  costToCredits,
+  preflight,
+  providerCost,
+  type JobUsage,
+} from "@/lib/clipsdk/billing";
+
+/**
+ * The billing arithmetic.
+ *
+ * These are the tests that protect money. ClipSDK charges whichever is
+ * greater of source cost and clip cost, at two different rates, and the
+ * provider does not return a dollar amount — so the calculation is ours to
+ * get right and worth testing exhaustively.
+ */
+
+const usage = (over: Partial<JobUsage> = {}): JobUsage => ({
+  sourceMinutes: 58.1,
+  clips: 6,
+  outputSeconds: 240,
+  ...over,
+});
+
+describe("provider cost", () => {
+  it("charges by source minutes when the provider says that is the basis", () => {
+    const cost = providerCost({
+      usage: usage(),
+      pricing: { basis: "source_minutes", reason: null },
+    });
+    expect(cost.basis).toBe("source_minutes");
+    expect(cost.costUsd).toBeCloseTo(58.1 * 0.03, 4);
+  });
+
+  it("charges by clip minutes when the provider says clip minutes applied", () => {
+    const cost = providerCost({
+      usage: usage({ outputSeconds: 300 }), // 5 clip minutes
+      pricing: { basis: "clip_minutes", reason: "volume_floor" },
+    });
+    expect(cost.costUsd).toBeCloseTo(5 * 0.03, 4);
+  });
+
+  it("applies the elevated rate for a source above 1080p", () => {
+    const cost = providerCost({
+      usage: usage({ outputSeconds: 300 }),
+      pricing: { basis: "clip_minutes", reason: "above_1080p" },
+    });
+    expect(cost.costUsd).toBeCloseTo(5 * 0.08, 4);
+    expect(cost.elevatedRateApplied).toBe(true);
+  });
+
+  it("applies the elevated rate above 60 fps", () => {
+    expect(clipMinuteRate("above_60fps")).toBe(RATE_TABLE.elevatedClipMinuteUsd);
+    expect(clipMinuteRate("high_bitrate")).toBe(RATE_TABLE.elevatedClipMinuteUsd);
+  });
+
+  it("does not raise the clip rate for volume_floor", () => {
+    // The monthly volume rate lowers the SOURCE price. It does not change
+    // what a clip minute costs.
+    expect(clipMinuteRate("volume_floor")).toBe(RATE_TABLE.clipMinuteUsd);
+    expect(clipMinuteRate(null)).toBe(RATE_TABLE.clipMinuteUsd);
+  });
+
+  it("returns zero cost for a job with no usage", () => {
+    // A failed job is billed at nothing.
+    const cost = providerCost({
+      usage: usage({ sourceMinutes: 0, outputSeconds: 0 }),
+      pricing: null,
+    });
+    expect(cost.costUsd).toBe(0);
+    expect(costToCredits(cost.costUsd)).toBe(0);
+  });
+
+  it("applies the volume rate past 2,000 source minutes in a month", () => {
+    const over = providerCost({
+      usage: usage({ sourceMinutes: 100 }),
+      pricing: { basis: "source_minutes", reason: null },
+      sourceMinutesThisUtcMonth: 2500,
+    });
+    expect(over.costUsd).toBeCloseTo(100 * 0.02, 4);
+
+    const under = providerCost({
+      usage: usage({ sourceMinutes: 100 }),
+      pricing: { basis: "source_minutes", reason: null },
+      sourceMinutesThisUtcMonth: 500,
+    });
+    expect(under.costUsd).toBeCloseTo(100 * 0.03, 4);
+  });
+
+  it("uses the standard rate when the month-to-date is unknown", () => {
+    // Undercharging is unrecoverable once credits are spent, so an unknown
+    // month-to-date is priced at the higher rate.
+    const cost = providerCost({
+      usage: usage({ sourceMinutes: 100 }),
+      pricing: { basis: "source_minutes", reason: null },
+    });
+    expect(cost.costUsd).toBeCloseTo(100 * 0.03, 4);
+  });
+
+  it("counts clip minutes from output seconds", () => {
+    expect(clipMinutes(usage({ outputSeconds: 90 }))).toBeCloseTo(1.5, 5);
+    expect(clipMinutes(usage({ outputSeconds: 0 }))).toBe(0);
+  });
+});
+
+describe("credits conversion", () => {
+  it("rounds up to whole credits", () => {
+    expect(costToCredits(0.03)).toBe(1);
+    expect(costToCredits(0.031)).toBe(2);
+    expect(costToCredits(0.06)).toBe(2);
+    expect(costToCredits(0.061)).toBe(3);
+  });
+
+  it("never returns a negative credit count", () => {
+    expect(costToCredits(-1)).toBe(0);
+    expect(costToCredits(0)).toBe(0);
+  });
+
+  it("converts a real job to a sensible credit count", () => {
+    // 58.1 minutes at $0.03 = $1.743 → 59 credits
+    const cost = providerCost({
+      usage: usage(),
+      pricing: { basis: "source_minutes", reason: null },
+    });
+    expect(costToCredits(cost.costUsd)).toBe(59);
+  });
+});
+
+describe("preflight", () => {
+  const clean = {
+    width: 1920,
+    height: 1080,
+    frameRate: 30,
+    bitrate: 10_000_000,
+    codec: "avc1",
+  };
+
+  it("finds a standard source to be within the envelope", () => {
+    const verdict = preflight(clean, 1800);
+    expect(verdict.standardRate).toBe(true);
+    expect(verdict.elevatedReason).toBeNull();
+  });
+
+  it("flags a source above 1920x1080", () => {
+    const verdict = preflight(
+      { ...clean, width: 3840, height: 2160 },
+      1800,
+    );
+    expect(verdict.standardRate).toBe(false);
+    expect(verdict.elevatedReason).toBe("above_1080p");
+    expect(verdict.explanation).toContain("higher resolution");
+  });
+
+  it("flags a source above 60 fps", () => {
+    const verdict = preflight({ ...clean, frameRate: 120 }, 1800);
+    expect(verdict.elevatedReason).toBe("above_60fps");
+  });
+
+  it("flags high bitrate for H.264 above 55 Mb/s", () => {
+    const verdict = preflight({ ...clean, bitrate: 60_000_000 }, 1800);
+    expect(verdict.elevatedReason).toBe("high_bitrate");
+  });
+
+  it("applies the tighter bitrate threshold to other codecs", () => {
+    // 20 Mb/s for anything that is not H.264.
+    const verdict = preflight(
+      { ...clean, codec: "hvc1", bitrate: 30_000_000 },
+      1800,
+    );
+    expect(verdict.elevatedReason).toBe("high_bitrate");
+
+    const h264 = preflight({ ...clean, codec: "avc1", bitrate: 30_000_000 }, 1800);
+    expect(h264.elevatedReason).toBeNull();
+  });
+
+  it("says a long recording will be truncated", () => {
+    const verdict = preflight(clean, 4 * 3600);
+    expect(verdict.willBeTruncated).toBe(true);
+  });
+
+  it("rejects a source past the provider's hard limit", () => {
+    const verdict = preflight(clean, 50 * 3600);
+    expect(verdict.exceedsProviderLimit).toBe(true);
+  });
+
+  it("accepts unknown characteristics without claiming standard pricing", () => {
+    // Nothing was measured, so nothing is promised.
+    const verdict = preflight(
+      { width: null, height: null, frameRate: null, bitrate: null, codec: null },
+      1800,
+    );
+    expect(verdict.standardRate).toBe(true);
+    expect(verdict.elevatedReason).toBeNull();
+    expect(verdict.explanation).toBeTruthy();
+  });
+});

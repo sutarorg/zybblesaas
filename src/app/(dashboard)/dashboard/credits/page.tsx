@@ -1,0 +1,177 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { CREDIT_POLICY, CREDIT_RULES } from "@/lib/dashboard/credits";
+import {
+  applyPreview,
+  dashboardData,
+  previewFrom,
+} from "@/lib/dashboard/data";
+import { formatCredits } from "@/lib/dashboard/format";
+import {
+  PageHeader,
+  Panel,
+  PanelHeading,
+  SkeletonRows,
+  SkeletonStats,
+  StatCard,
+} from "@/components/dashboard/Primitives";
+import { TransactionsTable } from "@/components/dashboard/lists/TransactionsTable";
+import { CREDIT_PACKS, pricePerCredit } from "@/content/pricing";
+import { Clock, Layers, Receipt, Wallet } from "@/components/ui/Icons";
+
+export const metadata: Metadata = { title: "Credits" };
+
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+type PageProps = { searchParams: SearchParams };
+
+export default async function CreditsPage({ searchParams }: PageProps) {
+  return (
+    <>
+      <PageHeader
+        title="Credits"
+        description="Your balance, every movement in and out of it, and the rules that govern both."
+        action={
+          <Link
+            href="/pricing"
+            className="inline-flex h-11 items-center justify-center rounded-pill bg-violet px-5 text-base font-medium text-white shadow-violet transition-colors duration-200 hover:bg-violet-hover"
+          >
+            Buy Credits
+          </Link>
+        }
+      />
+
+      <div className="flex flex-col gap-7">
+        <Suspense fallback={<SkeletonStats count={4} />}>
+          <BalanceSection searchParams={searchParams} />
+        </Suspense>
+
+        <section>
+          <h2 className="mb-4 text-subsection text-ink">Credit activity</h2>
+          <Suspense fallback={<SkeletonRows rows={5} />}>
+            <LedgerSection searchParams={searchParams} />
+          </Suspense>
+        </section>
+
+        {/* ---- the rules, verbatim from the module the estimator uses ---- */}
+        <Panel>
+          <PanelHeading
+            title="How credits work"
+            description="These are the rules the application follows. The same module generates the estimate you see before every job, so the two cannot drift apart."
+          />
+          <dl className="grid gap-5 sm:grid-cols-2">
+            {CREDIT_RULES.map((rule) => (
+              <div key={rule.id}>
+                <dt className="text-base font-semibold text-ink">
+                  {rule.title}
+                </dt>
+                <dd className="mt-1.5 text-base leading-relaxed text-body">
+                  {rule.body}
+                </dd>
+              </div>
+            ))}
+          </dl>
+
+          <p className="mt-6 flex items-start gap-2 rounded-card bg-surface p-4 text-sm leading-relaxed text-body">
+            <Clock className="mt-0.5 size-3.5 shrink-0 text-muted" />
+            <span>
+              The current rate is {CREDIT_POLICY.creditsPerSourceMinute} credit
+              per started source minute, with a minimum of{" "}
+              {CREDIT_POLICY.minimumCredits} credit per job. If this rate ever
+              changes, the change applies to jobs started afterwards — never
+              retroactively to credits you have already bought.
+            </span>
+          </p>
+        </Panel>
+
+        {/* ---- packs ---- */}
+        <Panel>
+          <PanelHeading
+            title="Top up"
+            description="One-time packs. No subscription, no automatic renewal, and every pack unlocks the same complete product."
+          />
+          <div className="grid gap-4 sm:grid-cols-3">
+            {CREDIT_PACKS.map((pack) => (
+              <div
+                key={pack.id}
+                className="flex flex-col rounded-card border border-line p-5"
+              >
+                <p className="text-base font-semibold text-ink">{pack.name}</p>
+                <p className="mt-3 text-[1.75rem] font-semibold leading-none tabular-nums tracking-[-0.02em] text-ink">
+                  ${pack.priceUsd}
+                </p>
+                <p className="mt-2 text-base text-body">
+                  {formatCredits(pack.credits)} credits
+                </p>
+                <p className="mt-0.5 text-sm text-muted">
+                  {pricePerCredit(pack)} per credit
+                </p>
+                <Link
+                  href="/pricing"
+                  className="mt-5 inline-flex h-10 items-center justify-center rounded-pill border border-line bg-white px-4 text-base font-medium text-ink transition-colors duration-150 hover:bg-surface"
+                >
+                  View pack
+                </Link>
+              </div>
+            ))}
+          </div>
+        </Panel>
+      </div>
+    </>
+  );
+}
+
+async function BalanceSection({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
+  const preview = await previewFrom(searchParams);
+  const query = applyPreview(await dashboardData.credits(), preview);
+
+  if (query.state === "loading") return <SkeletonStats count={4} />;
+
+  const balance = query.state === "ready" ? query.data : null;
+  const value = (amount: number | undefined) =>
+    amount === undefined ? null : formatCredits(amount);
+
+  return (
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <StatCard
+        label="Available"
+        value={value(balance?.available)}
+        hint={balance ? "Ready to spend" : "Not connected"}
+        icon={<Wallet className="size-3.5" />}
+      />
+      <StatCard
+        label="Reserved"
+        value={value(balance?.reserved)}
+        hint={balance ? "Held by running jobs" : "Not connected"}
+        icon={<Clock className="size-3.5" />}
+      />
+      <StatCard
+        label="Lifetime purchased"
+        value={value(balance?.lifetimePurchased)}
+        hint={balance ? "Across every pack" : "Not connected"}
+        icon={<Receipt className="size-3.5" />}
+      />
+      <StatCard
+        label="Lifetime spent"
+        value={value(balance?.lifetimeSpent)}
+        hint={balance ? "Across every job" : "Not connected"}
+        icon={<Layers className="size-3.5" />}
+      />
+    </div>
+  );
+}
+
+async function LedgerSection({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
+  const preview = await previewFrom(searchParams);
+  const query = applyPreview(await dashboardData.creditTransactions(), preview);
+  return <TransactionsTable query={query} />;
+}
