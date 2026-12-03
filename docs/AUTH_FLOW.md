@@ -26,6 +26,9 @@ shows a success state.
 | `/verify-email` | Verify your email | Server page, client panel reading `?email=` |
 | `/auth/callback` | Verifying your link | Server page, client panel reading the query string |
 
+Each page sets the title shown above; the root layout's template appends
+`| Zybble`.
+
 All six live in the `(auth)` route group and share
 `components/auth/AuthShell.tsx` without a URL segment. The shell is the logo
 and a "Back to home" link at the top, one vertically centred column, and a

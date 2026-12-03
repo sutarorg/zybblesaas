@@ -136,12 +136,12 @@ transactional and its URLs carry link tokens.
 
 | Route | File | Title | Purpose |
 | --- | --- | --- | --- |
-| `/login` | `(auth)/login/page.tsx` | `Sign in` | Email + password sign-in |
-| `/signup` | `(auth)/signup/page.tsx` | `Create your account` | Account creation with password strength |
-| `/forgot-password` | `(auth)/forgot-password/page.tsx` | `Forgot your password` | Enumeration-safe reset request |
-| `/reset-password` | `(auth)/reset-password/page.tsx` | `Set a new password` | New password, or the dead-link state via `?error=` |
-| `/verify-email` | `(auth)/verify-email/page.tsx` | `Verify your email` | Explain verification, resend with a 60s cooldown |
-| `/auth/callback` | `(auth)/auth/callback/page.tsx` | `Verifying your link` | Every state an email or OAuth link can land in |
+| `/login` | `(auth)/login/page.tsx` | `Sign in \| Zybble` | Email + password sign-in |
+| `/signup` | `(auth)/signup/page.tsx` | `Create your account \| Zybble` | Account creation with password strength |
+| `/forgot-password` | `(auth)/forgot-password/page.tsx` | `Forgot your password \| Zybble` | Enumeration-safe reset request |
+| `/reset-password` | `(auth)/reset-password/page.tsx` | `Set a new password \| Zybble` | New password, or the dead-link state via `?error=` |
+| `/verify-email` | `(auth)/verify-email/page.tsx` | `Verify your email \| Zybble` | Explain verification, resend with a 60s cooldown |
+| `/auth/callback` | `(auth)/auth/callback/page.tsx` | `Verifying your link \| Zybble` | Every state an email or OAuth link can land in |
 
 ### Authentication link graph
 
