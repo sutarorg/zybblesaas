@@ -167,7 +167,6 @@ export default function RefundPolicyPage() {
         title="Refund Policy"
         lede="What is not refundable, what is always put right, how to ask, and how your statutory rights apply."
         updated="3 December 2026"
-        draftNote="This is a working draft. It has not been reviewed by a lawyer and it is not legal advice. The consumer-law section in particular must be checked for every market the service is sold in."
         blocks={BLOCKS}
         art={<DocumentIllustration />}
         aside={

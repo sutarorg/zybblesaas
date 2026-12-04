@@ -117,7 +117,47 @@ export function WorkflowSteps({
           })}
         </ul>
 
-        <ol className="mx-auto mt-12 grid max-w-[31rem] gap-5 lg:mt-16 lg:max-w-none lg:grid-cols-3">
+        <div className="relative mt-12 lg:mt-28">
+          {/*
+            The path the three steps sit on: one curve that leaves the first
+            card, arcs over the gap, lands on the second, and does the same on
+            the way to the third. It is drawn in a 1200-wide box that is
+            stretched to the row, so its three landing points (x = 200, 600,
+            1000) always fall on the centre of each card, and the stroke is
+            kept at a constant width with `non-scaling-stroke`. Below `lg` the
+            cards stack, and the order is already carried by "Step 1/2/3", so
+            the curve is not drawn there.
+          */}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 1200 96"
+            preserveAspectRatio="none"
+            className="pointer-events-none absolute inset-x-0 -top-[6rem] hidden h-[6rem] w-full text-violet/45 lg:block"
+          >
+            <path
+              d="M200 95 C270 95 330 10 400 10 S530 95 600 95 S730 10 800 10 S930 95 1000 95"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2}
+              strokeDasharray="2 9"
+              strokeLinecap="round"
+              vectorEffect="non-scaling-stroke"
+            />
+          </svg>
+          {[1, 2, 3].map((position) => (
+            <span
+              key={position}
+              aria-hidden="true"
+              className={cn(
+                "pointer-events-none absolute top-0 z-10 hidden size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-violet ring-4 ring-canvas lg:block",
+                position === 1 && "left-1/6",
+                position === 2 && "left-1/2",
+                position === 3 && "left-5/6",
+              )}
+            />
+          ))}
+
+        <ol className="mx-auto grid max-w-[31rem] gap-5 lg:max-w-none lg:grid-cols-3">
           {STEPS.map((step, index) => {
             const eager = eagerFirstImage && index === 0;
             return (
@@ -128,7 +168,7 @@ export function WorkflowSteps({
                   <>
                     <StepCopy
                       step={step}
-                      className="order-last rounded-b-tile lg:order-none lg:rounded-t-tile"
+                      className="order-last rounded-b-tile lg:order-none lg:rounded-b-none lg:rounded-t-tile"
                     />
                     <StepMedia
                       step={step}
@@ -150,6 +190,7 @@ export function WorkflowSteps({
             );
           })}
         </ol>
+        </div>
       </Container>
     </section>
   );

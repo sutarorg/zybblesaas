@@ -1,17 +1,22 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { CONTACT, SITE } from "@/content/site";
+import { useState } from "react";
+import { CONTACT } from "@/content/site";
 import { Button } from "@/components/ui/Button";
-import { Alert, Check, Mail } from "@/components/ui/Icons";
+import { Check } from "@/components/ui/Icons";
 
 /**
  * The public contact form.
  *
- * While `CONTACT.endpointReady` is false the form does not pretend to deliver
- * anything: it validates the message, then hands it to the visitor's own
- * email app, addressed to the support inbox, with a copy button as a fallback.
- * When the endpoint is switched on, the same form posts to it.
+ * Delivery is handled by Web3Forms: the browser posts the message straight to
+ * `CONTACT.endpoint` with the access key, and Web3Forms emails it to the inbox
+ * the key is registered to. The key is public by design — it authorises
+ * delivery to that one inbox and grants no other access — so it ships in the
+ * page rather than being hidden behind a route that would only add a hop.
+ *
+ * Two things are deliberately not faked: a submission is reported as sent only
+ * when Web3Forms confirms it, and a failure says what to do instead rather
+ * than showing a success panel.
  */
 
 const TOPICS = [
@@ -42,24 +47,13 @@ function validate(values: { name: string; email: string; subject: string; messag
   return errors;
 }
 
+type Web3FormsReply = { success?: boolean; message?: string } | null;
+
 export function ContactForm({ initialSubject = "" }: { initialSubject?: string }) {
   const [values, setValues] = useState({ name: "", email: "", subject: initialSubject, message: "" });
   const [errors, setErrors] = useState<Errors>({});
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "failed">("idle");
   const [failure, setFailure] = useState<string | null>(null);
-  const [composed, setComposed] = useState(false);
-  const [copied, setCopied] = useState(false);
-
-  const mailto = useMemo(() => {
-    const subject = values.subject.trim() || "Zybble enquiry";
-    const body = [
-      `Name: ${values.name.trim()}`,
-      `Email: ${values.email.trim()}`,
-      "",
-      values.message.trim(),
-    ].join("\n");
-    return `mailto:${SITE.supportEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-  }, [values]);
 
   const set = (field: keyof typeof values) => (value: string) => {
     setValues((current) => ({ ...current, [field]: value }));
@@ -72,46 +66,41 @@ export function ContactForm({ initialSubject = "" }: { initialSubject?: string }
     setErrors(found);
     if (Object.keys(found).length > 0) return;
 
-    if (!CONTACT.endpointReady) {
-      setComposed(true);
-      return;
-    }
-
     setStatus("sending");
     setFailure(null);
+
+    // A bot fills every field it finds, including the one no person can see.
+    const trap = new FormData(event.currentTarget).get("botcheck");
+
     try {
       const response = await fetch(CONTACT.endpoint, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({
+          access_key: CONTACT.accessKey,
           name: values.name.trim(),
           email: values.email.trim(),
           subject: values.subject.trim(),
           message: values.message.trim(),
+          from_name: "Zybble contact form",
+          botcheck: typeof trap === "string" ? trap : "",
         }),
       });
-      if (response.ok) {
+
+      const payload = (await response.json().catch(() => null)) as Web3FormsReply;
+      if (response.ok && payload?.success) {
         setStatus("sent");
         setValues({ name: "", email: "", subject: "", message: "" });
         return;
       }
-      const payload = (await response.json().catch(() => null)) as { error?: { message?: string } } | null;
-      setFailure(payload?.error?.message ?? "Your message could not be sent. Please try again in a moment.");
+      setFailure(
+        payload?.message ??
+          "Your message could not be sent. Please try again in a moment.",
+      );
       setStatus("failed");
     } catch {
       setFailure("Your message could not be sent. Check your connection and try again.");
       setStatus("failed");
-    }
-  }
-
-  async function copyMessage() {
-    const text = `To: ${SITE.supportEmail}\nSubject: ${values.subject.trim()}\n\n${values.message.trim()}`;
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2500);
-    } catch {
-      setCopied(false);
     }
   }
 
@@ -134,16 +123,18 @@ export function ContactForm({ initialSubject = "" }: { initialSubject?: string }
 
   return (
     <form onSubmit={handleSubmit} noValidate className="rounded-tile bg-surface p-6 sm:p-8">
-      {!CONTACT.endpointReady ? (
-        <div className="mb-6 flex gap-3 rounded-card bg-white p-4">
-          <Alert className="mt-0.5 size-4 shrink-0 text-violet" aria-hidden="true" />
-          <p className="text-sm leading-relaxed text-body">
-            <strong className="font-semibold text-ink">This form is not connected to a mailbox yet.</strong>{" "}
-            Filling it in will prepare the message and open it in your own email
-            app, addressed to {SITE.supportEmail}. Nothing is sent from this page.
-          </p>
-        </div>
-      ) : null}
+      {/* Spam trap. Hidden from people and from assistive technology; a bot
+          that fills it in has its submission dropped by Web3Forms. */}
+      <div className="hidden" aria-hidden="true">
+        <label htmlFor="contact-botcheck">Leave this field empty</label>
+        <input
+          id="contact-botcheck"
+          name="botcheck"
+          type="text"
+          tabIndex={-1}
+          autoComplete="off"
+        />
+      </div>
 
       <div className="grid gap-5 sm:grid-cols-2">
         <Field
@@ -246,47 +237,24 @@ export function ContactForm({ initialSubject = "" }: { initialSubject?: string }
       </div>
 
       {failure ? (
-        <p role="alert" className="mt-5 rounded-card bg-error-soft px-4 py-3 text-sm text-error-ink">
-          {failure}
-        </p>
+        <div role="alert" className="mt-5 rounded-card bg-error-soft px-4 py-3 text-sm text-error-ink">
+          <p>{failure}</p>
+          <p className="mt-1.5">
+            You can also write to{" "}
+            <a href={`mailto:${CONTACT.inbox}`} className="zy-link">
+              {CONTACT.inbox}
+            </a>
+            .
+          </p>
+        </div>
       ) : null}
 
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <Button type="submit" size="lg" disabled={status === "sending"} withArrow>
-          {CONTACT.endpointReady
-            ? status === "sending"
-              ? "Sending…"
-              : "Send message"
-            : "Prepare the email"}
+          {status === "sending" ? "Sending…" : "Send message"}
         </Button>
-        <span className="text-sm text-muted">
-          {CONTACT.endpointReady
-            ? "We reply to the address you give."
-            : `Or write directly to ${SITE.supportEmail}`}
-        </span>
+        <span className="text-sm text-muted">We reply to the address you give.</span>
       </div>
-
-      {composed && !CONTACT.endpointReady ? (
-        <div className="mt-6 rounded-card bg-white p-5">
-          <p className="text-base font-medium text-ink">Your message is ready</p>
-          <p className="mt-1.5 text-sm leading-relaxed text-body">
-            Open it in your email app and press send there — that last step is
-            yours, so nothing leaves your machine until you choose to send it.
-          </p>
-          <div className="mt-4 flex flex-wrap gap-3">
-            <a
-              href={mailto}
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-control bg-violet px-5 text-[1.125rem] font-semibold text-white transition-colors duration-150 hover:bg-violet-hover"
-            >
-              <Mail className="size-4" />
-              Open in my email app
-            </a>
-            <Button type="button" variant="secondary" onClick={copyMessage}>
-              {copied ? "Copied" : "Copy the message"}
-            </Button>
-          </div>
-        </div>
-      ) : null}
     </form>
   );
 }

@@ -4,21 +4,19 @@ import { ArticleBody } from "./ArticleBody";
 import { TableOfContents } from "./TableOfContents";
 import { Container, Eyebrow } from "@/components/ui/Section";
 import { Crumb } from "./kit";
-import { Alert } from "@/components/ui/Icons";
 
 /**
  * Layout for the policy pages.
  *
  * A policy is a reference document, not a landing page: the reader arrives
- * with a specific question, so the contents are always visible, the headings
- * are linkable, and the draft status is stated at the top rather than buried.
+ * with a specific question, so the contents are always visible and the
+ * headings are linkable.
  */
 export function LegalDocument({
   eyebrow,
   title,
   lede,
   updated,
-  draftNote,
   blocks,
   aside,
   art,
@@ -27,7 +25,6 @@ export function LegalDocument({
   title: string;
   lede: string;
   updated: string;
-  draftNote: string;
   blocks: Block[];
   /** Extra content under the contents list. */
   aside?: ReactNode;
@@ -51,14 +48,6 @@ export function LegalDocument({
               <p className="mt-5 text-sm text-muted">Last updated {updated}</p>
             </div>
             {art ? <div className="rounded-tile bg-surface p-5 sm:p-7">{art}</div> : null}
-          </div>
-
-          <div className="mt-8 flex max-w-[52rem] gap-3 rounded-tile bg-warning-soft p-5">
-            <Alert className="mt-0.5 size-5 shrink-0 text-warning-ink" aria-hidden="true" />
-            <p className="text-base leading-relaxed text-body">
-              <strong className="font-semibold text-ink">Draft. </strong>
-              {draftNote}
-            </p>
           </div>
         </Container>
       </section>
