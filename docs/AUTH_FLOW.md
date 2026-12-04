@@ -219,14 +219,22 @@ No OAuth provider is configured. Buttons that cannot complete a flow are
 worse than no buttons. `AUTH_BACKEND.socialProviders` is empty; add providers
 there and the decision can be revisited with real wiring.
 
-### No middleware yet
+### No proxy, and where the gate is instead
 
-There are no protected routes to guard. When the dashboard needs one, add
-`middleware.ts` using `@supabase/ssr`'s `createServerClient`, call
-`getUser()` (or `getClaims()`) **immediately** after constructing the client
-with nothing in between, and return the same response object the cookie
-helpers wrote to — creating a fresh `NextResponse.next()` drops the refreshed
-cookies.
+There is still no `middleware.ts` or `proxy.ts`. The dashboard is guarded in
+`app/(dashboard)/layout.tsx`: `AuthenticatedShell` resolves the session with
+`currentUser()` — `getUser()`, which revalidates the token — inside a Suspense
+boundary, and renders `SignInRequired` when there is none. Route handlers and
+server actions do not rely on that: each calls `requireUser()`,
+`requireActiveUser()` or `requireAdmin()` from `lib/authz`, which is the
+authorization boundary.
+
+A proxy would still be worth adding for one thing: refreshing the session
+cookie before a server component reads it. If one is added, use
+`@supabase/ssr`'s `createServerClient`, call `getUser()` (or `getClaims()`)
+**immediately** after constructing the client with nothing in between, and
+return the same response object the cookie helpers wrote to — creating a
+fresh `NextResponse.next()` drops the refreshed cookies.
 
 ---
 
