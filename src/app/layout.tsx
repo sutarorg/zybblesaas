@@ -62,6 +62,9 @@ export default function RootLayout({
     <html
       lang="en"
       className={`${Figtree.variable} ${GeistMono.variable} h-full`}
+      // globals.css sets `scroll-behavior: smooth` on the root; this tells
+      // the router to switch it off while it moves between pages.
+      data-scroll-behavior="smooth"
       suppressHydrationWarning
     >
       <body className="flex min-h-full flex-col bg-canvas">

@@ -15,10 +15,10 @@ import type { SourceCharacteristics } from "@/lib/clipsdk/billing";
  *
  * Running a native binary is not available in a serverless function, and
  * pulling a 5 GB object through one to read its header is not sensible
- * either. So this reads only what it needs: the ISO-BMFF atom table from
- * the first and last 256 KB of the file, via ranged requests. `moov` lives
- * in one of those two places — at the front when the file has been
- * optimised for streaming, at the back when it has not.
+ * either. So this reads only what it needs: the ISO-BMFF atom table from the
+ * first and last 256 KB of the file, via ranged requests. `moov` lives in
+ * one of those two places — at the front when the file has been optimised
+ * for streaming, at the back when it has not.
  *
  * ## What it does not do
  *
@@ -26,6 +26,8 @@ import type { SourceCharacteristics } from "@/lib/clipsdk/billing";
  * not written here. Those return nulls and the caller falls back to the
  * conservative rate, which is the correct trade: an unmeasurable file is
  * priced as though it were the expensive kind.
+ *
+ * The atom layouts are covered by tests/probe.test.ts.
  */
 
 const HEAD = 256 * 1024;
@@ -51,6 +53,7 @@ function uint32(bytes: Uint8Array, offset: number): number {
   );
 }
 
+/** Reads a four-character atom type. */
 function fourCC(bytes: Uint8Array, offset: number): string {
   return String.fromCharCode(
     bytes[offset],
@@ -102,13 +105,92 @@ function atomsIn(bytes: Uint8Array, baseOffset = 0): Atom[] {
   return atoms;
 }
 
+/** The first atom of the given type at the top level of `bytes`. */
 function find(bytes: Uint8Array, type: string, baseOffset = 0): Atom | null {
   return atomsIn(bytes, baseOffset).find((atom) => atom.type === type) ?? null;
 }
 
+/** An atom including its 8-byte header, as the field readers expect. */
 function sliceOf(bytes: Uint8Array, atom: Atom, baseOffset: number): Uint8Array {
   const from = atom.start - baseOffset;
   return bytes.subarray(from, Math.min(from + atom.size, bytes.length));
+}
+
+/**
+ * The atoms directly inside `parent`.
+ *
+ * Positions stay in `bytes` coordinates (the children are walked with their
+ * real offset as the base), so a child that is found can be sliced straight
+ * out of `bytes`. Every reader here works on a buffer whose own offset is 0.
+ */
+function childAtoms(bytes: Uint8Array, parent: Atom): Atom[] {
+  const from = parent.start + 8;
+  const to = Math.min(parent.start + parent.size, bytes.length);
+  if (to <= from) return [];
+  return atomsIn(bytes.subarray(from, to), from);
+}
+
+/** The first child of `parent` with the given type. */
+function findChild(bytes: Uint8Array, parent: Atom, type: string): Atom | null {
+  return childAtoms(bytes, parent).find((atom) => atom.type === type) ?? null;
+}
+
+/**
+ * The `trak` atoms that carry picture.
+ *
+ * A file can hold its audio track first, and an audio track's sample table
+ * reports thousands of samples per second. Reading the first track would
+ * report that as the frame rate and price every such file at the elevated
+ * rate, so a track only counts when its `tkhd` gives it a width.
+ */
+function videoTraks(bytes: Uint8Array, moov: Atom): Atom[] {
+  const tracks: Atom[] = [];
+
+  for (const trak of childAtoms(bytes, moov)) {
+    if (trak.type !== "trak") continue;
+
+    const tkhd = findChild(bytes, trak, "tkhd");
+    if (!tkhd) continue;
+
+    const body = sliceOf(bytes, tkhd, 0);
+    // Width and height are the last two 32-bit fields of tkhd, as 16.16
+    // fixed point: offset 84 in version 0, 96 in version 1.
+    const offset = body[8] === 1 ? 96 : 84;
+    if (body.length < offset + 8) continue;
+    if (uint32(body, offset) > 0 && uint32(body, offset + 4) > 0) {
+      tracks.push(trak);
+    }
+  }
+
+  return tracks;
+}
+
+/**
+ * Finds `moov` by its signature when the buffer does not start on an atom
+ * boundary.
+ *
+ * The tail of a file begins in the middle of media data, so its atom table
+ * cannot be walked from byte zero. `moov` is located by scanning for its
+ * fourCC, and a candidate is only accepted when it really is a movie header
+ * — the size is plausible and it contains an `mvhd` — which a chance match
+ * inside compressed data will not.
+ */
+function locateMoov(
+  bytes: Uint8Array,
+  base: number,
+): { bytes: Uint8Array; base: number } | null {
+  for (let at = 0; at + 8 <= bytes.length; at += 1) {
+    if (fourCC(bytes, at + 4) !== "moov") continue;
+    if (uint32(bytes, at) < 8) continue;
+
+    const candidate = bytes.subarray(at);
+    const moov = find(candidate, "moov");
+    if (!moov || moov.start !== 0) continue;
+    if (findChild(candidate, moov, "mvhd") === null) continue;
+    return { bytes: candidate, base: base + at };
+  }
+
+  return null;
 }
 
 /** `mvhd` — the movie header. Duration in movie timescale units. */
@@ -119,11 +201,10 @@ function readMvhd(bytes: Uint8Array): {
   const moov = find(bytes, "moov");
   if (!moov) return null;
 
-  const inside = sliceOf(bytes, moov, 0);
-  const mvhd = find(inside, "mvhd");
+  const mvhd = findChild(bytes, moov, "mvhd");
   if (!mvhd) return null;
 
-  const body = sliceOf(inside, mvhd, 0);
+  const body = sliceOf(bytes, mvhd, 0);
   const version = body[8];
   const cursor = 12;
 
@@ -131,7 +212,8 @@ function readMvhd(bytes: Uint8Array): {
     // 64-bit creation/modification/duration.
     return {
       timescale: uint32(body, cursor + 16),
-      duration: uint32(body, cursor + 20) * 4294967296 + uint32(body, cursor + 24),
+      duration:
+        uint32(body, cursor + 20) * 4294967296 + uint32(body, cursor + 24),
     };
   }
 
@@ -148,27 +230,57 @@ function readTkhdDimensions(bytes: Uint8Array): {
 } | null {
   const moov = find(bytes, "moov");
   if (!moov) return null;
-  const inside = sliceOf(bytes, moov, 0);
 
-  for (const trak of atomsIn(inside).filter((atom) => atom.type === "trak")) {
-    const trakBytes = sliceOf(inside, trak, 0);
-    const tkhd = find(trakBytes, "tkhd");
-    if (!tkhd) continue;
+  const trak = videoTraks(bytes, moov)[0];
+  if (!trak) return null;
 
-    const body = sliceOf(trakBytes, tkhd, 0);
-    const version = body[8];
-    // Width and height are the last two 32-bit fields of tkhd.
-    const offset = version === 1 ? 96 : 84;
-    if (body.length < offset + 8) continue;
+  const tkhd = findChild(bytes, trak, "tkhd");
+  if (!tkhd) return null;
 
-    const width = uint32(body, offset) / 65536;
-    const height = uint32(body, offset + 4) / 65536;
-    if (width > 0 && height > 0) {
-      return {
-        width: Math.round(width),
-        height: Math.round(height),
-      };
-    }
+  const body = sliceOf(bytes, tkhd, 0);
+  const offset = body[8] === 1 ? 96 : 84;
+  if (body.length < offset + 8) return null;
+
+  return {
+    width: Math.round(uint32(body, offset) / 65536),
+    height: Math.round(uint32(body, offset + 4) / 65536),
+  };
+}
+
+/** `mdhd` — the media header, whose timescale the sample table uses. */
+function readVideoTimescale(bytes: Uint8Array): number | null {
+  const moov = find(bytes, "moov");
+  if (!moov) return null;
+
+  for (const trak of videoTraks(bytes, moov)) {
+    const mdia = findChild(bytes, trak, "mdia");
+    if (!mdia) continue;
+
+    const mdhd = findChild(bytes, mdia, "mdhd");
+    if (!mdhd) continue;
+    const mdhdBytes = sliceOf(bytes, mdhd, 0);
+
+    const version = mdhdBytes[8];
+    const timescale =
+      version === 1 ? uint32(mdhdBytes, 28) : uint32(mdhdBytes, 20);
+    if (timescale > 0) return timescale;
+  }
+
+  return null;
+}
+
+/** The `stbl` atom of the video track. */
+function videoSampleTable(bytes: Uint8Array): Atom | null {
+  const moov = find(bytes, "moov");
+  if (!moov) return null;
+
+  for (const trak of videoTraks(bytes, moov)) {
+    const mdia = findChild(bytes, trak, "mdia");
+    if (!mdia) continue;
+    const minf = findChild(bytes, mdia, "minf");
+    if (!minf) continue;
+    const stbl = findChild(bytes, minf, "stbl");
+    if (stbl) return stbl;
   }
 
   return null;
@@ -176,36 +288,19 @@ function readTkhdDimensions(bytes: Uint8Array): {
 
 /** `stsd` — the sample description, which names the codec. */
 function readCodec(bytes: Uint8Array): string | null {
-  const moov = find(bytes, "moov");
-  if (!moov) return null;
-  const inside = sliceOf(bytes, moov, 0);
+  const stbl = videoSampleTable(bytes);
+  if (!stbl) return null;
 
-  for (const trak of atomsIn(inside).filter((atom) => atom.type === "trak")) {
-    const trakBytes = sliceOf(inside, trak, 0);
-    const mdia = find(trakBytes, "mdia");
-    if (!mdia) continue;
-    const mdiaBytes = sliceOf(trakBytes, mdia, 0);
+  const stsd = findChild(bytes, stbl, "stsd");
+  if (!stsd) return null;
+  const stsdBytes = sliceOf(bytes, stsd, 0);
 
-    const minf = find(mdiaBytes, "minf");
-    if (!minf) continue;
-    const minfBytes = sliceOf(mdiaBytes, minf, 0);
-
-    const stbl = find(minfBytes, "stbl");
-    if (!stbl) continue;
-    const stblBytes = sliceOf(minfBytes, stbl, 0);
-
-    const stsd = find(stblBytes, "stsd");
-    if (!stsd) continue;
-    const stsdBytes = sliceOf(stblBytes, stsd, 0);
-
-    // The first entry's fourCC is the codec: avc1, hvc1, vp09, av01 …
-    const entryOffset = 16;
-    if (stsdBytes.length >= entryOffset + 4) {
-      return fourCC(stsdBytes, entryOffset);
-    }
-  }
-
-  return null;
+  // Inside `stsd`: the 8-byte atom header, version and flags (4),
+  // entry count (4), then the first entry — its size (4) and its format
+  // fourCC, `avc1` / `hvc1` / `vp09` / `av01`, at offset 20.
+  const entryOffset = 20;
+  if (stsdBytes.length < entryOffset + 4) return null;
+  return fourCC(stsdBytes, entryOffset);
 }
 
 /**
@@ -216,48 +311,31 @@ function readCodec(bytes: Uint8Array): string | null {
  * the "above 60 fps" test is about.
  */
 function readFrameRate(bytes: Uint8Array): number | null {
-  const moov = find(bytes, "moov");
-  if (!moov) return null;
-  const inside = sliceOf(bytes, moov, 0);
+  const stbl = videoSampleTable(bytes);
+  if (!stbl) return null;
 
-  for (const trak of atomsIn(inside).filter((atom) => atom.type === "trak")) {
-    const trakBytes = sliceOf(inside, trak, 0);
-    const mdia = find(trakBytes, "mdia");
-    if (!mdia) continue;
+  const stts = findChild(bytes, stbl, "stts");
+  if (!stts) return null;
+  const sttsBytes = sliceOf(bytes, stts, 0);
 
-    const mdiaBytes = sliceOf(trakBytes, mdia, 0);
-    const mdhd = find(mdiaBytes, "mdhd");
-    const minf = find(mdiaBytes, "minf");
-    if (!mdhd || !minf) continue;
+  // The sample deltas are counted in the media header's timescale, which is
+  // not the movie timescale.
+  const timescale = readVideoTimescale(bytes);
+  if (!timescale) return null;
 
-    const mdhdBytes = sliceOf(mdiaBytes, mdhd, 0);
-    const version = mdhdBytes[8];
-    const timescale = version === 1 ? uint32(mdhdBytes, 28) : uint32(mdhdBytes, 20);
-    if (!timescale) continue;
+  const entryCount = uint32(sttsBytes, 12);
+  let samples = 0;
+  let durationUnits = 0;
 
-    const minfBytes = sliceOf(mdiaBytes, minf, 0);
-    const stbl = find(minfBytes, "stbl");
-    if (!stbl) continue;
-    const stblBytes = sliceOf(minfBytes, stbl, 0);
+  for (let entry = 0; entry < entryCount; entry += 1) {
+    const at = 16 + entry * 8;
+    if (at + 8 > sttsBytes.length) break;
+    samples += uint32(sttsBytes, at);
+    durationUnits += uint32(sttsBytes, at) * uint32(sttsBytes, at + 4);
+  }
 
-    const stts = find(stblBytes, "stts");
-    if (!stts) continue;
-    const sttsBytes = sliceOf(stblBytes, stts, 0);
-
-    const entryCount = uint32(sttsBytes, 12);
-    let samples = 0;
-    let durationUnits = 0;
-
-    for (let entry = 0; entry < entryCount; entry += 1) {
-      const at = 16 + entry * 8;
-      if (at + 8 > sttsBytes.length) break;
-      samples += uint32(sttsBytes, at);
-      durationUnits += uint32(sttsBytes, at) * uint32(sttsBytes, at + 4);
-    }
-
-    if (samples > 0 && durationUnits > 0) {
-      return Math.round((samples / (durationUnits / timescale)) * 100) / 100;
-    }
+  if (samples > 0 && durationUnits > 0) {
+    return Math.round((samples / (durationUnits / timescale)) * 100) / 100;
   }
 
   return null;
@@ -304,16 +382,28 @@ export async function probeVideo(args: {
   for (const candidate of candidates) {
     if (candidate.bytes.length < 12) continue;
 
-    // ftyp is the marker for an ISO-BMFF file. Without it this is not
-    // something we can read.
-    const isIsoBmff = find(candidate.bytes, "ftyp", candidate.base) !== null;
-    const moov = find(candidate.bytes, "moov", candidate.base);
-    if (!isIsoBmff && !moov) continue;
+    // The head of an ISO-BMFF file begins with `ftyp`, so its atom table can
+    // be walked from byte zero. The tail almost always begins in the middle
+    // of media data, so there `moov` is located by its signature and parsed
+    // from that offset.
+    let bytes = candidate.bytes;
+    let base = candidate.base;
 
-    const mvhd = readMvhd(candidate.bytes);
-    const dimensions = readTkhdDimensions(candidate.bytes);
-    const frameRate = readFrameRate(candidate.bytes);
-    const codec = readCodec(candidate.bytes);
+    if (find(bytes, "ftyp", base) !== null) {
+      // A file that does not keep its index at the front has `moov` at the
+      // other end; the tail candidate picks it up.
+      if (find(bytes, "moov", base) === null) continue;
+    } else {
+      const located = locateMoov(bytes, base);
+      if (!located) continue;
+      bytes = located.bytes;
+      base = located.base;
+    }
+
+    const mvhd = readMvhd(bytes);
+    const dimensions = readTkhdDimensions(bytes);
+    const frameRate = readFrameRate(bytes);
+    const codec = readCodec(bytes);
 
     const durationSeconds =
       mvhd && mvhd.timescale > 0 ? mvhd.duration / mvhd.timescale : null;
@@ -334,8 +424,7 @@ export async function probeVideo(args: {
       codec: codec ? codec.toLowerCase() : null,
       durationSeconds,
       container: "mp4",
-      incomplete:
-        !dimensions && !mvhd && !frameRate && !codec,
+      incomplete: !dimensions && !mvhd && !frameRate && !codec,
     };
   }
 

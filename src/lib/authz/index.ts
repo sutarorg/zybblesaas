@@ -107,6 +107,40 @@ export async function requireUser(): Promise<AuthenticatedUser> {
   return user;
 }
 
+/**
+ * Resolves the caller and confirms their account may start new work.
+ *
+ * `suspended` and `deactivated` are the two statuses the schema describes
+ * as blocking work, and a customer in either keeps a valid session — so the
+ * check cannot live in the sign-in path. It belongs on the two actions that
+ * spend the account's storage and credits: uploading a source video and
+ * starting a generation.
+ *
+ * A missing profile is not a block: the row is created on first use. A
+ * failed read is not a block either — a database blip must not stop a
+ * customer from work they are entitled to — but it is logged.
+ */
+export async function requireActiveUser(): Promise<AuthenticatedUser> {
+  const user = await requireUser();
+  const { data, error } = await createAdminClient()
+    .from("profiles")
+    .select("status")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (error) {
+    console.error("[authz] could not read the account status:", error.message);
+    return user;
+  }
+  if (data?.status === "suspended" || data?.status === "deactivated") {
+    throw new AuthError(
+      "forbidden",
+      "This account cannot start new work. Contact support if that looks wrong.",
+    );
+  }
+  return user;
+}
+
 export type AdminIdentity = AuthenticatedUser & {
   /** The privilege tier. Decides whether the panel is reachable at all. */
   role: "user" | "admin" | "super_admin";

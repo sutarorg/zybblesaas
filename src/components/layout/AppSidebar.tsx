@@ -141,7 +141,7 @@ export function AppSidebar({
           collapsed ? APP_RAIL.collapsed : APP_RAIL.expanded,
         )}
       >
-        <div className="flex h-full flex-col overflow-y-auto">
+        <div className="thin-scrollbar flex h-full flex-col overflow-y-auto">
           {/* ---- brand + controls ----
                Collapsed, the rail is too narrow for the wordmark and the
                toggle to share a row, so the toggle moves to its own centred

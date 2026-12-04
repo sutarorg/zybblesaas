@@ -1,0 +1,229 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { CONTACT } from "@/content/site";
+import { cn } from "@/lib/cn";
+import { Close, Messages } from "@/components/ui/Icons";
+
+/**
+ * The support launcher in the corner of the application.
+ *
+ * It is a message box, not a live chat, and it says so: nothing here
+ * pretends to be an agent typing back. A message is delivered the same way
+ * the public contact form delivers one, and the reply arrives by email at
+ * the address on the account.
+ *
+ * The panel is a dialog: Escape closes it, focus moves into the message box
+ * when it opens, and the launcher reports its state.
+ */
+
+const MAX_MESSAGE = 2000;
+
+type Status = "idle" | "sending" | "sent" | "failed";
+
+export function ChatWidget({
+  email,
+  name,
+}: {
+  /** The signed-in address, when there is one. */
+  email?: string | null;
+  name?: string | null;
+}) {
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  const [message, setMessage] = useState("");
+  // What the customer has typed into the reply field. `null` means they have
+  // not touched it, so the signed-in address is shown instead — which also
+  // covers the account arriving after the widget has mounted.
+  const [typedReplyTo, setTypedReplyTo] = useState<string | null>(null);
+  const [status, setStatus] = useState<Status>("idle");
+  const [failure, setFailure] = useState<string | null>(null);
+  const textarea = useRef<HTMLTextAreaElement>(null);
+
+  const replyTo = typedReplyTo ?? email ?? "";
+  const setReplyTo = setTypedReplyTo;
+
+  useEffect(() => {
+    if (open) textarea.current?.focus();
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open]);
+
+  const valid =
+    message.trim().length >= 10 &&
+    /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(replyTo.trim());
+
+  async function send(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!valid || status === "sending") return;
+
+    setStatus("sending");
+    setFailure(null);
+
+    try {
+      const response = await fetch(CONTACT.endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          access_key: CONTACT.accessKey,
+          name: name?.trim() || "Zybble customer",
+          email: replyTo.trim(),
+          subject: "Dashboard message",
+          message: `${message.trim()}\n\n— sent from ${pathname}`,
+          from_name: "Zybble dashboard",
+          botcheck: "",
+        }),
+      });
+
+      const payload = (await response.json().catch(() => null)) as
+        | { success?: boolean; message?: string }
+        | null;
+
+      if (response.ok && payload?.success) {
+        setStatus("sent");
+        setMessage("");
+        return;
+      }
+      setFailure(payload?.message ?? "Your message could not be sent.");
+      setStatus("failed");
+    } catch {
+      setFailure("Your message could not be sent. Check your connection.");
+      setStatus("failed");
+    }
+  }
+
+  return (
+    <div className="fixed bottom-5 right-5 z-40 flex flex-col items-end">
+      {open ? (
+        <div
+          role="dialog"
+          aria-label="Message Zybble support"
+          className="mb-3 flex w-[min(22rem,calc(100vw-2.5rem))] flex-col overflow-hidden rounded-panel border border-line bg-white shadow-float"
+        >
+          <div className="flex items-start justify-between gap-3 bg-violet-deep px-4 py-3.5 text-white">
+            <div>
+              <p className="text-base font-semibold">Ask Zybble</p>
+              <p className="mt-0.5 text-sm text-white/75">
+                We reply by email. There is no live chat.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              className="flex size-8 shrink-0 items-center justify-center rounded-control text-white/75 transition-colors duration-150 hover:bg-white/10 hover:text-white"
+            >
+              <span className="sr-only">Close</span>
+              <Close className="size-4" />
+            </button>
+          </div>
+
+          {status === "sent" ? (
+            <div className="p-4">
+              <p className="text-base font-medium text-ink">Message sent</p>
+              <p className="mt-1 text-sm leading-relaxed text-body">
+                We have it, and we will reply to {replyTo.trim()}.
+              </p>
+              <button
+                type="button"
+                onClick={() => setStatus("idle")}
+                className="mt-3 text-sm font-medium text-violet hover:text-violet-hover"
+              >
+                Send another
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={send} noValidate className="flex flex-col gap-3 p-4">
+              <div>
+                <label
+                  htmlFor="chat-reply-to"
+                  className="block text-sm font-medium text-ink"
+                >
+                  Reply to
+                </label>
+                <input
+                  id="chat-reply-to"
+                  type="email"
+                  value={replyTo}
+                  onChange={(event) => setReplyTo(event.target.value)}
+                  autoComplete="email"
+                  placeholder="you@example.com"
+                  className="mt-1.5 h-10 w-full rounded-control bg-surface px-3 text-sm text-ink placeholder:text-muted focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="chat-message"
+                  className="block text-sm font-medium text-ink"
+                >
+                  Your message
+                </label>
+                <textarea
+                  id="chat-message"
+                  ref={textarea}
+                  rows={4}
+                  maxLength={MAX_MESSAGE}
+                  value={message}
+                  onChange={(event) => setMessage(event.target.value)}
+                  placeholder="What happened, and what did you expect?"
+                  className="mt-1.5 w-full resize-y rounded-control bg-surface p-3 text-sm leading-relaxed text-ink placeholder:text-muted focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
+                />
+                <p className="mt-1 text-right text-xs tabular-nums text-muted">
+                  {message.length} / {MAX_MESSAGE}
+                </p>
+              </div>
+
+              {failure ? (
+                <p role="alert" className="rounded-control bg-error-soft px-3 py-2 text-sm text-error-ink">
+                  {failure}
+                </p>
+              ) : null}
+
+              <button
+                type="submit"
+                disabled={!valid || status === "sending"}
+                className="inline-flex h-10 items-center justify-center rounded-control bg-violet px-4 text-sm font-medium text-white transition-colors duration-150 hover:bg-violet-hover disabled:pointer-events-none disabled:opacity-50"
+              >
+                {status === "sending" ? "Sending…" : "Send message"}
+              </button>
+
+              <p className="text-xs leading-relaxed text-muted">
+                Answers to the most common problems are in the{" "}
+                <Link href="/help-center" className="zy-link">
+                  Help Center
+                </Link>
+                .
+              </p>
+            </form>
+          )}
+        </div>
+      ) : null}
+
+      <button
+        type="button"
+        onClick={() => setOpen((current) => !current)}
+        aria-expanded={open}
+        aria-label={open ? "Close support message box" : "Message Zybble support"}
+        className={cn(
+          "flex size-14 items-center justify-center rounded-pill bg-violet text-white shadow-violet",
+          "transition-colors duration-150 hover:bg-violet-hover",
+          "focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet",
+        )}
+      >
+        {open ? <Close className="size-5" /> : <Messages className="size-5" />}
+      </button>
+    </div>
+  );
+}

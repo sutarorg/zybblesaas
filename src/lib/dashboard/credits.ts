@@ -1,4 +1,4 @@
-import { CLIPSDK } from "./clipsdk";
+import { RESERVATION_BUFFER } from "@/lib/clipsdk/billing";
 
 /**
  * Credit policy: estimation, reservation and settlement.
@@ -31,66 +31,21 @@ export const CREDIT_POLICY = {
    * estimate plus this percentage, capped below. Anything unused is released
    * at settlement.
    */
-  reservationBufferPercent: 10,
+  reservationBufferPercent: RESERVATION_BUFFER.percent,
   /** The buffer never adds more than this many credits. */
-  reservationBufferMaxCredits: 5,
+  reservationBufferMaxCredits: RESERVATION_BUFFER.maxCredits,
 
   /** Owner sign-off on the rate. Null until confirmed. */
   rateConfirmedBy: "ClipSDK published pricing" as string | null,
   rateConfirmedAt: "2026-12-03" as string | null,
 } as const;
 
-export type CreditEstimate = {
-  /** Source length used for the estimate, in seconds. */
-  sourceSeconds: number;
-  /** Minutes the estimate was calculated from, after rounding. */
-  billedMinutes: number;
-  /** Credits the job is expected to cost. */
-  estimate: number;
-  /** Credits held while the job runs. Always >= estimate. */
-  reservation: number;
-  /** Credits added purely as reservation headroom. */
-  buffer: number;
-  /** True when ClipSDK will only process part of the source. */
-  truncated: boolean;
-  /** Hours ClipSDK will actually process, when truncated. */
-  processedHours: number | null;
-};
-
 /**
- * Works out what a job should cost and what to hold.
- *
- * Returns null for a source with no usable duration, so callers show "we
- * need the duration first" rather than a confident wrong number.
+ * The estimate a customer sees before a job starts, and the amount held
+ * while it runs, both come from `estimateJob` in `@/lib/clipsdk/billing` —
+ * the same function the endpoint that reserves the credits calls. This
+ * module keeps only the published policy and the wording of the rules.
  */
-export function estimateCredits(sourceSeconds: number): CreditEstimate | null {
-  if (!Number.isFinite(sourceSeconds) || sourceSeconds <= 0) return null;
-
-  // Past the provider's limit only the first N hours are processed, so only
-  // those are billed.
-  const cap = CLIPSDK.source.clippedAfterHours * 3600;
-  const truncated = sourceSeconds > cap;
-  const billableSeconds = truncated ? cap : sourceSeconds;
-
-  const billedMinutes = Math.ceil(billableSeconds / 60);
-  const raw = billedMinutes * CREDIT_POLICY.creditsPerSourceMinute;
-  const estimate = Math.max(CREDIT_POLICY.minimumCredits, Math.ceil(raw));
-
-  const buffer = Math.min(
-    CREDIT_POLICY.reservationBufferMaxCredits,
-    Math.ceil((estimate * CREDIT_POLICY.reservationBufferPercent) / 100),
-  );
-
-  return {
-    sourceSeconds,
-    billedMinutes,
-    estimate,
-    reservation: estimate + buffer,
-    buffer,
-    truncated,
-    processedHours: truncated ? CLIPSDK.source.clippedAfterHours : null,
-  };
-}
 
 /**
  * The rules the UI promises and the backend must keep.

@@ -220,6 +220,7 @@ export function EmptyState({
   description,
   primary,
   secondary,
+  action,
   tone = "panel",
   className,
 }: {
@@ -229,6 +230,8 @@ export function EmptyState({
   /** `icon: false` for labels where a plus sign would be wrong. */
   primary?: { label: string; href: string; icon?: false };
   secondary?: { label: string; href: string };
+  /** A control rather than a link — "Clear filters", for instance. */
+  action?: ReactNode;
   tone?: keyof typeof EMPTY_TONES;
   className?: string;
 }) {
@@ -243,7 +246,7 @@ export function EmptyState({
       <p className="mx-auto mt-2.5 max-w-[46ch] text-base leading-relaxed text-body">
         {description}
       </p>
-      {primary || secondary ? (
+      {primary || secondary || action ? (
         <div className="mt-7 flex flex-col items-center justify-center gap-2.5 sm:flex-row">
           {primary ? (
             <Link
@@ -262,6 +265,7 @@ export function EmptyState({
               {secondary.label}
             </Link>
           ) : null}
+          {action}
         </div>
       ) : null}
     </div>

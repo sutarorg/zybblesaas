@@ -197,6 +197,96 @@ export function costToCreditsFromProvider(args: {
   return { cost, credits: costToCredits(cost.costUsd) };
 }
 
+/* --------------------------------------------------------------- estimate */
+
+/**
+ * Headroom added to the estimate when a job starts.
+ *
+ * The estimate is made from a duration measured before the provider has seen
+ * the file, and the provider may measure a slightly different one. The buffer
+ * means the reservation is never the thing that comes up short; whatever is
+ * unused is released at settlement.
+ */
+export const RESERVATION_BUFFER = {
+  percent: 10,
+  maxCredits: 5,
+} as const;
+
+export type JobEstimate = {
+  /** What the job is expected to cost, in credits. */
+  estimate: number;
+  /** Headroom added to the estimate. */
+  buffer: number;
+  /** What starting the job holds: estimate + buffer. */
+  reservation: number;
+  /** Which side of the comparison produced the estimate. */
+  basis: PricingBasis;
+  /** Credits the source length alone would cost. */
+  sourceCredits: number;
+  /** Credits the clip budget alone would cost. */
+  clipCredits: number;
+  /** True when the elevated clip-minute rate was used. */
+  elevated: boolean;
+  /** True when only the first three hours are processed and billed. */
+  truncated: boolean;
+  /** Source seconds the estimate was calculated from. */
+  billableSourceSeconds: number;
+};
+
+/**
+ * What a job should cost and what to hold for it.
+ *
+ * One function, used by the screen that shows the number and by the endpoint
+ * that reserves it, so the figure a customer confirms is the figure that is
+ * held. It mirrors ClipSDK's own rule — whichever is greater of source cost
+ * and clip cost — converted to credits at one credit per $0.03.
+ *
+ * `elevated` should be true whenever the source may bill at the higher
+ * clip-minute rate, including when it has not been measured. Over-estimating
+ * costs a customer nothing: the difference is released at settlement.
+ */
+export function estimateJob(args: {
+  durationSeconds: number;
+  clipCount: number;
+  /** Longest clip requested, in seconds — the budget is clips × this. */
+  clipLengthSeconds: number;
+  elevated: boolean;
+}): JobEstimate {
+  const cap = PROVIDER_TRUNCATION_HOURS * 3600;
+  const truncated = args.durationSeconds > cap;
+  const billableSourceSeconds = Math.min(args.durationSeconds, cap);
+
+  const sourceCredits =
+    ((billableSourceSeconds / 60) * RATE_TABLE.sourceMinuteUsd) /
+    RATE_TABLE.usdPerCredit;
+  const clipRate = args.elevated
+    ? RATE_TABLE.elevatedClipMinuteUsd
+    : RATE_TABLE.clipMinuteUsd;
+  const clipCredits =
+    (((args.clipCount * args.clipLengthSeconds) / 60) * clipRate) /
+    RATE_TABLE.usdPerCredit;
+
+  const basis: PricingBasis =
+    clipCredits > sourceCredits ? "clip_minutes" : "source_minutes";
+  const estimate = Math.max(1, Math.ceil(Math.max(sourceCredits, clipCredits)));
+  const buffer = Math.min(
+    RESERVATION_BUFFER.maxCredits,
+    Math.ceil((estimate * RESERVATION_BUFFER.percent) / 100),
+  );
+
+  return {
+    estimate,
+    buffer,
+    reservation: estimate + buffer,
+    basis,
+    sourceCredits,
+    clipCredits,
+    elevated: args.elevated,
+    truncated,
+    billableSourceSeconds,
+  };
+}
+
 /* --------------------------------------------------------------- preflight */
 
 /**

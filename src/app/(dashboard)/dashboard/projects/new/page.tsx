@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { PageHeader, Panel, Skeleton } from "@/components/dashboard/Primitives";
+import { dashboardData } from "@/lib/dashboard/data";
+import {
+  PageHeader,
+  Panel,
+  Skeleton,
+} from "@/components/dashboard/Primitives";
 import { UploadWorkspace } from "@/components/dashboard/upload/UploadWorkspace";
 
 export const metadata: Metadata = { title: "New Video" };
@@ -12,14 +17,15 @@ type PageProps = { searchParams: SearchParams };
 /**
  * QA-only override for the upload phases.
  *
- * Preparing, uploading, complete and failed are states of a request that
- * cannot be made yet, so this lets them be reviewed and screenshotted
- * without pretending an upload happened. Ignored in production builds.
+ * Preparing, uploading, checking and failed are states of a request that
+ * cannot be seen without a real file, so this lets them be reviewed and
+ * screenshotted without pretending an upload happened. Ignored in production
+ * builds.
  */
 const UPLOAD_PHASES = [
   "preparing",
   "uploading",
-  "complete",
+  "confirming",
   "failed",
 ] as const;
 
@@ -53,9 +59,15 @@ export default function NewProjectPage({ searchParams }: PageProps) {
 }
 
 async function Workspace({ searchParams }: { searchParams: SearchParams }) {
+  const [balance, forcedUploadPhase] = await Promise.all([
+    dashboardData.credits(),
+    resolveUploadPhase(searchParams),
+  ]);
+
   return (
     <UploadWorkspace
-      forcedUploadPhase={await resolveUploadPhase(searchParams)}
+      availableCredits={balance.state === "ready" ? balance.data.available : null}
+      forcedUploadPhase={forcedUploadPhase}
     />
   );
 }

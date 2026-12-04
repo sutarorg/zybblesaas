@@ -26,6 +26,11 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 type PageProps = { searchParams: SearchParams };
 
+/**
+ * The order is the order of the questions a customer arrives with: what have
+ * I got, how do I get more, what happened to the rest, and — last, because it
+ * is reference rather than news — what the rules are.
+ */
 export default async function CreditsPage({ searchParams }: PageProps) {
   return (
     <>
@@ -46,6 +51,43 @@ export default async function CreditsPage({ searchParams }: PageProps) {
         <Suspense fallback={<SkeletonStats count={4} />}>
           <BalanceSection searchParams={searchParams} />
         </Suspense>
+
+        {/* ---- packs. `id` is what the sidebar's "Top up" link points at. */}
+        <div id="top-up" className="scroll-mt-24">
+          <Panel>
+            <PanelHeading
+              title="Top up"
+              description="One-time packs. No subscription, no automatic renewal, and every pack unlocks the same complete product."
+            />
+            <div className="grid gap-4 sm:grid-cols-3">
+              {CREDIT_PACKS.map((pack) => (
+                <div
+                  key={pack.id}
+                  className="flex flex-col rounded-tile bg-white p-5"
+                >
+                  <p className="text-base font-semibold text-ink">
+                    {pack.name}
+                  </p>
+                  <p className="mt-3 text-[1.75rem] font-semibold leading-none tabular-nums tracking-[-0.02em] text-ink">
+                    ${pack.priceUsd}
+                  </p>
+                  <p className="mt-2 text-base text-body">
+                    {formatCredits(pack.credits)} credits
+                  </p>
+                  <p className="mt-0.5 text-sm text-muted">
+                    {pricePerCredit(pack)} per credit
+                  </p>
+                  <Link
+                    href="/pricing"
+                    className="mt-5 inline-flex h-10 items-center justify-center rounded-control border border-line bg-white px-4 text-base font-medium text-ink transition-colors duration-150 hover:border-line-strong hover:bg-surface"
+                  >
+                    View pack
+                  </Link>
+                </div>
+              ))}
+            </div>
+          </Panel>
+        </div>
 
         <section>
           <h2 className="mb-4 text-subsection text-ink">Credit activity</h2>
@@ -83,39 +125,6 @@ export default async function CreditsPage({ searchParams }: PageProps) {
               retroactively to credits you have already bought.
             </span>
           </p>
-        </Panel>
-
-        {/* ---- packs ---- */}
-        <Panel>
-          <PanelHeading
-            title="Top up"
-            description="One-time packs. No subscription, no automatic renewal, and every pack unlocks the same complete product."
-          />
-          <div className="grid gap-4 sm:grid-cols-3">
-            {CREDIT_PACKS.map((pack) => (
-              <div
-                key={pack.id}
-                className="flex flex-col rounded-tile bg-white p-5"
-              >
-                <p className="text-base font-semibold text-ink">{pack.name}</p>
-                <p className="mt-3 text-[1.75rem] font-semibold leading-none tabular-nums tracking-[-0.02em] text-ink">
-                  ${pack.priceUsd}
-                </p>
-                <p className="mt-2 text-base text-body">
-                  {formatCredits(pack.credits)} credits
-                </p>
-                <p className="mt-0.5 text-sm text-muted">
-                  {pricePerCredit(pack)} per credit
-                </p>
-                <Link
-                  href="/pricing"
-                  className="mt-5 inline-flex h-10 items-center justify-center rounded-control border border-line bg-white px-4 text-base font-medium text-ink transition-colors duration-150 hover:border-line-strong hover:bg-surface"
-                >
-                  View pack
-                </Link>
-              </div>
-            ))}
-          </div>
         </Panel>
       </div>
     </>

@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { z } from "zod";
-import { requireUser } from "@/lib/authz";
+import { requireActiveUser, requireUser } from "@/lib/authz";
 import {
   created,
   fail,
@@ -11,7 +11,7 @@ import {
 } from "@/lib/api/respond";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
-  costToCredits,
+  estimateJob,
   preflight,
   PROVIDER_MAX_DURATION_HOURS,
   type SourceCharacteristics,
@@ -53,18 +53,13 @@ const schema = z
   });
 
 export async function POST(request: Request) {
-
   // Marks the handler as request-scoped under Cache Components, which
   // forbid the `dynamic` segment config. These routes authenticate a caller
   // and call external services; none of that can happen at build time.
   await connection();
+
   try {
-  // Marks the handler as request-scoped under Cache Components, which
-  // forbid the `dynamic` segment config. These routes authenticate a caller
-  // and call external services; none of that can happen at build time.
-  await connection();
-
-    const user = await requireUser();
+    const user = await requireActiveUser();
     const parsed = await parseBody(request, schema);
     if (!parsed.ok) return parsed.response;
 
@@ -109,19 +104,31 @@ export async function POST(request: Request) {
     // The estimate. Conservative by construction: when the source may bill
     // at the elevated clip-minute rate, the estimate covers that rate rather
     // than the standard one, so the reservation is never too small.
+    //
+    // `estimateJob` is the same function the upload screen calls, so the
+    // figure the customer confirmed is the figure that is held.
     const durationSeconds = source.duration_seconds;
-    const estimatedCredits =
-      durationSeconds === null
-        ? 1
-        : estimateCredits({
-            durationSeconds,
-            clipCount: input.clips,
-            clipLengthSeconds: input.maxSeconds,
-            // Elevated unless the source was measured and found to be
-            // within the standard envelope. An unmeasured file is priced as
-            // though it were the expensive kind.
-            elevated: !characteristics.measured || !verdict.standardRate,
-          });
+    if (durationSeconds === null || durationSeconds <= 0) {
+      // Without a length there is no estimate, and a guess is not a price.
+      // The upload screen measures the file before it offers to start a job;
+      // reaching here means that measurement failed for this file.
+      return fail(
+        422,
+        "duration_unknown",
+        "The length of that file could not be read, so the cost cannot be estimated. Upload an MP4 or MOV and try again.",
+      );
+    }
+
+    const estimate = estimateJob({
+      durationSeconds,
+      clipCount: input.clips,
+      clipLengthSeconds: input.maxSeconds,
+      // Elevated unless the source was measured and found to be
+      // within the standard envelope. An unmeasured file is priced as
+      // though it were the expensive kind.
+      elevated: !characteristics.measured || !verdict.standardRate,
+    });
+    const estimatedCredits = estimate.reservation;
 
     const started = await startGeneration({
       userId: user.id,
@@ -153,7 +160,7 @@ export async function POST(request: Request) {
       generationId: started.generationId,
       status: "pending",
       reservedCredits: started.reserved,
-      estimatedCredits,
+      estimatedCredits: estimate.estimate,
       preflight: {
         standardRate: verdict.standardRate,
         elevatedReason: verdict.elevatedReason,
@@ -167,16 +174,12 @@ export async function POST(request: Request) {
 }
 
 export async function GET() {
+  // Marks the handler as request-scoped under Cache Components, which
+  // forbid the `dynamic` segment config. These routes authenticate a caller
+  // and call external services; none of that can happen at build time.
+  await connection();
 
-  // Marks the handler as request-scoped under Cache Components, which
-  // forbid the `dynamic` segment config. These routes authenticate a caller
-  // and call external services; none of that can happen at build time.
-  await connection();
   try {
-  // Marks the handler as request-scoped under Cache Components, which
-  // forbid the `dynamic` segment config. These routes authenticate a caller
-  // and call external services; none of that can happen at build time.
-  await connection();
 
     const user = await requireUser();
     const db = createAdminClient();
@@ -205,31 +208,6 @@ export async function PUT() {
   // and call external services; none of that can happen at build time.
   await connection();
   return methodNotAllowed(["GET", "POST"]);
-}
-
-/**
- * The credit estimate shown before a job starts.
- *
- * Deliberately conservative: it prices the whole clip budget at the higher
- * rate when the source may need it, so the reservation cannot be too small.
- * The actual charge is computed from what the provider confirms it
- * processed, and anything held above that comes back.
- */
-function estimateCredits(args: {
-  durationSeconds: number;
-  clipCount: number;
-  clipLengthSeconds: number;
-  elevated: boolean;
-}): number {
-  const sourceMinutes = args.durationSeconds / 60;
-  const clipMinutes = (args.clipCount * args.clipLengthSeconds) / 60;
-
-  const sourceCost = sourceMinutes * 0.03;
-  const clipRate = args.elevated ? 0.08 : 0.03;
-  const clipCost = clipMinutes * clipRate;
-
-  const worstCase = Math.max(sourceCost, clipCost);
-  return Math.max(1, costToCredits(worstCase));
 }
 
 /**

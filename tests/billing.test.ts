@@ -4,6 +4,7 @@ import {
   clipMinutes,
   clipMinuteRate,
   costToCredits,
+  estimateJob,
   preflight,
   providerCost,
   type JobUsage,
@@ -195,5 +196,94 @@ describe("preflight", () => {
     expect(verdict.standardRate).toBe(true);
     expect(verdict.elevatedReason).toBeNull();
     expect(verdict.explanation).toBeTruthy();
+  });
+});
+
+describe("the estimate shown before a job", () => {
+  it("prices a standard source by its length, however many clips are asked for", () => {
+    const three = estimateJob({
+      durationSeconds: 42 * 60,
+      clipCount: 3,
+      clipLengthSeconds: 60,
+      elevated: false,
+    });
+    const twenty = estimateJob({
+      durationSeconds: 42 * 60,
+      clipCount: 20,
+      clipLengthSeconds: 60,
+      elevated: false,
+    });
+
+    expect(three.basis).toBe("source_minutes");
+    expect(three.estimate).toBe(42);
+    expect(twenty.estimate).toBe(42);
+  });
+
+  it("holds the estimate plus the buffer, capped at five credits", () => {
+    const long = estimateJob({
+      durationSeconds: 42 * 60,
+      clipCount: 5,
+      clipLengthSeconds: 60,
+      elevated: false,
+    });
+    expect(long.buffer).toBe(5);
+    expect(long.reservation).toBe(47);
+
+    const short = estimateJob({
+      durationSeconds: 5 * 60,
+      clipCount: 5,
+      clipLengthSeconds: 60,
+      elevated: false,
+    });
+    expect(short.estimate).toBe(5);
+    expect(short.buffer).toBe(1);
+    expect(short.reservation).toBe(6);
+  });
+
+  it("uses the clip budget when that is the greater figure", () => {
+    const standard = estimateJob({
+      durationSeconds: 2 * 60,
+      clipCount: 20,
+      clipLengthSeconds: 90,
+      elevated: false,
+    });
+    expect(standard.basis).toBe("clip_minutes");
+    expect(standard.estimate).toBe(30);
+  });
+
+  it("uses the elevated clip-minute rate for a source that may need it", () => {
+    const elevated = estimateJob({
+      durationSeconds: 5 * 60,
+      clipCount: 20,
+      clipLengthSeconds: 90,
+      elevated: true,
+    });
+    // 30 clip minutes at $0.08 is 80 credits; 5 source minutes is 5.
+    expect(elevated.basis).toBe("clip_minutes");
+    expect(elevated.estimate).toBe(80);
+    expect(elevated.elevated).toBe(true);
+  });
+
+  it("bills only the first three hours of a longer recording", () => {
+    const long = estimateJob({
+      durationSeconds: 4 * 3600,
+      clipCount: 5,
+      clipLengthSeconds: 60,
+      elevated: false,
+    });
+    expect(long.truncated).toBe(true);
+    expect(long.billableSourceSeconds).toBe(3 * 3600);
+    expect(long.estimate).toBe(180);
+  });
+
+  it("never estimates less than one credit", () => {
+    const tiny = estimateJob({
+      durationSeconds: 10,
+      clipCount: 1,
+      clipLengthSeconds: 15,
+      elevated: false,
+    });
+    expect(tiny.estimate).toBe(1);
+    expect(tiny.reservation).toBe(2);
   });
 });
