@@ -54,7 +54,7 @@ carry link tokens.
 | `AuthHeading` | Optional status mark, `Eyebrow`, the single `h1`, the lede. `AuthSwitch` is the line under a form that links to the other one |
 | `AuthPanel` | The `rounded-tile bg-surface` block a form or state sits in |
 | `AuthSteps` | Upload / Generate / Download strip under the sign-up form |
-| `Field` | Labelled input: white, 3.25 rem, 20 px text (16 px after the root scale, so iOS does not zoom), violet focus ring, error ring. The error replaces the hint and is wired through `aria-invalid` + `aria-describedby` |
+| `Field` | Labelled input: white, 3.25 rem, 20 px text (1.25 rem, so iOS does not zoom), violet focus ring, error ring. The error replaces the hint and is wired through `aria-invalid` + `aria-describedby` |
 | `PasswordField` | `Field` plus a real `<button>` toggle with `aria-pressed`, `aria-controls` and a polite live region |
 | `PasswordMeter` | Four bars, a label and the `PASSWORD_RULES` list, scored by `lib/auth/password.ts`. Advises; it never blocks |
 | `TermsCheckbox` | The accept-terms box. The Terms link opens the page without toggling the box |

@@ -21,9 +21,9 @@ type FieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "className"> & {
  * Focus is a solid violet ring rather than the global outline so the ring
  * hugs the field's own radius.
  *
- * Text is set at 16px. The site runs at an 80% root scale, so this is the one
- * place the scale is deliberately broken: below 16px, mobile Safari zooms the
- * viewport when a field is focused and never zooms back out.
+ * Text is set at 1.25rem (20px), a step above body text. Anything under 16px
+ * makes mobile Safari zoom the viewport when a field is focused and never
+ * zoom back out.
  *
  * Error text replaces the hint rather than stacking under it, so a field with
  * a mistake in it does not grow and push the rest of the form down.
