@@ -7,6 +7,14 @@ Built on the Phase 1–3 system: the same tokens, the same `Button`/`Section`
 primitives, the same `(group)` route convention, the same Zod validation
 approach. Nothing in this phase introduces a second design language.
 
+> **Updated 4 December 2026.** This is the Phase 4 record, when there was no
+> backend. The backend phase and the upload rebuild have since changed three
+> things, and the sections below describe what the application does now:
+> the shell resolves a real session (§2), the upload workflow uploads and
+> measures for real (§4), and the estimator lives in `lib/clipsdk/billing.ts`
+> (§7). §1 is kept as written, as the record of the constraint that shaped
+> the phase.
+
 ---
 
 ## 1. The constraint that shaped everything
@@ -47,10 +55,9 @@ go stale, and the whole band disappears when `DASHBOARD_BACKEND.ready` flips.
 ```
 ┌────────────┬──────────────────────────────────────────┐
 │  sidebar   │  top bar (64 px, sticky)                 │
-│  232 px    ├──────────────────────────────────────────┤
-│  (76 px    │  backend notice                          │
-│  collapsed)├──────────────────────────────────────────┤
-│            │  <main> — max-w-[82rem], 24–32 px gutter  │
+│  256 px    ├──────────────────────────────────────────┤
+│  (76 px    │  <main> — max-w-[92rem], 24–32 px gutter  │
+│  collapsed)│                                          │
 └────────────┴──────────────────────────────────────────┘
 ```
 
@@ -58,9 +65,9 @@ go stale, and the whole band disappears when `DASHBOARD_BACKEND.ready` flips.
 
 | Property | Value |
 | --- | --- |
-| Expanded width | 232 px — **16.1 % of 1440, 15.1 % of 1536**, inside the 15–16 % the reference calls for |
-| Collapsed width | 76 px, icons only, expand control on its own centred row |
-| Below `lg` | Off-canvas drawer, 272 px, `-translate-x-full` when closed |
+| Expanded width | 256 px (`16rem`) |
+| Collapsed width | 76 px (`4.75rem`), icons only, expand control on its own centred row |
+| Below `lg` | Off-canvas drawer, 272 px (`17rem`), `-translate-x-full` when closed |
 | Surface | `#FFFFFF` with a 1 px `--color-line` right border |
 | Selected item | `bg-violet-light` + `text-ink` + violet icon, `rounded-control` |
 | Icons | 18 px line icons from `ui/Icons.tsx`, never filled |
@@ -94,8 +101,32 @@ balance · profile.
 bell that never rings is furniture that implies a feature. It is added in
 the phase that produces something to notify about.
 
-The credit chip shows `—`, with an `sr-only` "Credit balance:" prefix so the
-em dash is announced with context rather than as a stray character.
+The credit chip shows the available balance, or `—` when it could not be
+read, with an `sr-only` "Credit balance:" prefix so the em dash is announced
+with context rather than as a stray character.
+
+### Session, loading and sign-out
+
+`app/(dashboard)/layout.tsx` renders `<Suspense fallback={<DashboardLoading />}>`
+around `AuthenticatedShell`. The fallback is the static shell — "Loading your
+workspace…" — and the session, the balance and the account are resolved at
+request time inside it.
+
+There is no proxy in front of the application, so `AuthenticatedShell` is
+the one place that decides whether a visitor may see it. A signed-out
+visitor gets `SignInRequired`, a sign-in panel, not a redirect: a redirect
+thrown from inside the boundary cannot be prefetched, and someone following
+a link to a project should be told what is happening rather than bounced.
+
+The frame is `relative h-[100dvh] overflow-hidden` and the content column is
+the only thing that scrolls. `relative` is load-bearing: visually hidden
+controls are absolutely positioned, and without a positioned ancestor they
+would be laid out against the page and stretch the document behind the
+column.
+
+**Sign out** is a POST form to `/api/auth/signout`, which clears the session
+cookies and answers `303` with a relative `Location: /login`. A link to
+`/login` would show the sign-in form while leaving the customer signed in.
 
 ### Drawer behaviour
 
@@ -132,9 +163,10 @@ state on mount, so there is no flash and no cascading render.
 | `/dashboard/settings/profile` | Name, email, verification status | — |
 | `/dashboard/settings/security` | Password, sessions, account deletion | — |
 
-Every list page is statically prerendered; the three detail routes are
-Partial Prerender with `export const instant = false`, so Phase 6 can call
-`notFound()` and get a real 404 rather than a soft one.
+Every route is Partial Prerender: the shell and the page heading are static,
+and the session, the balance and the data stream inside `<Suspense>`. The
+three detail routes also set `export const instant = false`, so `notFound()`
+produces a real 404 rather than a soft one.
 
 ---
 
@@ -150,29 +182,46 @@ updates as the settings change.
 3. Generation settings   every range read from CLIPSDK
    ────────────────────────────────────────────────
    Estimated cost        sticky, right column, xl+
-   Generate Clips
+   Upload video  →  Generate Clips
 ```
 
 ### Source
 
-**File.** Drag-and-drop or browse. On selection the browser reads the real
-duration and pixel dimensions from a local object URL — no upload, no
-guess. That measured duration is what the credit estimate is computed from.
-When a container cannot be parsed locally the panel says the estimate is
-unavailable until the provider measures it, rather than inventing a length.
+**File.** Drag-and-drop or browse. On selection the browser reads the
+duration and pixel dimensions from a local object URL, and the panel shows
+an **estimated** cost from them. Choosing a file starts nothing.
+
+**Upload video** then does three things, in this order:
+
+1. `POST /api/uploads/presign` creates the project (or checks the one that
+   was named) and the `source_videos` row, and returns a presigned PUT URL.
+2. The browser PUTs the bytes straight to R2 with `XMLHttpRequest`, so
+   progress is real and the transfer can be cancelled.
+3. `POST /api/uploads/complete` checks that the object exists, is not empty
+   and matches the declared size, then **measures it** — duration, frame
+   size, frame rate, bitrate and codec, read from the head and tail of the
+   file by `lib/storage/probe.ts`. The cost panel switches to **Measured**
+   and is recalculated from those figures.
+
+A failed step says which step failed and offers **Try again**. A retry
+reuses the destination already issued for that file, so a failed transfer
+does not create a second project or a second record.
+
+Only then does **Generate Clips** appear. Uploading costs nothing, and the
+upload never starts a job.
 
 Accepted formats, size cap and duration cap are all rendered from
 `CLIPSDK.source`, so the copy cannot drift from the validator.
 
-**Link.** Only the sources ClipSDK documents: YouTube, TikTok, Twitch, and
-direct links to a video file. `validateSourceUrl()` requires `https:` and an
-allow-listed host or a known video extension. Arbitrary URLs are rejected
-with a reason, and the field says so before anything is typed.
+**Link.** The tab is shown but not offered. ClipSDK can fetch a video from
+a link, but its length is not known until it has been fetched, and Zybble
+never starts a job without a price. The tab says what would be accepted
+(`URL_IMPORT.platforms`) and why it is off.
 
 ### Settings
 
 Every control's bounds come from `lib/dashboard/clipsdk.ts`, which records
-the documented limits and the date they were verified (2 December 2026).
+the documented limits and the date they were verified (3 December 2026).
 There are no hard-coded numbers in the form.
 
 | Control | Range |
@@ -188,30 +237,42 @@ There are no hard-coded numbers in the form.
 
 ### Cost
 
-Shown before submission, with the arithmetic on screen:
+Shown as an estimate before anything is uploaded, and again — measured —
+after:
 
 ```
-Source length        1 h 24 min
-Billed minutes       84
-Rate                 1 credit / min
-Reserved while running  89 credits
+14 credits                              Measured
+Source length        1 min
+Priced on            Clip minutes
+Held while running   16 credits
+Your balance         123 credits
 ```
 
-and four sentences next to it stating that the provider bills on source
-length rather than clip count, that starting a job reserves rather than
-spends, that settlement uses the duration ClipSDK confirms it processed, and
-that a failed or cancelled job releases the whole reservation.
+`estimateJob()` in `lib/clipsdk/billing.ts` produces the number, on the
+screen and in `POST /api/generations`, so the figure the customer confirms
+is the figure that is held. It is the larger of the source minutes and the
+clip budget at the rate for this file, and never less than 1 credit.
 
-`Generate Clips` is unavailable until a source exists and the settings
-validate, with the reason stated underneath — never a silently dead button.
+**How this is calculated** is a closed disclosure next to the number: four
+sentences stating that the provider bills on source length rather than clip
+count, that starting a job holds rather than spends, that settlement uses
+what ClipSDK confirms it processed, and that a failed or cancelled job
+releases the whole hold. It is closed so that the action underneath stays in
+view on a laptop screen.
+
+The one action is unavailable until it can be taken, with the reason stated
+underneath — never a silently dead button. When the balance will not cover
+the hold, the panel says so before the upload as well as after it, with a
+link to top up.
 
 ### Upload progress
 
-Progress, success and failure are real components driven by `uploadState`.
-The controller stops at the point where it would request a presigned URL,
-because that endpoint does not exist, and says so. **No progress bar is
-animated against a request that is not happening.** The four phases can be
-opened for review in development with `?__upload=preparing|uploading|complete|failed`.
+Progress, success and failure are real components driven by the upload
+state: preparing, uploading (bytes sent of total, and cancel), checking, and
+failed (which step, and **Try again**). **No progress bar is animated
+against a request that is not happening.** The four phases can be opened for
+review in development with `?__upload=preparing|uploading|confirming|failed`;
+the parameter does nothing in a production build.
 
 ---
 
@@ -276,22 +337,24 @@ Clip detail is a two-column layout with the player sticky on the left:
 
 ## 7. Credits
 
-`lib/dashboard/credits.ts` is the single source of truth. The same module
-generates the estimate on the upload page and the rules on `/dashboard/credits`,
-so the promise and the arithmetic cannot drift.
+`estimateJob()` in `lib/clipsdk/billing.ts` is the single source of the
+arithmetic: the upload page and `POST /api/generations` both call it, so the
+figure shown and the figure held cannot drift. `lib/dashboard/credits.ts`
+holds the policy and renders the rules on `/dashboard/credits` from the same
+constants.
 
 | Rule | Behaviour |
 | --- | --- |
-| Estimate | 1 credit per **started source minute**, rounded up, minimum 1 |
+| Estimate | the larger of **started source minutes** and the clip budget at the rate for the file, rounded up, minimum 1 |
 | Reservation | estimate + min(5, 10 % of estimate) |
 | Settlement | against the duration the provider confirms it processed |
 | Overage | never deducted — Zybble absorbs anything above the reservation |
 | Failure | whole reservation released, nothing charged |
 | Expiry | none |
 
-> **Open commercial decision.** `creditsPerSourceMinute` is a pricing choice,
-> not a technical one. `CREDIT_POLICY.rateConfirmedBy` and `rateConfirmedAt`
-> are both `null` and must be filled in by the owner before launch. The rate
+> **Commercial decision, recorded.** `creditsPerSourceMinute` is a pricing
+> choice, not a technical one. `CREDIT_POLICY.rateConfirmedBy` records it as
+> confirmed against ClipSDK's published pricing on 3 December 2026. The rate
 > is displayed on `/dashboard/credits` so it is never hidden, and the UI
 > states that a change applies to jobs started afterwards, never
 > retroactively.
