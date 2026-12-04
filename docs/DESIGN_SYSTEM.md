@@ -82,13 +82,12 @@ Scale is a 1.25 major third, tuned to ~90% of the reference density.
 
 ### Fluid display utilities
 
-Defined as `@utility` so they clamp cleanly from 360 px to 1440 px without
-media-query steps:
+Defined as theme tokens, so they clamp cleanly without media-query steps:
 
 | Utility | Clamp | Line height | Tracking |
 | --- | --- | --- | --- |
-| `.text-display` | `clamp(2.125rem, 1.05rem + 4.78vw, 3.75rem)` | 1.04 | −0.032em |
-| `.text-section` | `clamp(1.75rem, 1.18rem + 2.53vw, 2.625rem)` | 1.08 | −0.028em |
+| `.text-display` | `clamp(2.25rem, 1.1rem + 4.1vw, 5.5rem)` | 1.02 | −0.036em |
+| `.text-section` | `clamp(2rem, 1.2rem + 2.3vw, 3.4375rem)` | 1.06 | −0.035em |
 | `.text-subsection` | `clamp(1.375rem, 1.1rem + 1.22vw, 1.875rem)` | 1.14 | −0.025em |
 
 Headings use `text-wrap: balance`; paragraphs use `text-wrap: pretty`.
@@ -224,19 +223,22 @@ shadow or type size.
 | --- | --- | --- |
 | Column | `max-w-[26rem]` (416 px) | A single-column form reads badly wider than this |
 | Input height | 3.25 rem (52 px) | Taller than the site's 44 px control — these are the most-typed fields on the site |
-| Input text | 20 px (16 px after the 80 % root scale) | Anything under 16 px makes iOS Safari zoom the viewport on focus |
+| Input text | 1.25 rem (20 px) | A step above body text, and well over the 16 px below which iOS Safari zooms the viewport on focus |
 | Submit height | 3.25 rem | Matches the input, full width |
 | Vertical centring | `justify-center` with `sm:pb-20` | The column reads as centred without sitting on the optical centre line |
 
 #### The scroll contract
 
 There is no fixed frame and no second scroll region. The document scrolls as
-one page, and the layout only has to hold two things: from `md` the short
-screens (sign in, forgot password, reset, callback) fit in one viewport, and
-at 390 px the submit button stays above the fold — measured at y 460–693 of
-844. Sign-up is the one screen that is taller than a phone viewport, because
-it carries five fields, the password meter, the terms box and the steps
-strip; it scrolls, like any long form.
+one page, and the layout only has to hold two things: the short screens fit a
+desktop viewport, and on a phone the submit button stays above the fold.
+Measured at 1440×900, sign-in and forgot-password are exactly 900 px tall;
+reset-password is 967 px, verify-email 1,156 px and sign-up 1,548 px, so those
+scroll a little, like any form. At 390×844 the submit button sits at y 484–662
+on sign-in, forgot-password and reset-password, and at y 747–799 on
+verify-email. Sign-up is the one screen whose submit is below the fold on a
+phone — it carries five fields, the password meter, the terms box and the
+steps strip.
 
 #### Two validation rules that are layout decisions
 

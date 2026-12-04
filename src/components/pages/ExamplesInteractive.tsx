@@ -91,8 +91,8 @@ export function SourceTimeline({
       </div>
 
       {/* the clips */}
-      <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-        <ul className="flex flex-col gap-2">
+      <div className="mt-4 grid gap-4 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+        <ul className="flex min-w-0 flex-col gap-2">
           {moments.map((moment, index) => {
             const selected = moment.id === active.id;
             return (
@@ -116,7 +116,7 @@ export function SourceTimeline({
                     {index + 1}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-base font-medium">{moment.title}</span>
+                    <span className="block text-base font-medium">{moment.title}</span>
                     <span
                       className={cn(
                         "block text-xs tabular-nums",

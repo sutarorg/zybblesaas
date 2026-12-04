@@ -6,8 +6,8 @@ import { cn } from "@/lib/cn";
  *
  * One flat style, drawn from the brand tokens: grey tiles, white cards, ink
  * line work and a single violet accent. Every drawing is a plain inline SVG
- * so it scales with the 80% root font size, ships no image request, and
- * stays crisp on any display.
+ * so it scales with the root font size, ships no image request, and stays
+ * crisp on any display.
  *
  * Each illustration is `aria-hidden` by default because it sits beside copy
  * that already says the same thing. Pass `label` when a drawing carries
