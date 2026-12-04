@@ -1,5 +1,4 @@
 import { connection } from "next/server";
-import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -15,7 +14,7 @@ import { createClient } from "@/lib/supabase/server";
  * something else loaded a URL would be a real bug. The sidebar link posts
  * through a small form.
  */
-export async function POST(request: Request) {
+export async function POST() {
   // Marks the handler as request-scoped under Cache Components.
   await connection();
 
@@ -24,5 +23,12 @@ export async function POST(request: Request) {
   // outcome this route exists to produce.
   await supabase.auth.signOut().catch(() => undefined);
 
-  return NextResponse.redirect(new URL("/login", request.url), { status: 303 });
+  // A relative `Location` is resolved by the browser against the page the
+  // form was submitted from. An absolute URL built from the request would
+  // carry whatever host the server saw, which behind a proxy is not always
+  // the one the customer is using.
+  return new Response(null, {
+    status: 303,
+    headers: { Location: "/login" },
+  });
 }
