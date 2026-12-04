@@ -23,21 +23,31 @@ export const SITE = {
    * real, owner-confirmed handles are added here.
    */
   social: [] as Array<{ label: string; href: string; icon: "x" | "youtube" | "linkedin" }>,
-  /** Confirmed in Phase 6 — the contact form posts here once wired. */
-  supportEmail: "support@zybble.com",
+  /**
+   * The address a visitor can write to directly. It is the same inbox the
+   * contact form delivers to (see `CONTACT.inbox` below), so a message sent
+   * either way reaches the same place.
+   */
+  supportEmail: "tejassutar.business@gmail.com",
 } as const;
 
 /**
  * Contact delivery.
  *
- * Phase 1 is frontend only, so `endpointReady` is false and the form tells the
- * visitor plainly that delivery is not connected rather than faking a success
- * response. Phase 6 flips this to true and supplies the real endpoint; the
- * submitting / success / error states in ContactForm then run for real.
+ * The public form posts straight to Web3Forms, which emails each submission to
+ * the inbox its access key is registered to. The key is public by design: it
+ * authorises delivery to that one inbox and nothing else, so it belongs in the
+ * page rather than behind a route that would only add a hop.
  */
 export const CONTACT = {
-  endpointReady: false,
-  endpoint: "/api/contact",
+  endpoint: "https://api.web3forms.com/submit",
+  accessKey: "05b0c5ca-dd84-41c9-9611-304238cb58de",
+  /**
+   * The inbox submissions are delivered to, and the fallback address shown
+   * when the form cannot reach Web3Forms. Keep it equal to
+   * `SITE.supportEmail` above.
+   */
+  inbox: "tejassutar.business@gmail.com",
 } as const;
 
 /**

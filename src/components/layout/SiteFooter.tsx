@@ -15,7 +15,7 @@ const SOCIAL_ICONS = {
 } as const;
 
 /**
- * Footer: brand block, three link columns, a legal row and a cookie link.
+ * Footer: brand block, three link columns and a legal row.
  *
  * Social icons render only for profiles the owner has confirmed in
  * SITE.social — an icon pointing nowhere is worse than no icon.
@@ -94,19 +94,6 @@ export function SiteFooter() {
             One upload. Short clips you can actually use.
           </p>
         </div>
-
-        {/* No consent tool is installed yet, so this points at the cookie
-            section of the Privacy Policy rather than opening a dialog that
-            would have nothing to save. Swap it for the consent tool's own
-            trigger when one is added. */}
-        <p className="mt-11 text-center">
-          <Link
-            href="/privacy#cookies"
-            className="text-[1.15625rem] text-body underline decoration-line-strong underline-offset-4 transition-colors duration-150 hover:text-ink"
-          >
-            Cookie preferences
-          </Link>
-        </p>
       </div>
     </footer>
   );

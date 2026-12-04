@@ -255,6 +255,15 @@
   }
 }
 
+/* Thin, quiet scrollbars for the application frame.
+   `scrollbar-width` is not inherited, so the class goes on each scrolling
+   element — the content column and the navigation rail — rather than on
+   their wrapper. */
+@utility thin-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-strong) transparent;
+}
+
 /* Hides a native scrollbar without removing scrollability */
 @utility no-scrollbar {
   scrollbar-width: none;

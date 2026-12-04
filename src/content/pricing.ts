@@ -54,16 +54,16 @@ export const CREDIT_PACKS: CreditPack[] = [
  * Wording is hedged exactly where the underlying capability is not yet
  * confirmed by the implemented product (see CAPABILITIES in content/site.ts).
  * The lines are grouped so a card stays scannable: seven lines, each one a
- * single idea, with nothing dropped.
+ * short phrase, with nothing dropped.
  */
 export const INCLUDED_IN_EVERY_PACK: string[] = [
-  "AI video generation and highlight detection",
-  "Multiple clip generation",
-  "Automatic captions, with supported customization",
-  "Supported reframing and aspect ratios",
-  "Clip preview and basic customization",
-  "MP4 downloads, plus SRT and VTT exports where available",
-  "Access to the complete product",
+  "AI highlight detection",
+  "Multiple clips per video",
+  "Automatic captions",
+  "Reframing and aspect ratios",
+  "Clip previews",
+  "MP4, SRT and VTT downloads",
+  "Every feature included",
 ];
 
 export function pricePerCredit(pack: CreditPack): string {

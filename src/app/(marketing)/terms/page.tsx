@@ -241,7 +241,6 @@ export default function TermsPage() {
         title="Terms of Service"
         lede="What the service does, what you promise about the content you upload, how credits and payments work, and the limits of what we promise in return."
         updated="3 December 2026"
-        draftNote="This is a working draft. It has not been reviewed by a lawyer and it is not legal advice. The liability, indemnity and governing-law sections in particular must be settled for the jurisdictions the service is offered in before launch."
         blocks={BLOCKS}
         art={<DocumentIllustration />}
         aside={

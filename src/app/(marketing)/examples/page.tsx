@@ -17,6 +17,7 @@ import {
   SourceTimeline,
   type Moment,
 } from "@/components/pages/ExamplesInteractive";
+import { ClipCarousel } from "@/components/marketing/ClipCarousel";
 import {
   ClipAnatomyIllustration,
   ReframeIllustration,
@@ -255,6 +256,16 @@ export default function ExamplesPage() {
             </Tile>
           ))}
         </div>
+      </Section>
+
+      <Section
+        id="sample-clips"
+        eyebrow="Sample clips"
+        title="Ten finished clips,"
+        accent="straight from the carousel."
+        lede="The same row that runs on the home page: ten clips cut from long recordings, each one captioned and framed vertically. Select a clip to play it."
+      >
+        <ClipCarousel />
       </Section>
 
       <Section

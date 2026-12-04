@@ -67,14 +67,41 @@ export const dashboardActions = {
     contentType: string;
     sizeBytes: number;
     projectId?: string;
-  }): Promise<ActionResult<{ uploadUrl: string; sourceVideoId: string }>> {
+    projectName?: string;
+  }): Promise<
+    ActionResult<{
+      uploadUrl: string;
+      sourceVideoId: string;
+      objectKey: string;
+      /** Must be sent as `Content-Type` on the PUT; the signature covers it. */
+      contentType: string;
+    }>
+  > {
     return call("/api/uploads/presign", args, "Preparing the upload");
   },
 
+  /**
+   * Tells the server the bytes landed, and gets back what the server
+   * measured about the file. `durationSeconds` is the browser's own reading,
+   * used only when the server cannot read the container.
+   */
   async completeUpload(args: {
     sourceVideoId: string;
     objectKey: string;
-  }): Promise<ActionResult> {
+    durationSeconds?: number | null;
+  }): Promise<
+    ActionResult<{
+      source: {
+        durationSeconds: number | null;
+        measured: boolean;
+        width: number | null;
+        height: number | null;
+        frameRate: number | null;
+        bitrate: number | null;
+        codec: string | null;
+      };
+    }>
+  > {
     return call("/api/uploads/complete", args, "Confirming the upload");
   },
 

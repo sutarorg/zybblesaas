@@ -63,6 +63,10 @@ export type AuthenticatedUser = {
   id: string;
   email: string;
   emailConfirmed: boolean;
+  /** When the address was confirmed, as Supabase reports it. */
+  emailConfirmedAt: string | null;
+  /** The name given at sign-up, if any. */
+  fullName: string | null;
 };
 
 /**
@@ -80,10 +84,15 @@ export async function currentUser(): Promise<AuthenticatedUser | null> {
 
   if (!user) return null;
 
+  const fullName = user.user_metadata?.full_name;
+
   return {
     id: user.id,
     email: user.email ?? "",
     emailConfirmed: Boolean(user.email_confirmed_at),
+    emailConfirmedAt: user.email_confirmed_at ?? null,
+    fullName:
+      typeof fullName === "string" && fullName.trim() ? fullName.trim() : null,
   };
 }
 
@@ -93,6 +102,40 @@ export async function requireUser(): Promise<AuthenticatedUser> {
     throw new AuthError(
       "unauthenticated",
       "You need to be signed in to do that.",
+    );
+  }
+  return user;
+}
+
+/**
+ * Resolves the caller and confirms their account may start new work.
+ *
+ * `suspended` and `deactivated` are the two statuses the schema describes
+ * as blocking work, and a customer in either keeps a valid session — so the
+ * check cannot live in the sign-in path. It belongs on the two actions that
+ * spend the account's storage and credits: uploading a source video and
+ * starting a generation.
+ *
+ * A missing profile is not a block: the row is created on first use. A
+ * failed read is not a block either — a database blip must not stop a
+ * customer from work they are entitled to — but it is logged.
+ */
+export async function requireActiveUser(): Promise<AuthenticatedUser> {
+  const user = await requireUser();
+  const { data, error } = await createAdminClient()
+    .from("profiles")
+    .select("status")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (error) {
+    console.error("[authz] could not read the account status:", error.message);
+    return user;
+  }
+  if (data?.status === "suspended" || data?.status === "deactivated") {
+    throw new AuthError(
+      "forbidden",
+      "This account cannot start new work. Contact support if that looks wrong.",
     );
   }
   return user;

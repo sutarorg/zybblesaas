@@ -6,8 +6,11 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { cn } from "@/lib/cn";
 import { resolveRoute } from "@/content/dashboard-nav";
 import { DASHBOARD_BACKEND } from "@/lib/dashboard/capabilities";
+import { formatCredits } from "@/lib/dashboard/format";
+import type { Account, CreditBalance } from "@/lib/dashboard/types";
 import { Sidebar } from "./Sidebar";
 import { CommandSearch } from "./CommandSearch";
+import { ChatWidget } from "./ChatWidget";
 import {
   Alert,
   ChevronRight,
@@ -69,7 +72,17 @@ const collapseStore = {
  * Collapse state is remembered across navigations in localStorage, read
  * after mount so the server and client markup agree.
  */
-export function DashboardShell({ children }: { children: React.ReactNode }) {
+export function DashboardShell({
+  balance,
+  account,
+  children,
+}: {
+  /** The customer's credit balance, or null when it could not be read. */
+  balance: CreditBalance | null;
+  /** The signed-in customer, or null when there is no session. */
+  account: Account | null;
+  children: React.ReactNode;
+}) {
   const pathname = usePathname();
   const route = resolveRoute(pathname);
 
@@ -112,19 +125,29 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   }, [mobileOpen]);
 
   return (
-    <div className="min-h-[100dvh] bg-canvas">
+    // `relative` is load-bearing. Visually hidden controls (`sr-only`) are
+    // absolutely positioned, and without a positioned ancestor here their
+    // containing block would be the page itself: they would escape this
+    // frame's clipping and stretch the document to wherever the last one
+    // sits, so the whole shell would scroll behind the column that is meant
+    // to be the only thing that moves.
+    <div className="relative h-[100dvh] overflow-hidden bg-canvas">
       <Sidebar
         collapsed={collapsed}
         onToggleCollapse={toggleCollapse}
         mobileOpen={mobileOpen}
         onCloseMobile={() => setMobileOpen(false)}
         onOpenSearch={() => setSearchOpen(true)}
+        balance={balance}
+        account={account}
       />
       <CommandSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
 
       <div
         className={cn(
-          "flex min-h-[100dvh] flex-col transition-[padding] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]",
+          // The frame is the scroll container: the rail and the top bar stay
+          // where they are and only this column moves.
+          "thin-scrollbar flex h-full min-w-0 flex-col overflow-y-auto transition-[padding] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]",
           collapsed ? "lg:pl-[4.75rem]" : "lg:pl-[16rem]",
         )}
       >
@@ -173,8 +196,8 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             <Search className="size-4" />
           </button>
 
-          {/* Credit balance. Shows a placeholder, not a number, because there
-              is no account to count. */}
+          {/* Credit balance. A dash means it could not be read — a number
+              is never shown for a balance that is not known. */}
           <Link
             href="/dashboard/credits"
             data-credit-chip
@@ -183,7 +206,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           >
             <Wallet className="size-3.5 text-violet" />
             <span className="sr-only">Credit balance:</span>
-            <span className="font-medium tabular-nums text-ink">—</span>
+            <span className="font-medium tabular-nums text-ink">
+              {balance ? formatCredits(balance.available) : "—"}
+            </span>
             <span className="hidden text-muted sm:inline">credits</span>
           </Link>
 
@@ -202,10 +227,12 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         {/* ---- build notice ---- */}
         {!DASHBOARD_BACKEND.ready ? <BackendNotice /> : null}
 
-        <div className="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <div className="flex-1 px-4 py-6 pb-24 sm:px-6 lg:px-8 lg:py-8">
           <div className="mx-auto w-full max-w-[92rem]">{children}</div>
         </div>
       </div>
+
+      <ChatWidget email={account?.email} name={account?.fullName} />
     </div>
   );
 }

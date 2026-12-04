@@ -3,34 +3,44 @@ import { z } from "zod";
 import { requireUser } from "@/lib/authz";
 import { fail, ok, parseBody, toResponse } from "@/lib/api/respond";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { objectExists } from "@/lib/storage/r2";
+import { objectExists, readObjectRange } from "@/lib/storage/r2";
+import { probeVideo } from "@/lib/storage/probe";
+import { PROVIDER_MAX_DURATION_HOURS } from "@/lib/clipsdk/billing";
 
 /**
- * Confirms an upload finished.
+ * Confirms an upload finished, and measures what was uploaded.
  *
  * "The browser said it uploaded" is not evidence. This checks the object is
  * actually in R2 and that its size matches what was declared before the
  * record is marked complete — so a generation is never started against a
  * file that is not there.
+ *
+ * It then reads the file's real length, resolution, frame rate and codec
+ * from the stored bytes. Those decide what the job will cost, so the
+ * customer sees a figure measured from their file rather than one derived
+ * from what their browser claimed. A container this cannot parse (WebM,
+ * MKV) leaves the measurements null; the browser's own reading of the
+ * length is kept in that case, because the estimate needs one, and the
+ * final charge is always settled against what the provider confirms.
  */
 
 const schema = z.object({
   sourceVideoId: z.string().uuid(),
   objectKey: z.string().min(1).max(512),
+  /** What the browser read from the file. Used only when the probe cannot. */
+  durationSeconds: z
+    .number()
+    .positive()
+    .max(PROVIDER_MAX_DURATION_HOURS * 3600)
+    .optional(),
 });
 
 export async function POST(request: Request) {
-
   // Marks the handler as request-scoped under Cache Components, which
   // forbid the `dynamic` segment config. These routes authenticate a caller
   // and call external services; none of that can happen at build time.
   await connection();
   try {
-  // Marks the handler as request-scoped under Cache Components, which
-  // forbid the `dynamic` segment config. These routes authenticate a caller
-  // and call external services; none of that can happen at build time.
-  await connection();
-
     const user = await requireUser();
     const parsed = await parseBody(request, schema);
     if (!parsed.ok) return parsed.response;
@@ -81,12 +91,27 @@ export async function POST(request: Request) {
       );
     }
 
+    const measured = await measure(source.r2_object_key, stored.sizeBytes);
+    const durationSeconds =
+      measured.durationSeconds ?? parsed.data.durationSeconds ?? null;
+
     const { error: updateError } = await db
       .from("source_videos")
       .update({
         upload_status: "complete",
         size_bytes: stored.sizeBytes,
         ...(stored.contentType ? { mime_type: stored.contentType } : {}),
+        ...(durationSeconds !== null ? { duration_seconds: durationSeconds } : {}),
+        ...(measured.measured
+          ? {
+              probe_width: measured.width,
+              probe_height: measured.height,
+              probe_frame_rate: measured.frameRate,
+              probe_bitrate_bps: measured.bitrate,
+              probe_codec: measured.codec,
+              probed_at: new Date().toISOString(),
+            }
+          : {}),
       })
       .eq("id", sourceVideoId)
       .eq("user_id", user.id);
@@ -101,8 +126,59 @@ export async function POST(request: Request) {
       uploadComplete: true,
       sizeBytes: stored.sizeBytes,
       contentType: stored.contentType,
+      source: {
+        durationSeconds,
+        /** True when the figures below were read from the stored bytes. */
+        measured: measured.measured,
+        width: measured.width,
+        height: measured.height,
+        frameRate: measured.frameRate,
+        bitrate: measured.bitrate,
+        codec: measured.codec,
+      },
     });
   } catch (error) {
     return toResponse(error, "api/uploads/complete");
+  }
+}
+
+type Measurement = {
+  measured: boolean;
+  durationSeconds: number | null;
+  width: number | null;
+  height: number | null;
+  frameRate: number | null;
+  bitrate: number | null;
+  codec: string | null;
+};
+
+/**
+ * Reads the file's characteristics from its first and last 256 KB.
+ *
+ * A probe that fails is not an upload that failed: the file is in storage
+ * either way. It is reported as unmeasured, which prices the job at the
+ * conservative rate until the provider confirms what it processed.
+ */
+async function measure(
+  objectKey: string,
+  sizeBytes: number,
+): Promise<Measurement> {
+  try {
+    const result = await probeVideo({
+      totalBytes: sizeBytes,
+      read: (start, end) => readObjectRange(objectKey, start, end),
+    });
+    return { measured: !result.incomplete, ...result };
+  } catch (error) {
+    console.warn("[uploads] could not measure the file:", error);
+    return {
+      measured: false,
+      durationSeconds: null,
+      width: null,
+      height: null,
+      frameRate: null,
+      bitrate: null,
+      codec: null,
+    };
   }
 }

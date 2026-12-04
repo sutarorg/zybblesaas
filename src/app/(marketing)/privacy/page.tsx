@@ -262,7 +262,6 @@ export default function PrivacyPage() {
         title="Privacy Policy"
         lede="What Zybble collects, why, who processes it, how long it is kept, and how to exercise your rights."
         updated="3 December 2026"
-        draftNote="This is a working draft published so the product's data handling is documented. It has not been reviewed by a lawyer, it is not legal advice, and the items marked “to be confirmed” must be settled before the service is offered commercially."
         blocks={BLOCKS}
         art={<DocumentIllustration />}
         aside={

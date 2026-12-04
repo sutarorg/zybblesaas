@@ -52,6 +52,13 @@ export type CallbackInput = {
   code: string | null;
   /** Hashed email token — stateless, works from any device. Preferred. */
   tokenHash: string | null;
+  /**
+   * Implicit-flow session, delivered in the URL fragment rather than the
+   * query string. The fragment never reaches a server, so the page has to
+   * read it itself.
+   */
+  accessToken: string | null;
+  refreshToken: string | null;
   /** Supabase `EmailOtpType`: signup, email, recovery, invite, email_change. */
   type: string | null;
   /** Provider error passed back on the query string. */
@@ -72,6 +79,8 @@ export type AuthErrorCode =
   | "link_expired"
   | "link_invalid"
   | "link_already_used"
+  /** A PKCE link opened somewhere other than the browser that began the flow. */
+  | "link_other_browser"
   | "missing_code"
   | "session_missing"
   | "network"
@@ -124,6 +133,8 @@ export const AUTH_ERROR_MESSAGES: Record<AuthErrorCode, string> = {
     "This link isn't valid. It may have been altered in transit — request a new one.",
   link_already_used:
     "This link has already been used. If it worked, you can sign in now.",
+  link_other_browser:
+    "This link only works in the browser you started in. Open it there, or request a new one.",
   missing_code:
     "This page was opened without a valid authentication link.",
   session_missing:
@@ -156,6 +167,9 @@ export interface AuthClient {
   updatePassword(input: PasswordUpdateInput): Promise<AuthOutcome>;
   resendVerification(input: ResendVerificationInput): Promise<AuthOutcome>;
   completeCallback(input: CallbackInput): Promise<AuthOutcome<CallbackResult>>;
+  /** The signed-in user, or null. Revalidated against Supabase, not read
+   *  from the cookie. */
+  signedInUser(): Promise<{ id: string; email: string } | null>;
 }
 
 /* ------------------------------------------------------------- capabilities */
