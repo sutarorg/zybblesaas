@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { z } from "zod";
 import { requireUser } from "@/lib/authz";
+import { ensureAccount } from "@/lib/auth/account";
 import {
   clientIp,
   created,
@@ -104,6 +105,11 @@ export async function POST(request: Request) {
     }
 
     const db = createAdminClient();
+
+    // A customer who signed up before the profile trigger existed has an
+    // auth user and nothing else. Create the missing rows before writing, so
+    // the first upload does not depend on the order the migrations ran in.
+    await ensureAccount(user);
 
     // A project is created on demand so the customer does not have to make
     // one before uploading their first video.

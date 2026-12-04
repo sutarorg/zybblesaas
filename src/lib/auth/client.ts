@@ -42,6 +42,12 @@ import {
 function mapError(error: { message?: string } | null | undefined): Parameters<typeof authError>[0] {
   const message = (error?.message ?? "").toLowerCase();
 
+  // The user never sees the provider's wording, which makes a misclassified
+  // failure hard to diagnose. In development the browser console gets it.
+  if (process.env.NODE_ENV !== "production") {
+    console.warn("[auth] provider error:", error?.message ?? error);
+  }
+
   if (message.includes("rate limit") || message.includes("too many")) {
     return "rate_limited";
   }
@@ -58,6 +64,17 @@ function mapError(error: { message?: string } | null | undefined): Parameters<ty
     return "weak_password";
   }
   if (message.includes("expired")) return "link_expired";
+  // A PKCE code can only be exchanged by the browser that stored the
+  // verifier. Opened anywhere else — another device, a different browser, a
+  // webmail preview — the exchange fails with one of these.
+  if (
+    message.includes("code verifier") ||
+    message.includes("flow state") ||
+    message.includes("flow_state") ||
+    message.includes("pkce")
+  ) {
+    return "link_other_browser";
+  }
   if (message.includes("already been used") || message.includes("already used")) {
     return "link_already_used";
   }
@@ -180,6 +197,27 @@ export const authClient: AuthClient = {
       return authError("link_invalid");
     }
 
+    // ── implicit flow ──────────────────────────────────────────────────
+    // The session arrives in the URL fragment. It is accepted as-is: it was
+    // issued by Supabase for this redirect, and the fragment is not sent to
+    // the server, so nothing else can have consumed it.
+    if (input.accessToken && input.refreshToken) {
+      const { error } = await supabase.auth.setSession({
+        access_token: input.accessToken,
+        refresh_token: input.refreshToken,
+      });
+
+      if (error) return authError(mapError(error));
+
+      return {
+        status: "ok",
+        data: {
+          intent: intentFor(input.type),
+          next: next === "/" ? defaultNextFor(input.type) : next,
+        },
+      };
+    }
+
     // ── cross-device email link ────────────────────────────────────────
     // `token_hash` is the stateless path: it works from any device because
     // it carries no session. This is what the email templates link to.
@@ -203,7 +241,27 @@ export const authClient: AuthClient = {
     // ── same-browser PKCE code ─────────────────────────────────────────
     // Works only in the browser that began the flow, which is why
     // token_hash is preferred for email links.
+    //
+    // The browser client redeems `?code=` by itself while it initialises,
+    // then takes the code out of the address bar. So by the time this runs
+    // the exchange may already have happened — and redeeming it a second
+    // time fails on a verifier that has been consumed, which is exactly the
+    // "Verification failed" a working link used to produce. `getSession()`
+    // waits for that initialisation, so the session it returns is the
+    // result of it.
     if (input.code) {
+      const { data: existing } = await supabase.auth.getSession();
+      const codeStillInUrl =
+        typeof window !== "undefined" &&
+        new URLSearchParams(window.location.search).has("code");
+
+      if (existing.session && !codeStillInUrl) {
+        return {
+          status: "ok",
+          data: { intent: intentFor(input.type), next },
+        };
+      }
+
       const { error } = await supabase.auth.exchangeCodeForSession(input.code);
       if (error) return authError(mapError(error));
 
@@ -216,6 +274,14 @@ export const authClient: AuthClient = {
     // Nothing to act on. The page was opened directly, which happens when
     // someone follows a stale link or a mail client rewrites a URL.
     return authError("missing_code");
+  },
+
+  async signedInUser(): Promise<{ id: string; email: string } | null> {
+    const supabase = createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    return user ? { id: user.id, email: user.email ?? "" } : null;
   },
 };
 

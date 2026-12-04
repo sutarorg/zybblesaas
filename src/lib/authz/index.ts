@@ -63,6 +63,10 @@ export type AuthenticatedUser = {
   id: string;
   email: string;
   emailConfirmed: boolean;
+  /** When the address was confirmed, as Supabase reports it. */
+  emailConfirmedAt: string | null;
+  /** The name given at sign-up, if any. */
+  fullName: string | null;
 };
 
 /**
@@ -80,10 +84,15 @@ export async function currentUser(): Promise<AuthenticatedUser | null> {
 
   if (!user) return null;
 
+  const fullName = user.user_metadata?.full_name;
+
   return {
     id: user.id,
     email: user.email ?? "",
     emailConfirmed: Boolean(user.email_confirmed_at),
+    emailConfirmedAt: user.email_confirmed_at ?? null,
+    fullName:
+      typeof fullName === "string" && fullName.trim() ? fullName.trim() : null,
   };
 }
 

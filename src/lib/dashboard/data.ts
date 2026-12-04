@@ -12,6 +12,7 @@ import type {
 } from "./types";
 import { createClient } from "@/lib/supabase/server";
 import { currentUser } from "@/lib/authz";
+import { ensureAccount } from "@/lib/auth/account";
 import type { Database, Json } from "@/lib/supabase/database.types";
 
 /**
@@ -141,13 +142,24 @@ export const dashboardData = {
 
     try {
       const supabase = await createClient();
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("id, full_name, email, avatar_url, created_at, email_confirmed_at")
-        .eq("id", user.id)
-        .maybeSingle();
+      const read = () =>
+        supabase
+          .from("profiles")
+          .select("id, full_name, email, avatar_url, created_at, email_confirmed_at")
+          .eq("id", user.id)
+          .maybeSingle();
 
+      let { data, error } = await read();
       if (error) return failed<Account>();
+
+      // A signed-in customer with no profile row is an account that was
+      // created before the trigger in migration 0015 existed, not an
+      // unavailable backend. Create the row and read it again.
+      if (!data) {
+        await ensureAccount(user);
+        ({ data, error } = await read());
+        if (error) return failed<Account>();
+      }
       if (!data) return unavailable(NO_BACKEND);
 
       return ready<Account>({
@@ -219,13 +231,22 @@ export const dashboardData = {
 
     try {
       const supabase = await createClient();
-      const { data, error } = await supabase
-        .from("credit_accounts")
-        .select("available, reserved, lifetime_purchased, lifetime_spent")
-        .eq("user_id", user.id)
-        .maybeSingle();
+      const read = () =>
+        supabase
+          .from("credit_accounts")
+          .select("available, reserved, lifetime_purchased, lifetime_spent")
+          .eq("user_id", user.id)
+          .maybeSingle();
 
+      let { data, error } = await read();
       if (error) return failed<CreditBalance>();
+
+      // See `account()`: a missing balance row is a pre-0015 account.
+      if (!data) {
+        await ensureAccount(user);
+        ({ data, error } = await read());
+        if (error) return failed<CreditBalance>();
+      }
       if (!data) return unavailable(NO_BACKEND);
 
       return ready<CreditBalance>({

@@ -21,21 +21,29 @@ import { authRequest } from "./request";
  * Where every email link lands.
  *
  * The provider can arrive here in several conditions and each needs a
- * different thing said. Every state below is reachable from the query string,
- * so none of them is dead UI:
+ * different thing said. Every state below is reachable from the URL, so none
+ * of them is dead UI:
  *
  *   ?code=…                      processing, then whatever the provider says
  *   ?token_hash=…&type=signup    processing
+ *   #access_token=…&type=signup  processing (implicit flow — the fragment
+ *                                never reaches a server, so it is read here)
  *   ?error=…&error_code=…        a dead link, classified without echoing it
- *   (nothing recognisable)       this page was opened directly
+ *   (nothing recognisable)       this page was opened directly: "you are
+ *                                already signed in", or "this page needs an
+ *                                email link"
  *
  * Nothing here claims verification succeeded on its own. The success state is
  * shown only when the auth client returns `ok`.
  */
 
 type View =
+  /** Before the URL fragment has been read. Renders the same as processing. */
+  | { kind: "checking" }
   | { kind: "processing" }
   | { kind: "success"; next: string; intent: string }
+  /** Opened directly by someone who already has a session. */
+  | { kind: "signedIn"; next: string }
   | { kind: "failed"; code: AuthErrorCode };
 
 type Failure = {
@@ -66,6 +74,14 @@ const FAILURES: Record<AuthErrorCode, Failure> = {
     primary: { label: "Request a new link", href: "/forgot-password" },
     tone: "error",
     Icon: Alert,
+  },
+  link_other_browser: {
+    eyebrow: LINK_PROBLEM,
+    title: "This link was opened in a different browser",
+    body: "For security, a link only works in the browser it was requested from. Open it there, or request a new one and open that one here.",
+    primary: { label: "Request a new link", href: "/forgot-password" },
+    tone: "warning",
+    Icon: Lock,
   },
   link_already_used: {
     eyebrow: LINK_PROBLEM,
@@ -141,6 +157,26 @@ const FAILURES: Record<AuthErrorCode, Failure> = {
   },
 };
 
+/**
+ * Where "request a new link" should go.
+ *
+ * A dead link was either a password reset or an address verification, and
+ * the two are re-requested from different pages. Sending a sign-up
+ * verification to the forgot-password form would ask for something that
+ * cannot be sent.
+ */
+function primaryAction(
+  fallback: { label: string; href: string },
+  type: string | null,
+): { label: string; href: string } {
+  if (fallback.href !== "/forgot-password") return fallback;
+  if (type === "recovery") return fallback;
+  if (type === "signup" || type === "invite" || !type) {
+    return { label: "Resend verification", href: "/verify-email" };
+  }
+  return { label: "Go to sign in", href: "/login" };
+}
+
 /** Turns the provider's query-string error into one of our own codes. */
 function classifyProviderError(input: CallbackInput): AuthErrorCode | null {
   const haystack = [input.error, input.errorCode, input.errorDescription]
@@ -159,32 +195,120 @@ function classifyProviderError(input: CallbackInput): AuthErrorCode | null {
   return "unknown";
 }
 
+/** The keys Supabase puts in the URL fragment for the implicit flow. */
+const FRAGMENT_KEYS = [
+  "access_token",
+  "refresh_token",
+  "type",
+  "error",
+  "error_code",
+  "error_description",
+  "next",
+] as const;
+
 export function CallbackPanel() {
   const params = useSearchParams();
 
-  const input = useMemo<CallbackInput>(
-    () => ({
+  /**
+   * The URL fragment, read once.
+   *
+   * It does not exist while rendering on the server, so the first client
+   * render would differ from the server's if it were used in the markup.
+   * It is not: the panel starts in `checking` — drawn exactly like
+   * `processing` — and only the effect below, which never runs on the
+   * server, acts on what the fragment says.
+   */
+  const [fragment] = useState<Partial<Record<string, string>>>(() => {
+    if (typeof window === "undefined") return {};
+    const parsed = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    const found: Partial<Record<string, string>> = {};
+    for (const key of FRAGMENT_KEYS) {
+      const value = parsed.get(key);
+      if (value) found[key] = value;
+    }
+    return found;
+  });
+
+  const input = useMemo<CallbackInput>(() => {
+    const pick = (key: string) => params.get(key) ?? fragment[key] ?? null;
+    return {
       code: params.get("code"),
       tokenHash: params.get("token_hash"),
-      type: params.get("type"),
-      error: params.get("error"),
-      errorCode: params.get("error_code"),
-      errorDescription: params.get("error_description"),
-      next: params.get("next"),
-    }),
-    [params],
-  );
+      accessToken: fragment.access_token ?? null,
+      refreshToken: fragment.refresh_token ?? null,
+      type: pick("type"),
+      error: pick("error"),
+      errorCode: pick("error_code"),
+      errorDescription: pick("error_description"),
+      next: pick("next"),
+    };
+  }, [params, fragment]);
 
   const providerError = classifyProviderError(input);
-  const hasCredential = Boolean(input.code || (input.tokenHash && input.type));
+  const hasCredential = Boolean(
+    input.code ||
+      (input.tokenHash && input.type) ||
+      (input.accessToken && input.refreshToken),
+  );
 
-  const [view, setView] = useState<View>(() => {
-    if (providerError) return { kind: "failed", code: providerError };
-    if (!hasCredential) return { kind: "failed", code: "missing_code" };
-    return { kind: "processing" };
-  });
+  const [view, setView] = useState<View>({ kind: "checking" });
+  /** Null until the direct-visit session check has answered. */
+  const [hasSession, setHasSession] = useState<boolean | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const resultRef = useRef<HTMLDivElement>(null);
+
+  /**
+   * What the URL calls for, before anything has been requested.
+   *
+   * Derived rather than stored, so the decision cannot fall out of step with
+   * the URL it was made from.
+   */
+  const resolved: View =
+    view.kind !== "checking"
+      ? view
+      : providerError
+        ? { kind: "failed", code: providerError }
+        : hasCredential
+          ? { kind: "processing" }
+          : hasSession === null
+            ? { kind: "checking" }
+            : hasSession && input.type
+              // The browser client redeems `?code=` on its own and removes
+              // it from the address bar, so a link that has just been
+              // verified can arrive here with only `type` left in the URL.
+              ? {
+                  kind: "success",
+                  next: safeNextPath(input.next, "/dashboard"),
+                  intent: input.type,
+                }
+              : hasSession
+                ? {
+                    kind: "signedIn",
+                    next: safeNextPath(input.next, "/dashboard"),
+                  }
+                : { kind: "failed", code: "missing_code" };
+
+  // Opened directly, with nothing to verify. Someone who is already signed
+  // in should be told so and sent on, not shown a page that says the link is
+  // missing.
+  const directVisit = !providerError && !hasCredential;
+  useEffect(() => {
+    if (!directVisit) return;
+
+    let active = true;
+    void authClient
+      .signedInUser()
+      .then((user) => {
+        if (active) setHasSession(Boolean(user));
+      })
+      .catch(() => {
+        if (active) setHasSession(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [directVisit]);
 
   /**
    * The in-flight verification, not a "has started" boolean.
@@ -201,7 +325,7 @@ export function CallbackPanel() {
   );
 
   useEffect(() => {
-    if (view.kind !== "processing") return;
+    if (resolved.kind !== "processing") return;
 
     let active = true;
     pending.current ??= authRequest(() => authClient.completeCallback(input));
@@ -211,11 +335,23 @@ export function CallbackPanel() {
         if (!active) return;
 
         if (outcome.status === "ok") {
-          setView({
-            kind: "success",
-            next: safeNextPath(outcome.data.next, "/"),
-            intent: outcome.data.intent,
-          });
+          const recovery = outcome.data.intent === "recovery";
+          const next = recovery
+            ? "/reset-password"
+            : safeNextPath(outcome.data.next, "/");
+          setView({ kind: "success", next, intent: outcome.data.intent });
+
+          // Take the credential out of the address bar. A reload then shows
+          // "you are already signed in" instead of trying to redeem a
+          // single-use code a second time, and the code or token does not
+          // stay in the browser's history or in a screenshot.
+          const query =
+            next && next !== "/" ? `?next=${encodeURIComponent(next)}` : "";
+          window.history.replaceState(
+            null,
+            "",
+            window.location.pathname + query,
+          );
           return;
         }
         if (outcome.status === "not-implemented") {
@@ -232,14 +368,16 @@ export function CallbackPanel() {
     return () => {
       active = false;
     };
-  }, [input, view.kind]);
+  }, [input, resolved.kind]);
 
   // Move focus to the result so it is announced rather than silently swapped.
   useEffect(() => {
-    if (view.kind !== "processing") resultRef.current?.focus();
-  }, [view.kind]);
+    if (resolved.kind !== "processing" && resolved.kind !== "checking") {
+      resultRef.current?.focus();
+    }
+  }, [resolved.kind]);
 
-  if (view.kind === "processing") {
+  if (resolved.kind === "processing" || resolved.kind === "checking") {
     return (
       <div className="flex w-full max-w-[30rem] flex-col items-center">
         <AuthHeading
@@ -270,8 +408,9 @@ export function CallbackPanel() {
     );
   }
 
-  if (view.kind === "success") {
-    const recovery = view.intent === "recovery";
+  if (resolved.kind === "success" || resolved.kind === "signedIn") {
+    const recovery = resolved.kind === "success" && resolved.intent === "recovery";
+    const already = resolved.kind === "signedIn";
     return (
       <div
         ref={resultRef}
@@ -284,17 +423,25 @@ export function CallbackPanel() {
               <Check className="size-5" strokeWidth={2} />
             </StatusMark>
           }
-          eyebrow="Verified"
-          title={recovery ? "Link verified" : "Your email is verified"}
+          eyebrow={already ? "Signed in" : "Verified"}
+          title={
+            recovery
+              ? "Link verified"
+              : already
+                ? "You're already signed in"
+                : "Your email is verified"
+          }
           lede={
             recovery
               ? "You can set a new password now."
-              : "Your account is ready to use."
+              : already
+                ? "This page is only for email links, and you don't need one. Your account is ready to use."
+                : "Your account is ready to use."
           }
         />
         <div className="mt-7 w-full max-w-[22rem]">
           <ButtonLink
-            href={recovery ? "/reset-password" : view.next}
+            href={recovery ? "/reset-password" : resolved.next}
             size="lg"
             className="w-full"
             withArrow
@@ -306,10 +453,11 @@ export function CallbackPanel() {
     );
   }
 
-  const failure = FAILURES[view.code];
+  const failure = FAILURES[resolved.code];
   const { Icon } = failure;
+  const primary = primaryAction(failure.primary, input.type);
   // A second button that does what the first one does is noise.
-  const showSecondary = failure.primary.href !== "/login";
+  const showSecondary = primary.href !== "/login";
 
   return (
     <div
@@ -330,12 +478,12 @@ export function CallbackPanel() {
 
       <div className="mt-7 flex w-full max-w-[22rem] flex-col gap-2.5">
         <ButtonLink
-          href={failure.primary.href}
+          href={primary.href}
           size="lg"
           className="w-full"
           withArrow
         >
-          {failure.primary.label}
+          {primary.label}
         </ButtonLink>
         {showSecondary ? (
           <ButtonLink
