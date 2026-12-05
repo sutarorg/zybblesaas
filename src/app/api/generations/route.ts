@@ -17,6 +17,7 @@ import {
   type SourceCharacteristics,
 } from "@/lib/clipsdk/billing";
 import { startGeneration } from "@/lib/generation/orchestrator";
+import { generationParamsSchema } from "@/lib/dashboard/clipsdk";
 
 /**
  * Starts a generation, and lists them.
@@ -35,22 +36,16 @@ import { startGeneration } from "@/lib/generation/orchestrator";
  * nothing is sent.
  */
 
-const schema = z
-  .object({
-    sourceVideoId: z.string().uuid(),
-    clips: z.number().int().min(1).max(20),
-    minSeconds: z.number().int().min(10).max(90),
-    maxSeconds: z.number().int().min(10).max(90),
-    aspect: z.enum(["9:16", "1:1", "4:5", "16:9"]),
-    reframe: z.enum(["auto", "center", "none"]),
-    captions: z.enum(["bold", "karaoke", "minimal", "none"]),
-    language: z.string().trim().max(20).optional(),
-    prompt: z.string().trim().max(500).optional(),
-  })
-  .refine((value) => value.maxSeconds >= value.minSeconds + 5, {
-    message: "The longest clip must be at least 5 seconds more than the shortest.",
-    path: ["maxSeconds"],
-  });
+/**
+ * The settings are validated by the same schema the form uses, so a crafted
+ * request cannot reach the provider with a value the form would have refused.
+ * `sourceVideoId` is the only other field: the source is looked up against
+ * the session, never taken on trust.
+ */
+const schema = z.object({
+  sourceVideoId: z.string().uuid(),
+  params: generationParamsSchema,
+});
 
 export async function POST(request: Request) {
   // Marks the handler as request-scoped under Cache Components, which
@@ -121,12 +116,14 @@ export async function POST(request: Request) {
 
     const estimate = estimateJob({
       durationSeconds,
-      clipCount: input.clips,
-      clipLengthSeconds: input.maxSeconds,
+      clipCount: input.params.clips,
+      clipLengthSeconds: input.params.maxSeconds,
       // Elevated unless the source was measured and found to be
       // within the standard envelope. An unmeasured file is priced as
       // though it were the expensive kind.
       elevated: !characteristics.measured || !verdict.standardRate,
+      // `high` quality bills at 1.5×, so the reservation has to cover 1.5×.
+      quality: input.params.quality,
     });
     const estimatedCredits = estimate.reservation;
 
@@ -134,16 +131,7 @@ export async function POST(request: Request) {
       userId: user.id,
       projectId: source.project_id,
       sourceVideoId: source.id,
-      params: {
-        clips: input.clips,
-        minSeconds: input.minSeconds,
-        maxSeconds: input.maxSeconds,
-        aspect: input.aspect,
-        reframe: input.reframe,
-        captions: input.captions === "none" ? false : input.captions,
-        language: input.language ?? null,
-        prompt: input.prompt ?? null,
-      },
+      params: input.params,
       estimatedDurationSeconds: durationSeconds,
       estimatedCredits,
     });

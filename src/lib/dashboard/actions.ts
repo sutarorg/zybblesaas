@@ -10,9 +10,23 @@
  * client-side validation the forms already perform is a convenience; the
  * server's is the control.
  */
+import type { GenerationParams } from "./clipsdk";
+
 export type ActionResult<T = undefined> =
   | { status: "ok"; data: T }
-  | { status: "error"; message: string }
+  /**
+   * The request was made and the server refused it. `code` is the API's
+   * error code, which is what tells one refusal from another — "the service
+   * is not set up" is a different situation from "try again".
+   */
+  | {
+      status: "error";
+      message: string;
+      code?: string;
+      httpStatus?: number;
+      /** Matches the server's log line for this failure, when it has one. */
+      reference?: string;
+    }
   | { status: "unavailable"; message: string; audited: false };
 
 const WRITE_UNAVAILABLE = (action: string): ActionResult<never> => ({
@@ -36,7 +50,10 @@ async function call<T>(
 
     const payload = (await response.json().catch(() => null)) as
       | { ok: true; data: T }
-      | { ok: false; error?: { message?: string } }
+      | {
+          ok: false;
+          error?: { code?: string; message?: string; reference?: string };
+        }
       | null;
 
     if (payload?.ok) return { status: "ok", data: payload.data };
@@ -44,6 +61,9 @@ async function call<T>(
     return {
       status: "error",
       message: payload?.error?.message ?? `${action} did not go through.`,
+      code: payload?.error?.code,
+      httpStatus: response.status,
+      reference: payload?.error?.reference,
     };
   } catch {
     return {
@@ -105,16 +125,13 @@ export const dashboardActions = {
     return call("/api/uploads/complete", args, "Confirming the upload");
   },
 
+  /**
+   * Starts a job. `params` is validated on the server by the same schema the
+   * form uses, so what is sent here is a convenience, not the control.
+   */
   async createGeneration(args: {
     sourceVideoId: string;
-    clips: number;
-    minSeconds: number;
-    maxSeconds: number;
-    aspect: "9:16" | "1:1" | "4:5" | "16:9";
-    reframe: "auto" | "center" | "none";
-    captions: "bold" | "karaoke" | "minimal" | "none";
-    language?: string;
-    prompt?: string;
+    params: GenerationParams;
   }): Promise<ActionResult<{ generationId: string; reservedCredits: number }>> {
     return call("/api/generations", args, "Starting a generation");
   },

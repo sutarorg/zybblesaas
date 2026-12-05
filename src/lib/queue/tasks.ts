@@ -1,5 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Json } from "@/lib/supabase/database.types";
+import { logServerError } from "@/lib/api/log";
 
 /**
  * The durable task queue.
@@ -83,7 +84,7 @@ export async function enqueue(args: {
     .maybeSingle();
 
   if (error) {
-    console.error("[queue] enqueue failed:", error);
+    logServerError("lib/queue/tasks", error, { stage: "enqueue" });
     throw new QueueError("The task could not be queued.", "unavailable");
   }
 
@@ -121,7 +122,7 @@ export async function claimTasks(args: {
   });
 
   if (error) {
-    console.error("[queue] claim failed:", error);
+    logServerError("lib/queue/tasks", error, { stage: "claim" });
     return [];
   }
 
@@ -145,7 +146,9 @@ export async function completeTask(
     })
     .eq("id", taskId);
 
-  if (error) console.error("[queue] complete failed:", error);
+  if (error) {
+    logServerError("lib/queue/tasks", error, { taskId, stage: "complete" });
+  }
 }
 
 /**
@@ -182,7 +185,12 @@ export async function failTask(args: {
     })
     .eq("id", args.taskId);
 
-  if (error) console.error("[queue] failTask failed:", error);
+  if (error) {
+    logServerError("lib/queue/tasks", error, {
+      taskId: args.taskId,
+      stage: "fail",
+    });
+  }
   return exhausted ? "dead" : "retrying";
 }
 
@@ -190,7 +198,7 @@ export async function reclaimStaleTasks(): Promise<number> {
   const supabase = createAdminClient();
   const { data, error } = await supabase.rpc("reclaim_stale_tasks");
   if (error) {
-    console.error("[queue] reclaim failed:", error);
+    logServerError("lib/queue/tasks", error, { stage: "reclaim" });
     return 0;
   }
   return typeof data === "number" ? data : 0;

@@ -1,6 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { AdminIdentity } from "@/lib/authz";
 import type { Json } from "@/lib/supabase/database.types";
+import { logServerError } from "@/lib/api/log";
 
 /**
  * Audit entries.
@@ -46,7 +47,7 @@ export async function recordAudit(input: AuditInput): Promise<boolean> {
   });
 
   if (error) {
-    console.error("[audit] could not record the entry:", error);
+    logServerError("lib/admin/audit", error, { stage: "insert" });
     return false;
   }
   return true;

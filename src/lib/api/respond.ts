@@ -1,4 +1,5 @@
 import { AuthError } from "@/lib/authz";
+import { logServerError } from "./log";
 
 /**
  * One shape for every API response in the application.
@@ -12,7 +13,12 @@ import { AuthError } from "@/lib/authz";
 export type ApiSuccess<T> = { ok: true; data: T };
 export type ApiFailure = {
   ok: false;
-  error: { code: string; message: string };
+  error: {
+    code: string;
+    message: string;
+    /** Matches the `reference` on the server's log line for this failure. */
+    reference?: string;
+  };
 };
 export type ApiResponse<T> = ApiSuccess<T> | ApiFailure;
 
@@ -37,6 +43,23 @@ export function fail(
 }
 
 /**
+ * A failure the customer can quote back.
+ *
+ * The message is written for a customer; the reference is what makes the
+ * failure findable in the logs. The two never mix: the log line holds the
+ * technical detail, the response holds the sentence and the reference.
+ */
+export function failWithReference(
+  status: number,
+  code: string,
+  message: string,
+  reference: string,
+): Response {
+  const body: ApiFailure = { ok: false, error: { code, message, reference } };
+  return Response.json(body, { status });
+}
+
+/**
  * Turns any thrown value into a response.
  *
  * An `AuthError` becomes its own status and code; anything else becomes a
@@ -53,7 +76,7 @@ export function toResponse(error: unknown, context: string): Response {
   // the wrong place; 503 with a configuration message sends them to
   // ENVIRONMENT_VARIABLES.md.
   if (error instanceof Error && error.message.startsWith("[env]")) {
-    console.error(`[${context}] missing configuration:`, error.message);
+    logServerError(context, error, { stage: "configuration" });
     return fail(
       503,
       "not_configured",
@@ -61,11 +84,12 @@ export function toResponse(error: unknown, context: string): Response {
     );
   }
 
-  console.error(`[${context}] unhandled error:`, error);
-  return fail(
+  const reference = logServerError(context, error, { stage: "unhandled" });
+  return failWithReference(
     500,
     "internal_error",
     "Something went wrong on our side. Nothing was changed.",
+    reference,
   );
 }
 

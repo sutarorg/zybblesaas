@@ -28,7 +28,7 @@ export default async function ClipsPage({ searchParams }: PageProps) {
             className="inline-flex h-11 items-center justify-center gap-1.5 rounded-control bg-violet px-5 text-base font-medium text-white transition-colors duration-200 hover:bg-violet-hover"
           >
             <Plus className="size-4" />
-            New Video
+            New clips
           </Link>
         }
       />

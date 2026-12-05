@@ -46,12 +46,58 @@ export const APP_RAIL = {
 } as const;
 
 /**
+ * The two colour schemes the rail is drawn in.
+ *
+ * `light` is the admin panel. `dark` is the customer dashboard: a navy rail
+ * beside the light working column, so navigation and content are told apart
+ * at a glance and the balance card at the bottom stands out.
+ *
+ * The dark values are the `--color-rail-*` tokens from globals.css, which
+ * are a separate scale from the page neutrals because each pair is chosen
+ * for its contrast against the rail and would not hold on the canvas.
+ */
+const TONES = {
+  light: {
+    rail: "bg-surface",
+    wordmark: "text-ink",
+    subtitle: "text-muted",
+    control: "text-muted hover:bg-surface-2 hover:text-ink",
+    search: "bg-white text-muted hover:bg-surface-2 hover:text-body",
+    kbd: "bg-surface text-muted",
+    groupLabel: "text-muted",
+    rule: "border-line",
+    item: "text-body hover:bg-surface-2 hover:text-ink",
+    itemActive: "bg-violet-light font-medium text-ink",
+    icon: "text-muted",
+    iconActive: "text-violet",
+    footer: "border-line",
+  },
+  dark: {
+    rail: "bg-rail",
+    wordmark: "text-rail-text",
+    subtitle: "text-rail-muted",
+    control: "text-rail-muted hover:bg-white/8 hover:text-rail-text",
+    search: "bg-rail-raised text-rail-muted hover:bg-white/8 hover:text-rail-text",
+    kbd: "bg-white/8 text-rail-muted",
+    groupLabel: "text-rail-muted",
+    rule: "border-rail-line",
+    item: "text-rail-muted hover:bg-white/8 hover:text-rail-text",
+    itemActive: "bg-violet font-medium text-white",
+    icon: "text-rail-muted",
+    iconActive: "text-white",
+    footer: "border-rail-line",
+  },
+} as const;
+
+export type AppSidebarTone = keyof typeof TONES;
+
+/**
  * The navigation rail used by the customer dashboard and the admin panel.
  *
  * One component for both, because they are the same surface: brand at the
  * top, a search row with its keyboard shortcut, grouped sections with small
- * uppercase labels, line icons, and a pinned footer. The selected item uses
- * the brand's light violet. Only the data differs between the two shells.
+ * uppercase labels, line icons, and a pinned footer. Only the data and the
+ * tone differ between the two shells.
  *
  * Two presentations: a persistent column from `lg` up, and an off-canvas
  * drawer below it.
@@ -71,6 +117,7 @@ export function AppSidebar({
   mobileOpen,
   onCloseMobile,
   onOpenSearch,
+  tone = "light",
 }: {
   id: string;
   /** Accessible name of the rail, e.g. "Dashboard". */
@@ -92,8 +139,10 @@ export function AppSidebar({
   mobileOpen: boolean;
   onCloseMobile: () => void;
   onOpenSearch: () => void;
+  tone?: AppSidebarTone;
 }) {
   const pathname = usePathname();
+  const t = TONES[tone];
 
   // Platform is a browser-only fact, so it is read as an external store
   // rather than copied into state by an effect. The server snapshot is the
@@ -106,7 +155,7 @@ export function AppSidebar({
 
   // A prefix match keeps the parent active on detail pages, but it must not
   // light up alongside a sibling that matches the path exactly:
-  // `/dashboard/projects/new` belongs to "New Video", not to both.
+  // `/dashboard/projects/new` belongs to "New clips", not to both.
   const exactHrefs = new Set(
     groups.flatMap((group) => group.items.map((item) => item.href)),
   );
@@ -133,7 +182,8 @@ export function AppSidebar({
         id={id}
         aria-label={label}
         className={cn(
-          "fixed inset-y-0 left-0 z-50 flex flex-col bg-surface",
+          "fixed inset-y-0 left-0 z-50 flex flex-col",
+          t.rail,
           "transition-[width,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]",
           mobileOpen ? "translate-x-0" : "-translate-x-full",
           "lg:translate-x-0",
@@ -160,11 +210,21 @@ export function AppSidebar({
               <ZybbleMark className="size-7 shrink-0" />
               {!collapsed ? (
                 <span className="flex min-w-0 flex-col leading-tight">
-                  <span className="truncate text-[1.0625rem] font-bold uppercase tracking-[0.06em] text-ink">
+                  <span
+                    className={cn(
+                      "truncate text-[1.0625rem] font-bold uppercase tracking-[0.06em]",
+                      t.wordmark,
+                    )}
+                  >
                     ZYBBLE
                   </span>
                   {subtitle ? (
-                    <span className="truncate text-[0.625rem] font-medium uppercase tracking-[0.12em] text-muted">
+                    <span
+                      className={cn(
+                        "truncate text-[0.625rem] font-medium uppercase tracking-[0.12em]",
+                        t.subtitle,
+                      )}
+                    >
                       {subtitle}
                     </span>
                   ) : null}
@@ -176,7 +236,10 @@ export function AppSidebar({
               <button
                 type="button"
                 onClick={onToggleCollapse}
-                className="ml-auto hidden size-8 shrink-0 items-center justify-center rounded-control text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-ink lg:flex"
+                className={cn(
+                  "ml-auto hidden size-8 shrink-0 items-center justify-center rounded-control transition-colors duration-150 lg:flex",
+                  t.control,
+                )}
               >
                 <span className="sr-only">Collapse sidebar</span>
                 <Collapse className="size-4" />
@@ -186,7 +249,10 @@ export function AppSidebar({
             <button
               type="button"
               onClick={onCloseMobile}
-              className="ml-auto flex size-9 shrink-0 items-center justify-center rounded-control text-body transition-colors duration-150 hover:bg-surface-2 lg:hidden"
+              className={cn(
+                "ml-auto flex size-9 shrink-0 items-center justify-center rounded-control transition-colors duration-150 lg:hidden",
+                t.control,
+              )}
             >
               <span className="sr-only">Close navigation</span>
               <Close className="size-4" />
@@ -198,7 +264,10 @@ export function AppSidebar({
               <button
                 type="button"
                 onClick={onToggleCollapse}
-                className="flex size-9 items-center justify-center rounded-control text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-ink"
+                className={cn(
+                  "flex size-9 items-center justify-center rounded-control transition-colors duration-150",
+                  t.control,
+                )}
               >
                 <span className="sr-only">Expand sidebar</span>
                 <Expand className="size-4" />
@@ -212,8 +281,8 @@ export function AppSidebar({
               type="button"
               onClick={onOpenSearch}
               className={cn(
-                "flex h-10 w-full items-center gap-2 rounded-control bg-white text-sm text-muted",
-                "transition-colors duration-150 hover:bg-surface-2 hover:text-body",
+                "flex h-10 w-full items-center gap-2 rounded-control text-sm transition-colors duration-150",
+                t.search,
                 collapsed ? "justify-center px-0" : "px-3",
               )}
             >
@@ -221,7 +290,12 @@ export function AppSidebar({
               {!collapsed ? (
                 <>
                   <span>Search</span>
-                  <kbd className="ml-auto rounded-[0.3125rem] bg-surface px-1.5 py-0.5 font-sans text-[0.625rem] font-medium text-muted">
+                  <kbd
+                    className={cn(
+                      "ml-auto rounded-[0.3125rem] px-1.5 py-0.5 font-sans text-[0.625rem] font-medium",
+                      t.kbd,
+                    )}
+                  >
                     {shortcut}
                   </kbd>
                 </>
@@ -236,14 +310,19 @@ export function AppSidebar({
             {groups.map((group) => (
               <div key={group.id} className="mt-4 first:mt-2">
                 {group.label && !collapsed ? (
-                  <p className="px-2 pb-1.5 text-[0.6875rem] font-semibold uppercase tracking-[0.07em] text-muted">
+                  <p
+                    className={cn(
+                      "px-2 pb-1.5 text-[0.6875rem] font-semibold uppercase tracking-[0.07em]",
+                      t.groupLabel,
+                    )}
+                  >
                     {group.label}
                   </p>
                 ) : null}
                 {group.label && collapsed ? (
                   <div
                     aria-hidden="true"
-                    className="mx-2 mb-2 border-t border-line"
+                    className={cn("mx-2 mb-2 border-t", t.rule)}
                   />
                 ) : null}
                 <ul className="flex flex-col gap-0.5">
@@ -260,15 +339,13 @@ export function AppSidebar({
                           className={cn(
                             "flex h-10 items-center gap-2.5 rounded-control px-2.5 text-base transition-colors duration-150",
                             collapsed && "justify-center px-0",
-                            active
-                              ? "bg-violet-light font-medium text-ink"
-                              : "text-body hover:bg-surface-2 hover:text-ink",
+                            active ? t.itemActive : t.item,
                           )}
                         >
                           <Icon
                             className={cn(
                               "size-[1.125rem] shrink-0",
-                              active ? "text-violet" : "text-muted",
+                              active ? t.iconActive : t.icon,
                             )}
                           />
                           {!collapsed ? (
@@ -286,7 +363,7 @@ export function AppSidebar({
           </nav>
 
           {/* ---- pinned bottom ---- */}
-          <div className="shrink-0 border-t border-line px-3 py-3">
+          <div className={cn("shrink-0 border-t px-3 py-3", t.footer)}>
             {footer({ collapsed, onCloseMobile })}
           </div>
         </div>

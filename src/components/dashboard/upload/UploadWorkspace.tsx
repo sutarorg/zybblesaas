@@ -9,6 +9,7 @@ import {
   DEFAULT_PARAMS,
   URL_IMPORT,
   validateParams,
+  validateSourceUrl,
   type GenerationParams,
 } from "@/lib/dashboard/clipsdk";
 import { dashboardActions } from "@/lib/dashboard/actions";
@@ -18,41 +19,50 @@ import {
   RESERVATION_BUFFER,
   type SourceCharacteristics,
 } from "@/lib/clipsdk/billing";
+import { describeRequest } from "@/lib/clipsdk/request";
 import {
   formatBytes,
   formatCredits,
   formatLongDuration,
   pluralise,
 } from "@/lib/dashboard/format";
-import { Panel, PanelHeading } from "../Primitives";
+import {
+  describeConfirmFailure,
+  describePrepareFailure,
+  describeTransferFailure,
+  type UploadFailure,
+} from "@/lib/dashboard/upload-errors";
+import { Panel } from "../Primitives";
 import { Dropzone, type SelectedSource } from "./Dropzone";
-import { GenerationConfigPanel } from "./GenerationConfigPanel";
+import { GenerationConfigPanel, creditsPerMinute } from "./GenerationConfigPanel";
+import { ClipPreview } from "./preview";
 import {
   Alert,
   Check,
   ChevronDown,
   Close,
-  ExternalLink,
+  Lock,
   Spinner,
   Upload,
-  Wallet,
 } from "@/components/ui/Icons";
 
 /**
- * The upload and generation workflow.
+ * The new-project page: source, settings, and the one button that starts a
+ * job.
  *
- * Two steps, in the order the money moves:
+ * The order follows the money, and the two steps are kept apart on purpose:
  *
- *   1. **Upload.** The browser asks for a destination, sends the file
- *      straight to storage with real progress, and the server checks it
- *      arrived and measures it.
- *   2. **Generate.** The cost shown is calculated from the measured file by
- *      the same function the server uses to reserve the credits, so the
- *      figure confirmed here is the figure held. Nothing is charged for
- *      step one, and step two is never started by step one.
+ *   1. **Upload.** The browser asks the server for a destination, sends the
+ *      file straight to storage with real progress, and the server checks it
+ *      arrived and measures it. Nothing is charged for this, and it never
+ *      starts a job.
+ *   2. **Generate.** The figure shown is produced by the same function the
+ *      server uses to reserve the credits, so the number confirmed here is
+ *      the number held.
  *
- * The progress, failure and measured states are real; in development they
- * can be opened for review with `?__upload=`.
+ * Each of the three stages of an upload fails in its own way, and each gets
+ * its own state and its own advice — see `lib/dashboard/upload-errors.ts`.
+ * In development the states can be opened for review with `?__upload=`.
  */
 
 type Mode = "upload" | "url";
@@ -62,11 +72,7 @@ type UploadState =
   | { phase: "preparing" }
   | { phase: "uploading"; sentBytes: number; totalBytes: number }
   | { phase: "confirming" }
-  | {
-      phase: "failed";
-      stage: "prepare" | "upload" | "confirm";
-      message: string;
-    };
+  | { phase: "failed"; stage: "prepare" | "upload" | "confirm"; failure: UploadFailure };
 
 /** A destination the server issued for this file. */
 type Destination = {
@@ -92,13 +98,22 @@ type SubmitState =
   | { phase: "submitting" }
   | { phase: "failed"; message: string };
 
+/** Stages the development preview can force. */
+export type ForcedUploadPhase =
+  | "preparing"
+  | "uploading"
+  | "confirming"
+  | "failed_prepare"
+  | "failed_upload"
+  | "failed_confirm";
+
 export function UploadWorkspace({
   availableCredits,
   forcedUploadPhase,
 }: {
   /** The customer's balance, or null when it could not be read. */
   availableCredits: number | null;
-  forcedUploadPhase?: UploadState["phase"];
+  forcedUploadPhase?: ForcedUploadPhase;
 }) {
   const router = useRouter();
   const request = useRef<XMLHttpRequest | null>(null);
@@ -107,11 +122,10 @@ export function UploadWorkspace({
   const [source, setSource] = useState<SelectedSource | null>(null);
   const [projectName, setProjectName] = useState("");
   const [params, setParams] = useState<GenerationParams>(DEFAULT_PARAMS);
+  const [videoUrl, setVideoUrl] = useState("");
 
   const [upload, setUpload] = useState<UploadState>(
-    forcedUploadPhase
-      ? previewUploadState(forcedUploadPhase)
-      : { phase: "idle" },
+    forcedUploadPhase ? previewUploadState(forcedUploadPhase) : { phase: "idle" },
   );
   const [destination, setDestination] = useState<Destination | null>(null);
   const [measured, setMeasured] = useState<Measured | null>(null);
@@ -178,9 +192,18 @@ export function UploadWorkspace({
             clipCount: params.clips,
             clipLengthSeconds: params.maxSeconds,
             elevated: !verdict.standardRate,
+            // `high` quality bills at 1.5×, and the figure shown has to be
+            // the figure the server will reserve.
+            quality: params.quality,
           })
         : null,
-    [durationSeconds, params.clips, params.maxSeconds, verdict.standardRate],
+    [
+      durationSeconds,
+      params.clips,
+      params.maxSeconds,
+      params.quality,
+      verdict.standardRate,
+    ],
   );
 
   const shortBy =
@@ -205,6 +228,7 @@ export function UploadWorkspace({
   const send = async (to: Destination, file: File) => {
     setUpload({ phase: "uploading", sentBytes: 0, totalBytes: file.size });
 
+    let status = 0;
     try {
       await putFile({
         to,
@@ -213,6 +237,9 @@ export function UploadWorkspace({
           setUpload({ phase: "uploading", sentBytes, totalBytes: file.size }),
         register: (xhr) => {
           request.current = xhr;
+        },
+        onStatus: (value) => {
+          status = value;
         },
       });
     } catch (error) {
@@ -224,8 +251,7 @@ export function UploadWorkspace({
       setUpload({
         phase: "failed",
         stage: "upload",
-        message:
-          "The file did not finish uploading. Check your connection and try again — nothing was charged.",
+        failure: describeTransferFailure(status),
       });
       return;
     }
@@ -243,7 +269,11 @@ export function UploadWorkspace({
       setUpload({
         phase: "failed",
         stage: "confirm",
-        message: confirmed.message,
+        failure: describeConfirmFailure(
+          confirmed.status === "error" ? confirmed.code : undefined,
+          confirmed.message,
+          confirmed.status === "error" ? confirmed.reference : undefined,
+        ),
       });
       return;
     }
@@ -276,7 +306,11 @@ export function UploadWorkspace({
       setUpload({
         phase: "failed",
         stage: "prepare",
-        message: prepared.message,
+        failure: describePrepareFailure(
+          prepared.status === "error" ? prepared.code : undefined,
+          prepared.message,
+          prepared.status === "error" ? prepared.reference : undefined,
+        ),
       });
       return;
     }
@@ -299,16 +333,7 @@ export function UploadWorkspace({
 
     const started = await dashboardActions.createGeneration({
       sourceVideoId: destination?.sourceVideoId ?? "",
-      clips: params.clips,
-      minSeconds: params.minSeconds,
-      maxSeconds: params.maxSeconds,
-      // The form is validated against CLIPSDK's documented unions; these
-      // narrow to the API's own types so a change in one is caught here.
-      aspect: params.aspect as "9:16" | "1:1" | "4:5" | "16:9",
-      reframe: params.reframe as "auto" | "center" | "none",
-      captions: params.captions as "bold" | "karaoke" | "minimal" | "none",
-      language: params.language || undefined,
-      prompt: params.prompt.trim() || undefined,
+      params,
     });
 
     if (started.status === "ok") {
@@ -326,29 +351,40 @@ export function UploadWorkspace({
   return (
     <div className="grid gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
       <div className="flex flex-col gap-5">
-        {/* ---- 1. source ---- */}
-        <Panel>
-          <PanelHeading
-            title="1. Choose your source"
-            description="A podcast, interview, webinar or talk. Upload the whole recording — trimming first removes the context the model uses."
-          />
+        {/* ---- video ---- */}
+        <Panel className="p-5 sm:p-6">
+          <div className="mb-4">
+            <h2 className="text-lg font-semibold text-ink">Video</h2>
+            <p className="mt-1 text-sm leading-snug text-body">
+              MP4 or MOV, up to {formatBytes(CLIPSDK.source.maxBytes)}. The whole
+              recording, not a trimmed piece.
+            </p>
+          </div>
 
-          <div className="mb-4 inline-flex rounded-control bg-white p-0.5">
+          <div
+            role="tablist"
+            aria-label="Where the video comes from"
+            className="mb-4 inline-flex rounded-control bg-surface-2 p-1"
+          >
             {(
               [
+                ["url", "Paste a link"],
                 ["upload", "Upload a file"],
-                ["url", "Import from a link"],
               ] as const
             ).map(([value, label]) => (
               <button
                 key={value}
+                id={`source-tab-${value}`}
                 type="button"
+                role="tab"
+                aria-selected={mode === value}
+                aria-controls={`source-panel-${value}`}
                 onClick={() => setMode(value)}
-                aria-pressed={mode === value}
                 className={cn(
-                  "h-9 rounded-[0.4375rem] px-3.5 text-sm font-medium transition-colors duration-150",
+                  "h-9 rounded-[0.5rem] px-3.5 text-sm font-medium transition-colors duration-150",
+                  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet",
                   mode === value
-                    ? "bg-violet-light text-violet"
+                    ? "bg-white text-ink shadow-xs"
                     : "text-body hover:text-ink",
                 )}
               >
@@ -357,55 +393,60 @@ export function UploadWorkspace({
             ))}
           </div>
 
-          {mode === "upload" ? (
-            measured ? (
-              <UploadedFile
-                source={source}
-                measured={measured}
-                projectLabel={projectLabel}
-                onStartOver={reset}
-              />
-            ) : (
-              <>
-                <Dropzone
+          <div
+            id={`source-panel-${mode}`}
+            role="tabpanel"
+            aria-labelledby={`source-tab-${mode}`}
+          >
+            {mode === "upload" ? (
+              measured ? (
+                <UploadedFile
                   source={source}
-                  onSelect={(next) => {
-                    setSource(next);
-                    setDestination(null);
-                    setUpload({ phase: "idle" });
-                  }}
-                  onClear={reset}
-                  disabled={busy}
+                  measured={measured}
+                  projectLabel={projectLabel}
+                  onStartOver={reset}
                 />
-                {/* `forcedUploadPhase` is a development-only preview, shown
-                    without a file so the states can be reviewed. */}
-                {source || forcedUploadPhase ? (
-                  <UploadStatus
-                    state={upload}
-                    onRetry={startUpload}
-                    onCancel={() => request.current?.abort()}
+              ) : (
+                <>
+                  <Dropzone
+                    source={source}
+                    onSelect={(next) => {
+                      setSource(next);
+                      setDestination(null);
+                      setUpload({ phase: "idle" });
+                    }}
+                    onClear={reset}
+                    disabled={busy}
                   />
-                ) : null}
-              </>
-            )
-          ) : (
-            <UrlImport onBack={() => setMode("upload")} />
-          )}
+                  {/* `forcedUploadPhase` is a development-only preview, shown
+                      without a file so the states can be reviewed. */}
+                  {source || forcedUploadPhase ? (
+                    <UploadStatus
+                      state={upload}
+                      onRetry={startUpload}
+                      onCancel={() => request.current?.abort()}
+                    />
+                  ) : null}
+                </>
+              )
+            ) : (
+              <UrlImport value={videoUrl} onChange={setVideoUrl} />
+            )}
+          </div>
         </Panel>
 
-        {/* ---- 2. project ---- */}
-        <Panel>
-          <PanelHeading
-            title="2. Name the project"
-            description={
-              measured
+        {/* ---- name ---- */}
+        <Panel className="p-5 sm:p-6">
+          <div className="mb-3">
+            <label htmlFor="project-name" className="block text-lg font-semibold text-ink">
+              Project name
+            </label>
+            <p className="mt-1 text-sm leading-snug text-body">
+              {measured
                 ? "The project was created when the video was uploaded."
-                : "Optional. Leave it blank and the filename is used."
-            }
-          />
-          <label htmlFor="project-name" className="sr-only">
-            Project name
-          </label>
+                : "Optional. Leave it blank and the filename is used."}
+            </p>
+          </div>
           <input
             id="project-name"
             type="text"
@@ -414,16 +455,19 @@ export function UploadWorkspace({
             disabled={Boolean(measured)}
             onChange={(event) => setProjectName(event.target.value)}
             placeholder="Season 4 — Episode 12"
-            className="h-11 w-full rounded-control bg-white px-3.5 text-base text-ink transition-colors duration-150 placeholder:text-muted focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet disabled:bg-surface-2 disabled:text-body"
+            className="h-11 w-full rounded-control bg-white px-3.5 text-base text-ink ring-1 ring-inset ring-line transition-colors duration-150 placeholder:text-muted focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet disabled:bg-surface-2 disabled:text-body"
           />
         </Panel>
 
-        {/* ---- 3. settings ---- */}
-        <Panel>
-          <PanelHeading
-            title="3. Generation settings"
-            description={`Every range below is ClipSDK's documented limit, verified ${CLIPSDK.verifiedOn}.`}
-          />
+        {/* ---- settings ---- */}
+        <Panel className="p-5 sm:p-6">
+          <div className="mb-5">
+            <h2 className="text-lg font-semibold text-ink">Clips</h2>
+            <p className="mt-1 text-sm leading-snug text-body">
+              How many to cut, and how long each can be. Every range is the
+              provider&apos;s documented limit, verified {CLIPSDK.verifiedOn}.
+            </p>
+          </div>
           <GenerationConfigPanel
             params={params}
             errors={errors}
@@ -431,11 +475,109 @@ export function UploadWorkspace({
             disabled={submit.phase === "submitting"}
           />
         </Panel>
+
+        {/* ---- extras ---- */}
+        <Panel className="p-5 sm:p-6">
+          <div className="mb-4">
+            <h2 className="text-lg font-semibold text-ink">Extras</h2>
+          </div>
+
+          <div className="flex flex-col gap-5">
+            <div>
+              <div className="flex items-baseline justify-between gap-3">
+                <label htmlFor="focus" className="text-base font-medium text-ink">
+                  Focus{" "}
+                  <span className="font-normal text-muted">(optional)</span>
+                </label>
+                <span className="text-sm tabular-nums text-muted">
+                  {params.prompt.length}/{CLIPSDK.promptMaxLength}
+                </span>
+              </div>
+              <textarea
+                id="focus"
+                rows={3}
+                maxLength={CLIPSDK.promptMaxLength}
+                value={params.prompt}
+                disabled={submit.phase === "submitting"}
+                onChange={(event) => updateParams({ prompt: event.target.value })}
+                placeholder="Moments about hiring your first engineer"
+                aria-describedby="focus-help"
+                aria-invalid={errors.prompt ? true : undefined}
+                className="mt-1.5 w-full resize-y rounded-control bg-white px-3.5 py-2.5 text-base text-ink ring-1 ring-inset ring-line transition-colors duration-150 placeholder:text-muted focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
+              />
+              <p id="focus-help" className="mt-1.5 text-sm leading-relaxed text-body">
+                Describe the moments to look for, in plain words. Leave it blank
+                and the model chooses.
+              </p>
+              {errors.prompt ? (
+                <p role="alert" className="mt-1.5 text-sm text-error-ink">
+                  {errors.prompt}
+                </p>
+              ) : null}
+            </div>
+
+            <div className="sm:max-w-[20rem]">
+              <label htmlFor="language" className="block text-base font-medium text-ink">
+                Language
+              </label>
+              <select
+                id="language"
+                value={params.language}
+                disabled={submit.phase === "submitting"}
+                onChange={(event) => updateParams({ language: event.target.value })}
+                aria-describedby="language-help"
+                className="mt-1.5 h-11 w-full rounded-control bg-white px-3 text-base text-ink ring-1 ring-inset ring-line transition-colors duration-150 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
+              >
+                {CLIPSDK.languages.map((language) => (
+                  <option key={language.value} value={language.value}>
+                    {language.label}
+                  </option>
+                ))}
+              </select>
+              <p id="language-help" className="mt-1.5 text-sm leading-relaxed text-body">
+                The language of the speech. Auto-detect is right for most videos.
+              </p>
+              {errors.language ? (
+                <p role="alert" className="mt-1.5 text-sm text-error-ink">
+                  {errors.language}
+                </p>
+              ) : null}
+            </div>
+          </div>
+        </Panel>
+
+        {/* ---- developers ---- */}
+        <Panel className="p-5 sm:p-6">
+          <details className="group">
+            <summary className="flex min-h-8 cursor-pointer list-none items-center justify-between gap-3 text-lg font-semibold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet [&::-webkit-details-marker]:hidden">
+              For developers
+              <ChevronDown
+                aria-hidden="true"
+                className="size-4 shrink-0 text-muted transition-transform duration-200 group-open:rotate-180"
+              />
+            </summary>
+            <div className="mt-3">
+              <p className="text-sm leading-relaxed text-body">
+                The request this page sends for these settings. The video URL
+                and the callback address are filled in by the server when the
+                job starts.
+              </p>
+              <pre
+                tabIndex={0}
+                aria-label="The request body these settings produce"
+                className="mt-3 max-h-96 overflow-auto rounded-card bg-rail p-4 font-mono text-xs leading-relaxed text-rail-text"
+              >
+                {JSON.stringify(describeRequest(params), null, 2)}
+              </pre>
+            </div>
+          </details>
+        </Panel>
       </div>
 
-      {/* ---- cost + the one action ---- */}
+      {/* ---- the sample, the cost and the one action ---- */}
       <div className="xl:sticky xl:top-24 xl:self-start">
-        <CostPanel
+        <SampleClipPanel
+          params={params}
           estimate={estimate}
           verdict={verdict.explanation}
           measured={Boolean(measured?.measured)}
@@ -444,12 +586,12 @@ export function UploadWorkspace({
           uploaded={measured !== null}
           availableCredits={availableCredits}
           shortBy={shortBy}
-          clips={params.clips}
           hasErrors={hasErrors}
           upload={upload}
           submit={submit}
           onUpload={startUpload}
           onGenerate={startGeneration}
+          onCancel={() => request.current?.abort()}
         />
       </div>
     </div>
@@ -470,6 +612,8 @@ function putFile(args: {
   file: File;
   onProgress: (sentBytes: number) => void;
   register: (xhr: XMLHttpRequest) => void;
+  /** Receives the HTTP status, or 0 when the request never completed. */
+  onStatus: (status: number) => void;
 }): Promise<void> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
@@ -484,32 +628,49 @@ function putFile(args: {
       if (event.lengthComputable) args.onProgress(event.loaded);
     };
     xhr.onload = () => {
+      args.onStatus(xhr.status);
       if (xhr.status >= 200 && xhr.status < 300) resolve();
       else reject(new Error(`Storage answered ${xhr.status}.`));
     };
-    xhr.onerror = () => reject(new Error("The connection failed."));
-    xhr.onabort = () => reject(new DOMException("Aborted", "AbortError"));
+    xhr.onerror = () => {
+      args.onStatus(0);
+      reject(new Error("The connection failed."));
+    };
+    xhr.onabort = () => {
+      args.onStatus(0);
+      reject(new DOMException("Aborted", "AbortError"));
+    };
 
     xhr.send(args.file);
   });
 }
 
-function previewUploadState(phase: UploadState["phase"]): UploadState {
+function previewUploadState(phase: ForcedUploadPhase): UploadState {
   switch (phase) {
     case "uploading":
-      return {
-        phase: "uploading",
-        sentBytes: 148_000_000,
-        totalBytes: 402_000_000,
-      };
+      return { phase: "uploading", sentBytes: 148_000_000, totalBytes: 402_000_000 };
     case "confirming":
       return { phase: "confirming" };
-    case "failed":
+    case "failed_prepare":
+      return {
+        phase: "failed",
+        stage: "prepare",
+        failure: describePrepareFailure(
+          "store_unavailable",
+          "This part of the service is not set up yet, so the upload could not be saved. Nothing was charged.",
+        ),
+      };
+    case "failed_upload":
       return {
         phase: "failed",
         stage: "upload",
-        message:
-          "The file did not finish uploading. Check your connection and try again — nothing was charged.",
+        failure: describeTransferFailure(0),
+      };
+    case "failed_confirm":
+      return {
+        phase: "failed",
+        stage: "confirm",
+        failure: describeConfirmFailure("size_mismatch", ""),
       };
     case "preparing":
       return { phase: "preparing" };
@@ -531,14 +692,8 @@ function UploadStatus({
 
   if (state.phase === "preparing" || state.phase === "confirming") {
     return (
-      <p
-        role="status"
-        className="mt-4 flex items-center gap-2 text-base text-body"
-      >
-        <Spinner
-          className="size-4 animate-spin motion-reduce:animate-none"
-          strokeWidth={2}
-        />
+      <p role="status" className="mt-4 flex items-center gap-2 text-base text-body">
+        <Spinner className="size-4 animate-spin motion-reduce:animate-none" strokeWidth={2} />
         {state.phase === "preparing"
           ? "Preparing the upload…"
           : "Checking the file and measuring it…"}
@@ -547,7 +702,10 @@ function UploadStatus({
   }
 
   if (state.phase === "uploading") {
-    const percent = Math.round((state.sentBytes / state.totalBytes) * 100);
+    const percent = Math.min(
+      100,
+      Math.round((state.sentBytes / state.totalBytes) * 100),
+    );
     return (
       <div className="mt-4">
         <div className="flex items-baseline justify-between gap-3">
@@ -582,6 +740,7 @@ function UploadStatus({
     );
   }
 
+  const { failure } = state;
   return (
     <div
       role="alert"
@@ -589,19 +748,27 @@ function UploadStatus({
     >
       <Alert className="mt-0.5 size-4 shrink-0 text-error" />
       <div className="min-w-0">
-        <p className="text-base text-ink">
-          <strong className="font-medium">
-            The upload didn&apos;t finish.
-          </strong>{" "}
-          <span className="text-body">{state.message}</span>
-        </p>
-        <button
-          type="button"
-          onClick={onRetry}
-          className="mt-3 inline-flex h-9 items-center rounded-control border border-line bg-white px-3.5 text-sm font-medium text-ink transition-colors duration-150 hover:border-line-strong hover:bg-surface"
-        >
-          Try again
-        </button>
+        <p className="text-base font-medium text-ink">{failure.title}</p>
+        <p className="mt-1 text-sm leading-relaxed text-body">{failure.detail}</p>
+        {failure.reference ? (
+          <p className="mt-1.5 text-sm text-muted">
+            Reference{" "}
+            <span className="font-mono text-body">{failure.reference}</span>
+          </p>
+        ) : null}
+        {failure.retryable ? (
+          <button
+            type="button"
+            onClick={onRetry}
+            className="mt-3 inline-flex h-9 items-center rounded-control border border-line bg-white px-3.5 text-sm font-medium text-ink transition-colors duration-150 hover:border-line-strong hover:bg-surface"
+          >
+            Try again
+          </button>
+        ) : (
+          <p className="mt-3 text-sm text-muted">
+            Trying again will not change this.
+          </p>
+        )}
       </div>
     </div>
   );
@@ -640,20 +807,13 @@ function UploadedFile({
             </span>
           </p>
           <dl className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm text-body">
-            <Fact
-              label="Length"
-              value={formatLongDuration(measured.durationSeconds)}
-            />
+            <Fact label="Length" value={formatLongDuration(measured.durationSeconds)} />
             {frame ? <Fact label="Frame" value={frame} /> : null}
             {measured.frameRate ? (
               <Fact label="Frame rate" value={`${measured.frameRate} fps`} />
             ) : null}
-            {measured.codec ? (
-              <Fact label="Codec" value={measured.codec} />
-            ) : null}
-            {source ? (
-              <Fact label="Size" value={formatBytes(source.file.size)} />
-            ) : null}
+            {measured.codec ? <Fact label="Codec" value={measured.codec} /> : null}
+            {source ? <Fact label="Size" value={formatBytes(source.file.size)} /> : null}
           </dl>
           <p className="mt-2 text-sm leading-relaxed text-muted">
             {measured.measured
@@ -687,45 +847,71 @@ function Fact({ label, value }: { label: string; value: string }) {
 /**
  * Link import.
  *
- * ClipSDK can fetch a video from a link, but Zybble cannot price one yet:
- * the length is unknown until the provider has fetched it, and a job that
- * starts without an estimate would have to be reserved at a guess. So the
- * tab says what is accepted and that it is not switched on, rather than
- * accepting a link and failing later.
+ * The processing service can fetch a video from a link, and this page shows
+ * what would be accepted. It is not switched on: the length of a linked video
+ * is not known until it has been fetched, and a job is never started without
+ * a price. So the tab says so before a link is typed, rather than accepting
+ * one and failing later.
  */
-function UrlImport({ onBack }: { onBack: () => void }) {
+function UrlImport({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (next: string) => void;
+}) {
+  const check = value.trim() ? validateSourceUrl(value) : null;
+  const platforms = URL_IMPORT.platforms.map((platform) => platform.label).join(", ");
+
   return (
-    <div className="rounded-card bg-white p-4 sm:p-5">
-      <p className="text-base font-medium text-ink">
-        Link import isn&apos;t available yet.
-      </p>
-      <p className="mt-1.5 max-w-[60ch] text-sm leading-relaxed text-body">
-        The processing service can fetch a video from{" "}
-        {URL_IMPORT.platforms.map((platform) => platform.label).join(", ")} or a
-        direct link to a video file. Zybble does not offer it yet, because the
-        length of a linked video is not known until it has been fetched, and a
-        job is never started without a price. Upload the file instead.
-      </p>
-      <button
-        type="button"
-        onClick={onBack}
-        className="mt-4 inline-flex h-9 items-center rounded-control border border-line bg-white px-3.5 text-sm font-medium text-ink transition-colors duration-150 hover:border-line-strong hover:bg-surface"
-      >
-        Upload a file
-      </button>
-      <p className="mt-4 flex items-start gap-1.5 text-sm leading-relaxed text-muted">
-        <ExternalLink className="mt-0.5 size-3.5 shrink-0" />
-        When it is available, the video will be fetched on the provider&apos;s
-        servers. You need the right to use the recording — a public link is not
-        permission.
-      </p>
+    <div>
+      <label htmlFor="video-url" className="block text-sm font-medium text-ink">
+        Video link
+      </label>
+      <input
+        id="video-url"
+        type="url"
+        inputMode="url"
+        autoComplete="off"
+        spellCheck={false}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder="https://www.youtube.com/watch?v=…"
+        aria-describedby="video-url-help"
+        aria-invalid={check && !check.ok ? true : undefined}
+        className="mt-1.5 h-11 w-full rounded-control bg-white px-3.5 text-base text-ink ring-1 ring-inset ring-line transition-colors duration-150 placeholder:text-muted focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
+      />
+
+      {check && !check.ok ? (
+        <p role="alert" className="mt-2 text-sm text-error-ink">
+          {check.reason}
+        </p>
+      ) : (
+        <p id="video-url-help" className="mt-2 text-sm leading-relaxed text-body">
+          A {platforms} video, or a direct link to an MP4 or MOV file.
+        </p>
+      )}
+
+      <div className="mt-4 flex items-start gap-2 rounded-tile bg-surface p-3 text-sm leading-relaxed text-body">
+        <Lock className="mt-0.5 size-3.5 shrink-0 text-muted" />
+        <p>
+          <span className="font-medium text-ink">
+            Link import isn&apos;t switched on yet.
+          </span>{" "}
+          A linked video is only fetched on the provider&apos;s servers, so its
+          length is not known until it has been fetched — and a job is never
+          started without a price. Upload the file for now. You need the right
+          to use the recording; a public link is not permission.
+        </p>
+      </div>
     </div>
   );
 }
 
-/* -------------------------------------------------------------- the cost */
+/* --------------------------------------------------------- the right rail */
 
-function CostPanel({
+function SampleClipPanel({
+  params,
   estimate,
   verdict,
   measured,
@@ -734,13 +920,14 @@ function CostPanel({
   uploaded,
   availableCredits,
   shortBy,
-  clips,
   hasErrors,
   upload,
   submit,
   onUpload,
   onGenerate,
+  onCancel,
 }: {
+  params: GenerationParams;
   estimate: ReturnType<typeof estimateJob> | null;
   verdict: string;
   measured: boolean;
@@ -749,12 +936,12 @@ function CostPanel({
   uploaded: boolean;
   availableCredits: number | null;
   shortBy: number;
-  clips: number;
   hasErrors: boolean;
   upload: UploadState;
   submit: SubmitState;
   onUpload: () => void;
   onGenerate: () => void;
+  onCancel: () => void;
 }) {
   const busy =
     upload.phase === "preparing" ||
@@ -770,242 +957,261 @@ function CostPanel({
   const canUpload = hasSource && !uploaded && !busy;
   const canGenerate = uploaded && !hasErrors && !busy && !needsCredits;
 
+  const quality = CLIPSDK.qualities.find((entry) => entry.value === params.quality);
+  const rate = creditsPerMinute(params.quality);
+
   return (
-    <Panel>
-      <PanelHeading
-        title={uploaded ? "Cost" : "Estimated cost"}
-        action={
-          estimate ? (
+    <div className="overflow-hidden rounded-card bg-rail text-rail-text shadow-sm">
+      <div className="p-5">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-xs font-semibold tracking-[0.14em] uppercase text-rail-muted">
+            Sample clip
+          </h2>
+          {estimate ? (
             <span
               className={cn(
                 "inline-flex h-6 items-center rounded-pill px-2.5 text-xs font-medium",
                 measured
-                  ? "bg-success-soft text-success-ink"
-                  : "bg-white text-muted",
+                  ? "bg-white/14 text-rail-text"
+                  : "bg-white/8 text-rail-muted",
               )}
             >
               {measured ? "Measured" : "Estimated"}
             </span>
-          ) : null
-        }
-      />
+          ) : null}
+        </div>
 
-      {estimate ? (
-        <>
-          <p className="flex items-baseline gap-2">
-            <span className="text-[2.25rem] font-semibold leading-none tabular-nums tracking-[-0.03em] text-ink">
-              {formatCredits(estimate.estimate)}
-            </span>
-            <span className="text-base text-body">
-              {pluralise(estimate.estimate, "credit")}
-            </span>
-          </p>
-
-          <dl className="mt-5 flex flex-col divide-y divide-[var(--color-line)] border-y border-line">
+        <div className="mt-4 flex gap-4">
+          <ClipPreview
+            aspect={params.aspect}
+            caption={params.captions}
+            captionPreset={params.captionPreset}
+            captionStyle={params.captionStyle}
+            hook={params.hook}
+            hookStyle={params.hookStyle}
+            className="w-28 shrink-0"
+          />
+          <dl className="flex min-w-0 flex-1 flex-col justify-center gap-3">
             <Row
-              label="Source length"
-              value={formatLongDuration(estimate.billableSourceSeconds)}
-            />
-            <Row
-              label="Priced on"
+              label="Video"
               value={
-                estimate.basis === "source_minutes"
-                  ? "Source minutes"
-                  : "Clip minutes"
+                measured
+                  ? "Measured"
+                  : hasSource
+                    ? durationKnown
+                      ? "Estimate"
+                      : "Length unknown"
+                    : "Not chosen yet"
               }
             />
             <Row
-              label="Held while running"
-              value={`${formatCredits(estimate.reservation)} ${pluralise(estimate.reservation, "credit")}`}
+              label="Length"
+              value={`${params.minSeconds}–${params.maxSeconds} s`}
             />
             <Row
-              label="Your balance"
+              label="Rate"
+              value={`${formatCredits(rate)}/min${
+                quality?.value === "high" ? " · High" : ""
+              }`}
+            />
+            <Row
+              label="Estimate"
               value={
-                availableCredits === null
-                  ? "—"
-                  : `${formatCredits(availableCredits)} ${pluralise(availableCredits, "credit")}`
+                estimate
+                  ? `${formatCredits(estimate.reservation)} ${pluralise(
+                      estimate.reservation,
+                      "credit",
+                    )}`
+                  : "—"
               }
+              strong
             />
           </dl>
-
-          <p className="mt-4 text-sm leading-relaxed text-body">{verdict}</p>
-
-          {estimate.truncated ? (
-            <p className="mt-3 flex items-start gap-1.5 rounded-tile bg-warning-soft p-3 text-sm leading-relaxed text-ink">
-              <Alert className="mt-0.5 size-3.5 shrink-0 text-warning" />
-              Only the first three hours are processed, and only those are
-              billed.
-            </p>
-          ) : null}
-
-          {needsCredits || shortBeforeUpload ? (
-            <div
-              role="alert"
-              className="mt-3 flex items-start gap-2 rounded-tile bg-warning-soft p-3 text-sm leading-relaxed text-ink"
-            >
-              <Alert className="mt-0.5 size-3.5 shrink-0 text-warning" />
-              <span>
-                {needsCredits
-                  ? "This job holds"
-                  : "This job is expected to hold"}{" "}
-                {formatCredits(estimate.reservation)} credits and you have{" "}
-                {formatCredits(availableCredits)}.{" "}
-                <Link href="/dashboard/credits#top-up" className="zy-link">
-                  Top up {formatCredits(shortBy)} more
-                </Link>{" "}
-                to start it.
-              </span>
-            </div>
-          ) : null}
-        </>
-      ) : (
-        <div className="rounded-card bg-surface-2 px-4 py-8 text-center">
-          <span className="mx-auto flex size-10 items-center justify-center rounded-pill bg-white text-muted">
-            <Wallet className="size-4" />
-          </span>
-          <p className="mt-3 text-base font-medium text-ink">
-            {hasSource && !durationKnown
-              ? "We need the length first"
-              : "Choose a video to see the cost"}
-          </p>
-          <p className="mx-auto mt-1.5 max-w-[32ch] text-sm leading-relaxed text-body">
-            {hasSource && !durationKnown
-              ? "Neither your browser nor the server could read the length of this file, so there is nothing to price. Try an MP4 or MOV."
-              : "The cost comes from the length of the video, so it appears once you choose one."}
-          </p>
         </div>
-      )}
 
-      {/* How the number is produced. It sits next to the number itself, but
-          closed, so the action underneath stays in view on a laptop screen. */}
-      <details className="group mt-5 rounded-card bg-white">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-card px-4 py-3 text-sm font-medium text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet [&::-webkit-details-marker]:hidden">
-          How this is calculated
-          <ChevronDown
-            aria-hidden="true"
-            className="size-4 shrink-0 text-muted transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-open:rotate-180"
-          />
-        </summary>
-        <div className="px-4 pb-4">
-          <ul className="flex flex-col gap-1.5 text-sm leading-relaxed text-body">
+        <p className="mt-4 text-sm leading-relaxed text-rail-muted">
+          {uploaded
+            ? verdict
+            : estimate
+              ? "An estimate from the file in your browser. Uploading measures it, and the figure is confirmed before anything runs."
+              : "The cost comes from the length of the video, so it appears once you choose one."}
+        </p>
+
+        {estimate?.truncated ? (
+          <p className="mt-3 flex items-start gap-1.5 rounded-tile bg-white/8 p-3 text-sm leading-relaxed text-rail-text">
+            <Alert className="mt-0.5 size-3.5 shrink-0 text-rail-muted" />
+            Only the first three hours are processed, and only those are billed.
+          </p>
+        ) : null}
+
+        {needsCredits || shortBeforeUpload ? (
+          <div
+            role="alert"
+            className="mt-3 flex items-start gap-2 rounded-tile bg-white/8 p-3 text-sm leading-relaxed text-rail-text"
+          >
+            <Alert className="mt-0.5 size-3.5 shrink-0 text-rail-muted" />
+            <span>
+              {needsCredits ? "This job holds" : "This job is expected to hold"}{" "}
+              {formatCredits(estimate?.reservation)} credits and you have{" "}
+              {formatCredits(availableCredits)}.{" "}
+              <Link
+                href="/dashboard/credits#top-up"
+                className="font-medium underline underline-offset-2"
+              >
+                Top up {formatCredits(shortBy)} more
+              </Link>{" "}
+              to start it.
+            </span>
+          </div>
+        ) : null}
+
+        {/* How the number is produced, closed by default so the action below
+            stays in view on a laptop screen. */}
+        <details className="group mt-4">
+          <summary className="inline-flex min-h-8 cursor-pointer list-none items-center gap-1 rounded-control text-sm font-medium text-rail-muted transition-colors duration-150 hover:text-rail-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white [&::-webkit-details-marker]:hidden">
+            How this is calculated
+            <ChevronDown
+              aria-hidden="true"
+              className="size-3.5 transition-transform duration-200 group-open:rotate-180"
+            />
+          </summary>
+          <ul className="mt-2 flex flex-col gap-1.5 text-sm leading-relaxed text-rail-muted">
             <li>
               One credit per started minute of source video, or the clip budget
-              at the rate for this file if that is more. Requesting {clips}{" "}
-              clips costs the same as requesting one whenever the source is the
-              longer side of that comparison.
+              at the rate for this file if that is more. Requesting{" "}
+              {params.clips} clips costs the same as requesting one whenever the
+              source is the longer side of that comparison.
+            </li>
+            <li>
+              High quality bills at 1.5×, and it is included in the figure above.
             </li>
             <li>
               Starting the job holds the estimate plus a buffer of up to{" "}
-              {RESERVATION_BUFFER.maxCredits} credits. Held credits are not
-              spent.
+              {RESERVATION_BUFFER.maxCredits} credits. Held credits are not spent.
             </li>
             <li>
               You are charged for what the provider confirms it processed.
               Anything held above that is released straight back.
             </li>
-            <li>
-              If the job fails or is cancelled, the whole hold is released and
-              you are charged nothing.
-            </li>
           </ul>
-          <Link
-            href="/dashboard/credits"
-            className="mt-3 inline-flex min-h-6 items-center text-sm font-medium text-violet hover:text-violet-hover"
-          >
-            Read the full credit rules
-          </Link>
-        </div>
-      </details>
+        </details>
 
-      {submit.phase === "failed" ? (
-        <div
-          role="alert"
-          className="mt-5 rounded-card border border-error/35 bg-error-soft p-4"
-        >
-          <p className="flex items-start gap-2 text-base text-ink">
-            <Alert className="mt-0.5 size-4 shrink-0 text-error" />
-            <span>
-              <strong className="font-medium">That didn&apos;t start.</strong>{" "}
-              <span className="text-body">{submit.message}</span>
-            </span>
-          </p>
-        </div>
-      ) : null}
+        {submit.phase === "failed" ? (
+          <div
+            role="alert"
+            className="mt-4 rounded-tile bg-white/10 p-3 text-sm leading-relaxed text-rail-text"
+          >
+            <strong className="font-medium">That didn&apos;t start.</strong>{" "}
+            {submit.message}
+          </div>
+        ) : null}
+
+        {upload.phase === "failed" && uploaded ? (
+          <div
+            role="alert"
+            className="mt-4 rounded-tile bg-white/10 p-3 text-sm leading-relaxed text-rail-text"
+          >
+            <strong className="font-medium">{upload.failure.title}</strong>{" "}
+            {upload.failure.detail}
+          </div>
+        ) : null}
+      </div>
 
       {/* One action, so there is never a question about what happens next. */}
-      {uploaded ? (
-        <button
-          type="button"
-          onClick={onGenerate}
-          disabled={!canGenerate}
-          className="mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-control bg-violet text-md font-medium text-white transition-colors duration-200 hover:bg-violet-hover disabled:pointer-events-none disabled:opacity-50"
-        >
-          {submit.phase === "submitting" ? (
-            <>
-              <Spinner
-                className="size-4 animate-spin motion-reduce:animate-none"
-                strokeWidth={2}
-              />
-              Starting…
-            </>
-          ) : (
-            "Generate Clips"
-          )}
-        </button>
-      ) : (
-        <button
-          type="button"
-          onClick={onUpload}
-          disabled={!canUpload}
-          className="mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-control bg-violet text-md font-medium text-white transition-colors duration-200 hover:bg-violet-hover disabled:pointer-events-none disabled:opacity-50"
-        >
-          {upload.phase === "uploading" || upload.phase === "preparing" ? (
-            <>
-              <Spinner
-                className="size-4 animate-spin motion-reduce:animate-none"
-                strokeWidth={2}
-              />
-              Uploading…
-            </>
-          ) : upload.phase === "confirming" ? (
-            <>
-              <Spinner
-                className="size-4 animate-spin motion-reduce:animate-none"
-                strokeWidth={2}
-              />
-              Checking…
-            </>
-          ) : (
-            <>
-              <Upload className="size-4" />
-              Upload video
-            </>
-          )}
-        </button>
-      )}
+      <div className="border-t border-rail-line bg-rail-raised p-5">
+        {uploaded ? (
+          <button
+            type="button"
+            onClick={onGenerate}
+            disabled={!canGenerate}
+            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-control bg-violet text-md font-medium text-white transition-colors duration-200 hover:bg-violet-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:pointer-events-none disabled:opacity-50"
+          >
+            {submit.phase === "submitting" ? (
+              <>
+                <Spinner
+                  className="size-4 animate-spin motion-reduce:animate-none"
+                  strokeWidth={2}
+                />
+                Starting…
+              </>
+            ) : (
+              "Make clips"
+            )}
+          </button>
+        ) : upload.phase === "uploading" ? (
+          <button
+            type="button"
+            onClick={onCancel}
+            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-control border border-rail-line bg-transparent text-md font-medium text-rail-text transition-colors duration-200 hover:bg-white/8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          >
+            <Close className="size-4" />
+            Cancel upload
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={onUpload}
+            disabled={!canUpload}
+            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-control bg-violet text-md font-medium text-white transition-colors duration-200 hover:bg-violet-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:pointer-events-none disabled:opacity-50"
+          >
+            {upload.phase === "preparing" || upload.phase === "confirming" ? (
+              <>
+                <Spinner
+                  className="size-4 animate-spin motion-reduce:animate-none"
+                  strokeWidth={2}
+                />
+                {upload.phase === "preparing" ? "Preparing…" : "Checking…"}
+              </>
+            ) : (
+              <>
+                <Upload className="size-4" />
+                Upload video
+              </>
+            )}
+          </button>
+        )}
 
-      <p className="mt-2 text-center text-sm text-muted">
-        {!hasSource
-          ? "Choose a video to continue."
-          : !uploaded
-            ? "Uploading costs nothing. You see the measured cost before anything is generated."
-            : needsCredits
-              ? "You need more credits to start this job."
-              : hasErrors
-                ? "Fix the highlighted settings to continue."
-                : estimate
-                  ? `${formatCredits(estimate.reservation)} credits will be held when the job starts.`
-                  : "The length of this file could not be read, so it cannot be priced."}
-      </p>
-    </Panel>
+        <p className="mt-2.5 text-center text-sm text-rail-muted">
+          {!hasSource
+            ? "Choose a video to continue."
+            : !uploaded
+              ? "Uploading costs nothing. You see the measured cost before anything is generated."
+              : needsCredits
+                ? "You need more credits to start this job."
+                : !durationKnown
+                  ? "The length of this file could not be read, so it cannot be priced."
+                  : estimate
+                    ? `${formatCredits(estimate.reservation)} credits will be held when the job starts.`
+                    : "Fix the highlighted settings to continue."}
+        </p>
+        <p className="mt-1 text-center text-sm text-rail-muted">
+          Failed videos are free.
+        </p>
+      </div>
+    </div>
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+function Row({
+  label,
+  value,
+  strong = false,
+}: {
+  label: string;
+  value: string;
+  strong?: boolean;
+}) {
   return (
-    <div className="flex items-baseline justify-between gap-4 py-2.5">
-      <dt className="text-base text-body">{label}</dt>
-      <dd className="text-base font-medium tabular-nums text-ink">{value}</dd>
+    <div className="flex items-baseline justify-between gap-3">
+      <dt className="text-sm text-rail-muted">{label}</dt>
+      <dd
+        className={cn(
+          "text-sm tabular-nums",
+          strong ? "font-semibold text-rail-text" : "text-rail-text",
+        )}
+      >
+        {value}
+      </dd>
     </div>
   );
 }

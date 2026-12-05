@@ -25,6 +25,10 @@
  * A separate volume rate applies to source minutes past 2,000 in a UTC
  * month ($0.02). Clip minutes have no volume rate.
  *
+ * `quality: "high"` multiplies the whole job by 1.5 — source minutes and
+ * clip minutes alike — and the provider reports that as
+ * `pricing.quality_multiplier` on the finished job.
+ *
  * Verified against https://clipsdk.com/pricing/ and
  * https://clipsdk.com/docs/jobs on 3 December 2026. Re-verify before launch;
  * `RATE_TABLE.verifiedOn` records the date so a stale rate is visible.
@@ -46,6 +50,9 @@ export const RATE_TABLE = {
   volumeThresholdMinutesPerMonth: 2000,
   volumeSourceMinuteUsd: 0.02,
 
+  /** `quality: "high"` bills 1.5× the job's price. */
+  highQualityMultiplier: 1.5,
+
   /**
    * The value of one Zybble credit in provider cost.
    *
@@ -60,7 +67,16 @@ export type PricingReason =
   | "above_1080p"
   | "above_60fps"
   | "high_bitrate"
-  | "volume_floor";
+  | "volume_floor"
+  /** The provider's own free first job. It bills nothing, so neither do we. */
+  | "free_video";
+
+export type Quality = "standard" | "high";
+
+/** The multiplier a quality setting applies to the whole job. */
+export function qualityMultiplier(quality: Quality): number {
+  return quality === "high" ? RATE_TABLE.highQualityMultiplier : 1;
+}
 
 export type JobUsage = {
   /** Provider-reported source minutes. Zero on a failed job. */
@@ -74,6 +90,8 @@ export type JobUsage = {
 export type JobPricing = {
   basis: PricingBasis;
   reason: PricingReason | null;
+  /** Reported by the provider on a finished job. 1 unless `quality: "high"`. */
+  qualityMultiplier?: number;
 };
 
 export type ProviderCost = {
@@ -85,6 +103,8 @@ export type ProviderCost = {
   billableUnits: number;
   /** True when the clip-minute branch won and the source was elevated. */
   elevatedRateApplied: boolean;
+  /** The multiplier the figure was multiplied by. */
+  qualityMultiplier: number;
 };
 
 /** Clip minutes in a job, from the provider's total output seconds. */
@@ -125,8 +145,15 @@ export function providerCost(args: {
   usage: JobUsage;
   pricing: JobPricing | null;
   sourceMinutesThisUtcMonth?: number;
+  /**
+   * Overrides the multiplier the provider reported. Only used where the
+   * caller knows the quality it asked for and the job has not reported one.
+   */
+  qualityMultiplier?: number;
 }): ProviderCost {
   const { usage, pricing } = args;
+  const multiplier =
+    args.qualityMultiplier ?? pricing?.qualityMultiplier ?? 1;
 
   // A job that returned no usage was not billed.
   if (usage.sourceMinutes <= 0 && usage.outputSeconds <= 0) {
@@ -136,6 +163,21 @@ export function providerCost(args: {
       reason: pricing?.reason ?? null,
       billableUnits: 0,
       elevatedRateApplied: false,
+      qualityMultiplier: multiplier,
+    };
+  }
+
+  // The provider's free first job bills nothing. Charging a customer for a
+  // job the provider gave us would be charging for something we did not pay
+  // for, which is the one thing this module exists to prevent.
+  if (pricing?.reason === "free_video") {
+    return {
+      costUsd: 0,
+      basis: pricing.basis,
+      reason: "free_video",
+      billableUnits: 0,
+      elevatedRateApplied: false,
+      qualityMultiplier: multiplier,
     };
   }
 
@@ -154,20 +196,22 @@ export function providerCost(args: {
 
   if (basis === "clip_minutes") {
     return {
-      costUsd: round4(clipCost),
+      costUsd: round4(clipCost * multiplier),
       basis,
       reason: pricing?.reason ?? null,
       billableUnits: round3(clipMinutes(usage)),
       elevatedRateApplied: clipRate === RATE_TABLE.elevatedClipMinuteUsd,
+      qualityMultiplier: multiplier,
     };
   }
 
   return {
-    costUsd: round4(sourceCost),
+    costUsd: round4(sourceCost * multiplier),
     basis: "source_minutes",
     reason: pricing?.reason ?? null,
     billableUnits: round3(usage.sourceMinutes),
     elevatedRateApplied: false,
+    qualityMultiplier: multiplier,
   };
 }
 
@@ -192,6 +236,7 @@ export function costToCreditsFromProvider(args: {
   usage: JobUsage;
   pricing: JobPricing | null;
   sourceMinutesThisUtcMonth?: number;
+  qualityMultiplier?: number;
 }): { cost: ProviderCost; credits: number } {
   const cost = providerCost(args);
   return { cost, credits: costToCredits(cost.costUsd) };
@@ -231,6 +276,10 @@ export type JobEstimate = {
   truncated: boolean;
   /** Source seconds the estimate was calculated from. */
   billableSourceSeconds: number;
+  /** The quality the estimate was made for. */
+  quality: Quality;
+  /** The multiplier that quality applied. */
+  qualityMultiplier: number;
 };
 
 /**
@@ -251,20 +300,27 @@ export function estimateJob(args: {
   /** Longest clip requested, in seconds — the budget is clips × this. */
   clipLengthSeconds: number;
   elevated: boolean;
+  /** Defaults to standard. `high` multiplies both sides of the comparison. */
+  quality?: Quality;
 }): JobEstimate {
   const cap = PROVIDER_TRUNCATION_HOURS * 3600;
   const truncated = args.durationSeconds > cap;
   const billableSourceSeconds = Math.min(args.durationSeconds, cap);
 
+  const quality = args.quality ?? "standard";
+  const multiplier = qualityMultiplier(quality);
+
   const sourceCredits =
-    ((billableSourceSeconds / 60) * RATE_TABLE.sourceMinuteUsd) /
-    RATE_TABLE.usdPerCredit;
+    (((billableSourceSeconds / 60) * RATE_TABLE.sourceMinuteUsd) /
+      RATE_TABLE.usdPerCredit) *
+    multiplier;
   const clipRate = args.elevated
     ? RATE_TABLE.elevatedClipMinuteUsd
     : RATE_TABLE.clipMinuteUsd;
   const clipCredits =
-    (((args.clipCount * args.clipLengthSeconds) / 60) * clipRate) /
-    RATE_TABLE.usdPerCredit;
+    ((((args.clipCount * args.clipLengthSeconds) / 60) * clipRate) /
+      RATE_TABLE.usdPerCredit) *
+    multiplier;
 
   const basis: PricingBasis =
     clipCredits > sourceCredits ? "clip_minutes" : "source_minutes";
@@ -284,6 +340,8 @@ export function estimateJob(args: {
     elevated: args.elevated,
     truncated,
     billableSourceSeconds,
+    quality,
+    qualityMultiplier: multiplier,
   };
 }
 
@@ -386,6 +444,7 @@ export function preflight(
       above_60fps: "it runs above 60 frames per second",
       high_bitrate: "its bitrate is above the standard envelope",
       volume_floor: "of where this account sits against its monthly volume",
+      free_video: "the provider treated it as a free first job",
     }[elevatedReason];
     explanation =
       `Clips from this source bill at the higher clip-minute rate because ${why}. ` +

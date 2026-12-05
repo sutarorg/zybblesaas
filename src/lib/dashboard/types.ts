@@ -1,4 +1,5 @@
 import type { CreditTransactionKind } from "./credits";
+import type { GenerationParams } from "./clipsdk";
 
 /**
  * Domain types for the authenticated application.
@@ -116,16 +117,8 @@ export type Generation = {
   createdAt: string;
   completedAt: string | null;
   /** Parameters exactly as sent to the provider. */
-  params: {
-    clips: number;
-    minSeconds: number;
-    maxSeconds: number;
-    aspect: string;
-    reframe: string;
-    captions: string;
-    language: string | null;
-    prompt: string | null;
-  };
+  /** The settings the job was submitted with, in the current shape. */
+  params: GenerationParams;
   clipCount: number;
   creditsReserved: number;
   /** Null until the job settles. */

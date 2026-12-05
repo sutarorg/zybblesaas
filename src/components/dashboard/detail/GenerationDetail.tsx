@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { cn } from "@/lib/cn";
-import { CLIPSDK } from "@/lib/dashboard/clipsdk";
+import { describeParams } from "@/lib/dashboard/settings-summary";
 import { dashboardActions } from "@/lib/dashboard/actions";
 import {
   formatBytes,
@@ -133,19 +133,6 @@ function Body({ data, clips }: { data: Generation; clips: Query<Clip[]> }) {
       message: outcome.message,
     });
   };
-
-  const aspectLabel =
-    CLIPSDK.aspects.find((entry) => entry.value === data.params.aspect)?.label ??
-    data.params.aspect;
-  const reframeLabel =
-    CLIPSDK.reframes.find((entry) => entry.value === data.params.reframe)
-      ?.label ?? data.params.reframe;
-  const captionLabel =
-    CLIPSDK.captionStyles.find((entry) => entry.value === data.params.captions)
-      ?.label ?? data.params.captions;
-  const languageLabel =
-    CLIPSDK.languages.find((entry) => entry.value === (data.params.language ?? ""))
-      ?.label ?? data.params.language;
 
   return (
     <div className="grid gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
@@ -336,16 +323,9 @@ function Body({ data, clips }: { data: Generation; clips: Query<Clip[]> }) {
             description="Exactly what was sent to the provider."
           />
           <dl className="flex flex-col divide-y divide-[var(--color-line)] border-y border-line">
-            <Row label="Clips requested" value={`${data.params.clips}`} />
-            <Row
-              label="Clip length"
-              value={`${data.params.minSeconds}–${data.params.maxSeconds} s`}
-            />
-            <Row label="Aspect ratio" value={aspectLabel} />
-            <Row label="Reframing" value={reframeLabel} />
-            <Row label="Captions" value={captionLabel} />
-            <Row label="Language" value={languageLabel || "Detect automatically"} />
-            <Row label="Prompt" value={data.params.prompt || "—"} />
+            {describeParams(data.params).map((row) => (
+              <Row key={row.label} label={row.label} value={row.value} />
+            ))}
           </dl>
         </Panel>
 

@@ -14,6 +14,7 @@ import { createClient } from "@/lib/supabase/server";
 import { currentUser } from "@/lib/authz";
 import { ensureAccount } from "@/lib/auth/account";
 import type { Database, Json } from "@/lib/supabase/database.types";
+import { normaliseParams } from "./clipsdk";
 
 /**
  * The data boundary for the authenticated application.
@@ -548,7 +549,7 @@ function mapGeneration(row: JoinedGeneration): Generation {
     status: row.status,
     createdAt: row.created_at,
     completedAt: row.completed_at,
-    params: row.params as Generation["params"],
+    params: normaliseParams(row.params),
     clipCount: row.clip_count,
     creditsReserved: row.credits_reserved,
     creditsCharged: row.credits_settled,
