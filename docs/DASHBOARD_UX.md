@@ -7,13 +7,19 @@ Built on the Phase 1–3 system: the same tokens, the same `Button`/`Section`
 primitives, the same `(group)` route convention, the same Zod validation
 approach. Nothing in this phase introduces a second design language.
 
-> **Updated 4 December 2026.** This is the Phase 4 record, when there was no
+> **Updated 5 December 2026.** This is the Phase 4 record, when there was no
 > backend. The backend phase and the upload rebuild have since changed three
 > things, and the sections below describe what the application does now:
 > the shell resolves a real session (§2), the upload workflow uploads and
 > measures for real (§4), and the estimator lives in `lib/clipsdk/billing.ts`
 > (§7). §1 is kept as written, as the record of the constraint that shaped
 > the phase.
+>
+> The master implementation of 3–5 December rebuilt the rail (§2), the
+> new-project form against the ClipSDK parameter model (§4), the upload
+> failure states (§4), the support widget (§12) and the checkout (§13).
+> Those sections describe the current application; the remaining sections
+> are the Phase 4 record and are accurate where they have not been touched.
 
 ---
 
@@ -68,22 +74,33 @@ go stale, and the whole band disappears when `DASHBOARD_BACKEND.ready` flips.
 | Expanded width | 256 px (`16rem`) |
 | Collapsed width | 76 px (`4.75rem`), icons only, expand control on its own centred row |
 | Below `lg` | Off-canvas drawer, 272 px (`17rem`), `-translate-x-full` when closed |
-| Surface | `#FFFFFF` with a 1 px `--color-line` right border |
-| Selected item | `bg-violet-light` + `text-ink` + violet icon, `rounded-control` |
+| Surface | dark: `--color-rail` `#0C1222`, with a 1 px `--color-rail-line` right border |
+| Selected item | `bg-violet` + `text-white` + white icon, `rounded-control` |
+| Resting item | `--color-rail-text` 15.3:1 and `--color-rail-muted` 7.2:1 on the rail — both clear WCAG AA |
 | Icons | 18 px line icons from `ui/Icons.tsx`, never filled |
+
+`AppSidebar` is shared by the customer dashboard and the admin application
+and takes a `tone` of `light` or `dark`. The customer rail passes `dark`.
+The tone is a set of tokens rather than a second component, so the two
+applications cannot drift apart.
 
 Order is fixed in `content/dashboard-nav.ts`:
 
 ```
 Zybble ▸ Search (⌘K / Ctrl K)
 
-WORKSPACE   Overview · Projects · New Video · Generations · Clips
+WORKSPACE   Overview · Projects · New clips · Generations · Clips
 ACCOUNT     Credits · Purchases · Settings
 
+            Balance card (available credits, "12 held by running jobs", Top up)
             Help & Support
-            Your profile
+            QA Tester · qa@example.com
             Sign out
 ```
+
+The balance card sits in the rail because that is where the reference puts
+it and because a customer checking whether they can afford a job should not
+have to navigate to find out. It links to `/dashboard/credits#top-up`.
 
 **There is no admin group and no conditional admin link.** The structure does
 not contain one, so an ordinary customer cannot be shown one by a logic bug.
@@ -151,7 +168,7 @@ state on mount, so there is no flash and no cascading render.
 | --- | --- | --- |
 | `/dashboard` | Overview — 4 stats, recent generations, recent projects | "Your workspace starts here." / "Upload your first video and let Zybble find the moments worth sharing." |
 | `/dashboard/projects` | Card grid, search + 4 sorts | "No projects yet." |
-| `/dashboard/projects/new` | **The upload workflow** | n/a — it is the creation surface |
+| `/dashboard/projects/new` | **New clips** — the upload workflow | n/a — it is the creation surface |
 | `/dashboard/projects/[projectId]` | Source videos, generations, clips, settings, delete | Per-section |
 | `/dashboard/generations` | Row list, search + status/project/date filters + 4 sorts | "No generations yet." |
 | `/dashboard/generations/[generationId]` | Timeline, settings used, credits, clips, recovery | "This generation isn't available." |
@@ -189,7 +206,8 @@ updates as the settings change.
 
 **File.** Drag-and-drop or browse. On selection the browser reads the
 duration and pixel dimensions from a local object URL, and the panel shows
-an **estimated** cost from them. Choosing a file starts nothing.
+an **estimated** cost from them. Choosing a file starts nothing. The sample
+clip card names the file it is pricing.
 
 **Upload video** then does three things, in this order:
 
@@ -206,6 +224,26 @@ an **estimated** cost from them. Choosing a file starts nothing.
 A failed step says which step failed and offers **Try again**. A retry
 reuses the destination already issued for that file, so a failed transfer
 does not create a second project or a second record.
+
+Every failure is classified on the server, mapped to a title and a sentence
+the customer can act on, and logged as one JSON line carrying a short
+reference (`XXXX-XXXX`) that is also shown in the panel. The log line holds
+allowlisted ids and the error's name, message, code and hint — never the
+message body, the email address, a URL with a signature in it, or the
+provider's `details`. The five classes are:
+
+| Class | HTTP | What the customer is told |
+| --- | --- | --- |
+| `store_unavailable` | 503 | The workspace storage is not answering; try again shortly |
+| `store_rejected` | 500 | The upload was refused; contact support with the reference |
+| `record_conflict` | 409 | The file is already recorded; refresh and continue |
+| `related_record_missing` | 409 | The project no longer exists; start again |
+| `invalid_record` | 422 | The file's details were not accepted |
+
+Transfer failures are classified by status: a network error, an expired link
+(403), a file over the cap (413) and a provider 5xx each read differently.
+The detail says "Nothing was charged" once — when the server's own sentence
+already says it, the client does not add it again.
 
 Only then does **Generate Clips** appear. Uploading costs nothing, and the
 upload never starts a job.
@@ -227,13 +265,21 @@ There are no hard-coded numbers in the form.
 | Control | Range |
 | --- | --- |
 | Number of clips | slider, 1–20, default 5 |
-| Shortest clip | 10–85 s, default 20 |
-| Longest clip | 15–90 s, default 60, ≥ 5 s above shortest |
-| Aspect ratio | 9:16 · 1:1 · 4:5 · 16:9 |
-| Reframing | Auto · Centre · None |
-| Caption style | Bold · Karaoke · Minimal · None |
-| Spoken language | detect + 9 languages |
+| Clip length | two thumbs on one track, 10–90 s, default 20–60 s, ≥ 5 s apart |
+| Aspect ratio | 9:16 · 4:5 · 1:1 · 16:9 |
+| Framing | Follow the speaker · Centre crop · Full frame |
+| Captions | on/off; eight presets and a Customize panel (font, position, size, words per line, keyword colour) |
+| Bleep | on/off |
+| Hook | on/off; five templates and a Customize panel |
+| Quality | Standard · High (×1.5 on the hold) |
+| Extras | Focus (0 / 500 credits) and spoken language |
 | Steer the selection | free text, 500 characters, counted |
+
+`toProviderRequest()` in `lib/dashboard/clipsdk.ts` is the only place that
+turns the form's `GenerationParams` into the provider's request, and the
+orchestrator stores the parameters verbatim alongside it. A preset is sent
+as a preset; a customised style is sent as the full style. There is no
+second mapping to drift.
 
 ### Cost
 
@@ -457,3 +503,61 @@ safety clip, scrolling right and confirming `window.scrollX === 0`.
 - The dashboard carries `noindex, nofollow, nocache` from the group layout
   and `/dashboard/` is disallowed in `robots.txt`; nothing under it appears
   in the sitemap.
+
+---
+
+## 12. Support widget
+
+A launcher in the bottom-right corner of every dashboard route opens a
+panel that sends a message to the team. It is a form, not a chat: the copy
+says "We reply by email. There is no live chat." — there is no agent on the
+other end, and a typing indicator would be a lie.
+
+`POST /api/support` takes `{ message, replyEmail?, pagePath? }`. It requires
+an active account, is rate limited to 5 messages per 10 minutes per user,
+validates the reply address, inserts the message into `support_messages`
+(`db/migrations/0016_support_messages.sql`), and emails `CONTACT_INBOX_EMAIL`
+through Resend with `replyTo` set to the customer's address and an
+idempotency key. A message that could be stored but not emailed is still a
+success for the customer — the record is flagged for review. Only when
+neither path worked does the request fail, with a reference and nothing
+else.
+
+The success panel shows a reference short enough to quote (the first eight
+characters of the row id, or the server's `XXXX-XXXX`).
+
+---
+
+## 13. Checkout and the return
+
+**Buying.** The three packs on `/dashboard/credits` and the "Top up" button
+on `/dashboard/purchases` post to `POST /api/checkout` with a pack slug.
+The server validates the pack against the catalogue, creates a `pending`
+row in `checkout_orders`, asks Dodo Payments for a checkout session and
+returns its URL. If the provider refuses, the row is closed as `failed`
+before the error is returned — an order with no session can never be paid
+and must not sit pending on the customer's list — and the panel shows
+"The payment provider did not accept that request. Nothing was charged."
+
+**Returning.** Dodo appends `status`, `payment_id` and `email` to the return
+URL. `CheckoutReturn` treats all three as a hint and polls
+`GET /api/checkout/[orderId]`, which reads the order from the database. It
+never grants credits. The four outcomes read:
+
+| State | Text |
+| --- | --- |
+| waiting | "Confirming your payment…" → "Still confirming your payment." |
+| paid | "Payment confirmed." |
+| declined | "That payment did not go through." |
+| unknown | "We could not find that order on this account." |
+
+**Granting.** Credits are granted only by the signed webhook
+(`POST /api/webhooks/dodo`). It verifies the signature, records the event
+id for idempotency, and updates the order only while `fulfilled_at` is null,
+keying the ledger entry `purchase:<paymentId>`. A refund or dispute queues a
+reconciliation task; it does not reverse credits automatically.
+
+`Purchase.status` is the database's own `order_status` — `pending`, `paid`,
+`failed`, `refunded`, `disputed` — so a row needs no translation on the way
+to the screen. A paid order is labelled "Paid"; the filter offers the same
+five words.

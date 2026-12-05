@@ -186,7 +186,7 @@ fetching, and every route will redirect to `/login` once middleware exists.
 | --- | --- | --- | --- | --- |
 | `/dashboard` | `(dashboard)/dashboard/page.tsx` | `Dashboard` | Static | Overview: 4 stats, recent generations, recent projects |
 | `/dashboard/projects` | `…/projects/page.tsx` | `Projects · Zybble` | Static | Card grid, search + 4 sorts |
-| `/dashboard/projects/new` | `…/projects/new/page.tsx` | `New Video · Zybble` | Static | Upload workflow: source, settings, cost, submit |
+| `/dashboard/projects/new` | `…/projects/new/page.tsx` | `New clips · Zybble` | Static | New clips: source, generation settings, cost, submit |
 | `/dashboard/projects/[projectId]` | `…/projects/[projectId]/page.tsx` | `Project · Zybble` | PPR, `instant = false` | Source videos, generations, clips, settings, delete |
 | `/dashboard/generations` | `…/generations/page.tsx` | `Generations · Zybble` | Static | Row list, 3 filters + 4 sorts |
 | `/dashboard/generations/[generationId]` | `…/generations/[generationId]/page.tsx` | `Generation · Zybble` | PPR, `instant = false` | Timeline, settings used, credits, clips, recovery |
@@ -212,13 +212,13 @@ its first production build.
 
 ```
 sidebar (every route)
-  Overview · Projects · New Video · Generations · Clips
+  Overview · Projects · New clips · Generations · Clips
   Credits · Purchases · Settings
   Help & Support → /help-center
   Your profile   → /dashboard/settings/profile
   Sign out       → /login
 
-/dashboard ──┬─► /dashboard/projects/new   "Upload New Video" (primary)
+/dashboard ──┬─► /dashboard/projects/new   "New clips" (primary)
              ├─► /dashboard/credits        both credit stat cards
              ├─► /dashboard/generations    "View all" + stat card
              ├─► /dashboard/clips          stat card
