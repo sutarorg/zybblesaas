@@ -1,5 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Json } from "@/lib/supabase/database.types";
+import { logServerError } from "@/lib/api/log";
 
 /**
  * Credit movements, as a typed service.
@@ -51,7 +52,11 @@ export async function reserveCredits(args: {
   });
 
   if (error) {
-    console.error("[credits] reserve failed:", error);
+    logServerError("lib/credits/ledger", error, {
+      userId: args.userId,
+      generationId: args.generationId,
+      stage: "reserve",
+    });
     return { ok: false, reason: "The credit reservation could not be made." };
   }
 
@@ -88,7 +93,11 @@ export async function settleCredits(args: {
   });
 
   if (error) {
-    console.error("[credits] settle failed:", error);
+    logServerError("lib/credits/ledger", error, {
+      userId: args.userId,
+      generationId: args.generationId,
+      stage: "settle",
+    });
     return {
       ok: false,
       reason: "The job could not be settled. It is marked for reconciliation.",
@@ -130,7 +139,11 @@ export async function releaseCredits(args: {
   });
 
   if (error) {
-    console.error("[credits] release failed:", error);
+    logServerError("lib/credits/ledger", error, {
+      userId: args.userId,
+      generationId: args.generationId,
+      stage: "release",
+    });
     return { ok: false, reason: "The reservation could not be released." };
   }
 
@@ -168,7 +181,11 @@ export async function grantCredits(args: {
   });
 
   if (error) {
-    console.error("[credits] grant failed:", error);
+    logServerError("lib/credits/ledger", error, {
+      userId: args.userId,
+      orderId: args.checkoutOrderId ?? null,
+      stage: "grant",
+    });
     return { ok: false, reason: "The credits could not be granted." };
   }
 
@@ -203,7 +220,10 @@ export async function adjustCredits(args: {
   });
 
   if (error) {
-    console.error("[credits] adjust failed:", error);
+    logServerError("lib/credits/ledger", error, {
+      userId: args.userId,
+      stage: "adjust",
+    });
     return { ok: false, reason: "The adjustment could not be posted." };
   }
 

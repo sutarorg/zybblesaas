@@ -6,9 +6,12 @@ import {
   clientIp,
   created,
   fail,
+  failWithReference,
   parseBody,
   toResponse,
 } from "@/lib/api/respond";
+import { logServerError, logServerWarning } from "@/lib/api/log";
+import { classifyStoreError } from "@/lib/storage/errors";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { presignUpload, privateKey } from "@/lib/storage/r2";
 import { PROVIDER_MAX_BYTES } from "@/lib/clipsdk/billing";
@@ -159,8 +162,18 @@ export async function POST(request: Request) {
         .maybeSingle();
 
       if (projectError || !project) {
-        console.error("[uploads] could not create the project:", projectError);
-        return fail(500, "internal_error", "The project could not be created.");
+        const failure = classifyStoreError(projectError, "project");
+        const reference = logServerError(
+          "api/uploads/presign",
+          projectError ?? new Error("The project insert returned no row."),
+          { userId: user.id, stage: "projects.insert" },
+        );
+        return failWithReference(
+          failure.status,
+          failure.code,
+          failure.message,
+          reference,
+        );
       }
       resolvedProjectId = project.id;
       createdProjectId = project.id;
@@ -192,7 +205,18 @@ export async function POST(request: Request) {
     });
 
     if (insertError) {
-      console.error("[uploads] could not create the record:", insertError);
+      const failure = classifyStoreError(insertError, "source");
+      const reference = logServerError(
+        "api/uploads/presign",
+        insertError,
+        {
+          userId: user.id,
+          projectId: resolvedProjectId,
+          sourceVideoId: sourceId,
+          stage: "source_videos.insert",
+        },
+      );
+
       // A project made for this upload and nothing else would sit in the
       // customer's list, empty, so it is removed again.
       if (createdProjectId) {
@@ -202,10 +226,23 @@ export async function POST(request: Request) {
           .eq("id", createdProjectId)
           .eq("user_id", user.id);
         if (cleanupError) {
-          console.error("[uploads] could not remove the empty project:", cleanupError);
+          logServerWarning(
+            "api/uploads/presign",
+            cleanupError,
+            {
+              userId: user.id,
+              projectId: createdProjectId,
+              stage: "projects.cleanup",
+            },
+          );
         }
       }
-      return fail(500, "internal_error", "The upload could not be prepared.");
+      return failWithReference(
+        failure.status,
+        failure.code,
+        failure.message,
+        reference,
+      );
     }
 
     return created({

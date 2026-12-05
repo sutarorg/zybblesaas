@@ -19,11 +19,8 @@ export async function GET(
   // forbid the `dynamic` segment config. These routes authenticate a caller
   // and call external services; none of that can happen at build time.
   await connection();
+
   try {
-  // Marks the handler as request-scoped under Cache Components, which
-  // forbid the `dynamic` segment config. These routes authenticate a caller
-  // and call external services; none of that can happen at build time.
-  await connection();
 
     const user = await requireUser();
     const { id } = await params;

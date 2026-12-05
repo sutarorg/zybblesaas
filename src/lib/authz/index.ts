@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { logServerError } from "@/lib/api/log";
 
 /**
  * Request authorization.
@@ -129,7 +130,7 @@ export async function requireActiveUser(): Promise<AuthenticatedUser> {
     .maybeSingle();
 
   if (error) {
-    console.error("[authz] could not read the account status:", error.message);
+    logServerError("lib/authz", error, { userId: user.id, stage: "status" });
     return user;
   }
   if (data?.status === "suspended" || data?.status === "deactivated") {

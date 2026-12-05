@@ -7,6 +7,8 @@ import {
   verifyClipsdkSignature,
 } from "@/lib/clipsdk/webhook";
 import { enqueue } from "@/lib/queue/tasks";
+import { logServerError, logServerWarning } from "@/lib/api/log";
+import { isUniqueViolation } from "@/lib/payments/dodo-webhook";
 import type { ProviderJob } from "@/lib/clipsdk/client";
 
 /**
@@ -54,7 +56,11 @@ export async function POST(request: Request) {
     // A forged or replayed delivery. 400 tells the provider not to retry;
     // nothing about *why* is returned, because that would tell an attacker
     // how close they got.
-    console.warn(`[webhooks/clipsdk] rejected: ${verification.reason}`);
+    logServerWarning(
+      "api/webhooks/clipsdk",
+      new Error(`Rejected a delivery: ${verification.reason}`),
+      { stage: "verify" },
+    );
     return new Response("Invalid signature", { status: 400 });
   }
 
@@ -98,13 +104,16 @@ export async function POST(request: Request) {
     // A duplicate key means another delivery of the same event got here
     // first. That is not a failure — it is exactly the case the key exists
     // for.
-    const isDuplicate = String(insertError.message ?? "").includes("duplicate");
-    if (isDuplicate) {
+    if (isUniqueViolation(insertError)) {
+      // Only a delivery that already finished is marked as a duplicate. One
+      // that is still queued or failed keeps its own status, so the
+      // reconciliation task can still see it.
       await db
         .from("webhook_events")
         .update({ processing_status: "duplicate_ignored" })
         .eq("provider", "clipsdk")
-        .eq("provider_event_id", providerEventId);
+        .eq("provider_event_id", providerEventId)
+        .eq("processing_status", "processed");
 
       // Acknowledge. The work is already done or in flight.
       return new Response(null, { status: 200 });
@@ -112,7 +121,9 @@ export async function POST(request: Request) {
 
     // Anything else and we genuinely have no record of this delivery.
     // Returning 500 makes the provider retry, which is what we want.
-    console.error("[webhooks/clipsdk] could not persist the event:", insertError);
+    logServerError("api/webhooks/clipsdk", insertError, {
+      stage: "events.insert",
+    });
     return new Response("Could not record the event", { status: 500 });
   }
 
@@ -133,7 +144,7 @@ export async function POST(request: Request) {
     // The event is stored, so this is recoverable by the reconciliation
     // task. Acknowledge anyway rather than asking for a redelivery that
     // would arrive at the same dead end.
-    console.error("[webhooks/clipsdk] could not enqueue:", error);
+    logServerError("api/webhooks/clipsdk", error, { stage: "enqueue" });
     await db
       .from("webhook_events")
       .update({ processing_status: "retrying", last_error: String(error) })

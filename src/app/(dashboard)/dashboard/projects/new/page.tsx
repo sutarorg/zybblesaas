@@ -6,9 +6,12 @@ import {
   Panel,
   Skeleton,
 } from "@/components/dashboard/Primitives";
-import { UploadWorkspace } from "@/components/dashboard/upload/UploadWorkspace";
+import {
+  UploadWorkspace,
+  type ForcedUploadPhase,
+} from "@/components/dashboard/upload/UploadWorkspace";
 
-export const metadata: Metadata = { title: "New Video" };
+export const metadata: Metadata = { title: "New clips" };
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -26,10 +29,10 @@ const UPLOAD_PHASES = [
   "preparing",
   "uploading",
   "confirming",
-  "failed",
-] as const;
-
-type UploadPhase = (typeof UPLOAD_PHASES)[number];
+  "failed_prepare",
+  "failed_upload",
+  "failed_confirm",
+] as const satisfies ReadonlyArray<ForcedUploadPhase>;
 
 /**
  * Collapses to `undefined` in a production build, so `searchParams` is never
@@ -37,7 +40,7 @@ type UploadPhase = (typeof UPLOAD_PHASES)[number];
  */
 async function resolveUploadPhase(
   searchParams: SearchParams,
-): Promise<UploadPhase | undefined> {
+): Promise<ForcedUploadPhase | undefined> {
   if (process.env.NODE_ENV === "production") return undefined;
   const raw = (await searchParams).__upload;
   const value = Array.isArray(raw) ? raw[0] : raw;
@@ -48,7 +51,7 @@ export default function NewProjectPage({ searchParams }: PageProps) {
   return (
     <>
       <PageHeader
-        title="Upload New Video"
+        title="New clips"
         description="Give Zybble the full recording. It finds the moments worth sharing, reframes them and writes the captions."
       />
       <Suspense fallback={<WorkspaceSkeleton />}>

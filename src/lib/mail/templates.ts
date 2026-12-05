@@ -276,6 +276,41 @@ export function contactAcknowledgementEmail(args: {
   );
 }
 
+/**
+ * A message from the support widget inside the dashboard.
+ *
+ * Sent to the team, never to the customer: the widget already confirms
+ * receipt on screen, and an acknowledgement email for every message would
+ * be noise. The reply-to header carries the customer's address, so
+ * answering the email answers the customer.
+ */
+export function supportMessageEmail(args: {
+  name: string | null;
+  replyEmail: string;
+  message: string;
+  pagePath: string | null;
+  reference: string;
+}): EmailContent {
+  const who = args.name ? `${args.name} (${args.replyEmail})` : args.replyEmail;
+  const where = args.pagePath ?? "the dashboard";
+  return wrap(
+    `Support message ${args.reference}`,
+    shell({
+      heading: "A customer needs help",
+      body:
+        `<p style="margin:0 0 14px;font-size:13px;color:#7A778C">From ${escapeHtml(
+          who,
+        )} · ${escapeHtml(where)} · reference ${escapeHtml(args.reference)}</p>` +
+        `<div style="padding:16px 18px;border:1px solid ${LINE};border-radius:12px;background:${SURFACE};font-size:15px;line-height:1.7;color:${INK}">${escapeHtml(
+          args.message,
+        ).replace(/\n/g, "<br>")}</div>`,
+      footer:
+        "Sent from the support widget in the Zybble dashboard. Replying to this email answers the customer.",
+    }),
+    `Support message ${args.reference}\nFrom: ${who}\nPage: ${where}\n\n${args.message}`,
+  );
+}
+
 export function passwordResetEmail(resetUrl: string): EmailContent {
   return wrap(
     "Reset your Zybble password",

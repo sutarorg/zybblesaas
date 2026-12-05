@@ -3,12 +3,15 @@ import { z } from "zod";
 import { requireUser } from "@/lib/authz";
 import {
   fail,
+  failWithReference,
   created as createdResponse,
   methodNotAllowed,
   parseBody,
   toResponse,
 } from "@/lib/api/respond";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { logServerError } from "@/lib/api/log";
+import { classifyStoreError } from "@/lib/storage/errors";
 import {
   CheckoutError,
   createCheckout,
@@ -82,6 +85,9 @@ export async function POST(request: Request) {
       .eq("id", user.id)
       .maybeSingle();
 
+    // A fresh id for every attempt. An order that already carries a
+    // provider session id belongs to a checkout the customer may still be
+    // in, and reusing it would attach two payments to one order.
     const orderId = crypto.randomUUID();
     const { error: orderError } = await db.from("checkout_orders").insert({
       id: orderId,
@@ -95,8 +101,19 @@ export async function POST(request: Request) {
     });
 
     if (orderError) {
-      console.error("[checkout] could not create the order:", orderError);
-      return fail(500, "internal_error", "The order could not be created.");
+      const failure = classifyStoreError(orderError, "order");
+      const reference = logServerError("api/checkout", orderError, {
+        userId: user.id,
+        orderId,
+        stage: "checkout_orders.insert",
+      });
+      // The classified message already says nothing was charged.
+      return failWithReference(
+        failure.status,
+        failure.code,
+        failure.message,
+        reference,
+      );
     }
 
     const appUrl = env.APP_BASE_URL.replace(/\/$/, "");
@@ -108,9 +125,28 @@ export async function POST(request: Request) {
         userId: user.id,
         email: profile?.email ?? user.email,
         name: profile?.full_name ?? null,
-        successUrl: `${appUrl}/dashboard/purchases?order=${orderId}&status=returning`,
+        // `from=checkout` is ours. Dodo appends its own `status`, `payment_id`
+        // and sometimes `email` to this URL, so nothing of ours may be called
+        // `status` — two parameters with that name would arrive as an array.
+        successUrl: `${appUrl}/dashboard/purchases?order=${orderId}&from=checkout`,
       });
     } catch (error) {
+      // The order has no provider session, so nothing can ever pay it. It
+      // is closed here rather than left pending for ever on the customer's
+      // list of purchases. Best effort: the refusal below stands either way.
+      const closed = await db
+        .from("checkout_orders")
+        .update({ status: "failed" })
+        .eq("id", orderId)
+        .is("dodo_checkout_session_id", null);
+      if (closed.error) {
+        logServerError("api/checkout", closed.error, {
+          userId: user.id,
+          orderId,
+          stage: "checkout_orders.close",
+        });
+      }
+
       if (error instanceof CheckoutError) {
         return fail(
           error.kind === "not_configured" ? 503 : 502,
@@ -129,6 +165,10 @@ export async function POST(request: Request) {
     return createdResponse({
       orderId,
       checkoutUrl: session.checkoutUrl,
+      // The provider's rule, stated so the page can say it: the link is for
+      // this one payment and stops working after a day. A customer who comes
+      // back later starts a new checkout rather than reusing an old link.
+      checkoutUrlExpiresInHours: 24,
       pack: {
         slug: pack.slug,
         name: pack.name,

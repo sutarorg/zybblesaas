@@ -7,6 +7,7 @@ import {
   estimateJob,
   preflight,
   providerCost,
+  qualityMultiplier,
   type JobUsage,
 } from "@/lib/clipsdk/billing";
 
@@ -285,5 +286,103 @@ describe("the estimate shown before a job", () => {
     });
     expect(tiny.estimate).toBe(1);
     expect(tiny.reservation).toBe(2);
+  });
+});
+
+describe("high quality", () => {
+  it("is 1.5× the standard rate, and standard is 1", () => {
+    expect(qualityMultiplier("high")).toBe(1.5);
+    expect(qualityMultiplier("standard")).toBe(1);
+    expect(RATE_TABLE.highQualityMultiplier).toBe(1.5);
+  });
+
+  it("raises the estimate and the reservation before a job starts", () => {
+    const base = {
+      durationSeconds: 42 * 60,
+      clipCount: 5,
+      clipLengthSeconds: 60,
+      elevated: false,
+    };
+    const standard = estimateJob({ ...base, quality: "standard" });
+    const high = estimateJob({ ...base, quality: "high" });
+
+    expect(standard.estimate).toBe(42);
+    expect(high.estimate).toBe(63);
+    expect(high.quality).toBe("high");
+    expect(high.qualityMultiplier).toBe(1.5);
+    // The reservation has to cover the higher figure, or the job would be
+    // refused for holding less than it costs.
+    expect(high.reservation).toBeGreaterThan(standard.reservation);
+  });
+
+  it("scales the clip-minute side too", () => {
+    const base = {
+      durationSeconds: 2 * 60,
+      clipCount: 20,
+      clipLengthSeconds: 90,
+      elevated: false,
+    };
+    expect(estimateJob({ ...base, quality: "standard" }).estimate).toBe(30);
+    expect(estimateJob({ ...base, quality: "high" }).estimate).toBe(45);
+  });
+
+  it("defaults to standard when no quality is given", () => {
+    const omitted = estimateJob({
+      durationSeconds: 10 * 60,
+      clipCount: 3,
+      clipLengthSeconds: 60,
+      elevated: false,
+    });
+    expect(omitted.quality).toBe("standard");
+    expect(omitted.qualityMultiplier).toBe(1);
+  });
+
+  it("applies the multiplier the provider reports to the final cost", () => {
+    const standard = providerCost({
+      usage: usage(),
+      pricing: { basis: "source_minutes", reason: null },
+    });
+    const high = providerCost({
+      usage: usage(),
+      pricing: { basis: "source_minutes", reason: null, qualityMultiplier: 1.5 },
+    });
+    expect(high.costUsd).toBeCloseTo(standard.costUsd * 1.5, 4);
+    expect(high.qualityMultiplier).toBe(1.5);
+    expect(standard.qualityMultiplier).toBe(1);
+  });
+
+  it("takes the multiplier from the request when the job has not reported one", () => {
+    // Used while the job is still running, where the provider has not said
+    // what it will bill and the only fact we have is what we asked for.
+    const cost = providerCost({
+      usage: usage({ outputSeconds: 300 }),
+      pricing: { basis: "clip_minutes", reason: "above_1080p" },
+      qualityMultiplier: 1.5,
+    });
+    expect(cost.costUsd).toBeCloseTo(5 * 0.08 * 1.5, 4);
+  });
+});
+
+describe("the provider's free first job", () => {
+  it("costs nothing, so the customer is charged nothing", () => {
+    const cost = providerCost({
+      usage: usage(),
+      pricing: { basis: "source_minutes", reason: "free_video" },
+    });
+    expect(cost.costUsd).toBe(0);
+    expect(cost.reason).toBe("free_video");
+    expect(costToCredits(cost.costUsd)).toBe(0);
+  });
+
+  it("still costs nothing at high quality", () => {
+    const cost = providerCost({
+      usage: usage(),
+      pricing: {
+        basis: "clip_minutes",
+        reason: "free_video",
+        qualityMultiplier: 1.5,
+      },
+    });
+    expect(cost.costUsd).toBe(0);
   });
 });

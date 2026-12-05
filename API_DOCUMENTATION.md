@@ -10,6 +10,11 @@ Every endpoint in the application. All responses use one shape:
 Internal detail — Supabase error strings, provider payloads, stack traces — is
 logged server-side and never returned.
 
+A failure the customer may need to quote carries a short reference in the
+error object — `"reference": "7F3A-91C2"` — which is the same value written
+to the server log line for that request. Failures that are refused without a
+log line (validation, rate limits) carry none.
+
 ---
 
 ## Authentication
@@ -180,17 +185,44 @@ returns `405` with that said plainly.
   "data": {
     "orderId": "uuid",
     "checkoutUrl": "https://checkout.dodopayments.com/session/…",
+    "checkoutUrlExpiresInHours": 24,
     "pack": { "slug": "starter", "name": "Starter", "priceUsd": 9, "credits": 100 },
+    "expectedAmountCents": 900,
     "note": "Credits are added when the payment is confirmed, not when you return from checkout."
   }
 }
 ```
 
 The order row is created **before** the provider call and marked pending, so a
-provider timeout leaves something reconcilable rather than nothing.
+provider timeout leaves something reconcilable rather than nothing. If the
+provider call fails, the row is closed as `failed` before the error is
+returned — an order with no session can never be paid — and the answer is
+`502 provider_error` ("The payment provider did not accept that request.
+Nothing was charged.") or `503 not_configured` when a product id is missing.
 
 `GET /api/checkout/{orderId}` returns the order status. It grants nothing; the
 webhook does that.
+
+```jsonc
+// 200
+{
+  "ok": true,
+  "data": {
+    "orderId": "uuid",
+    "pack": "starter",
+    "credits": 100,
+    "amountUsd": 9,
+    "currency": "USD",
+    "status": "pending",          // pending | paid | failed | refunded | disputed
+    "fulfilledAt": null,
+    "createdAt": "2026-12-05T10:00:00.000Z",
+    "awaitingWebhook": true
+  }
+}
+```
+
+An order that does not exist and an order that belongs to someone else both
+answer `404`.
 
 ---
 
@@ -237,6 +269,44 @@ Rate limited to 5 per IP per 10 minutes.
 
 ---
 
+## Support
+
+### `POST /api/support`
+
+The in-app support widget. Requires an active session.
+
+```jsonc
+// request
+{
+  "message": "…",                 // 10–2000 characters
+  "replyEmail": "…",              // optional; the account address by default
+  "pagePath": "/dashboard/clips"  // optional; where the message was written
+}
+
+// 201
+{
+  "ok": true,
+  "data": {
+    "received": true,
+    "deliveredToTeam": true,
+    "recorded": true,
+    "reference": "8F8B25D4",
+    "message": "Thanks — your message has been sent to the team."
+  }
+}
+```
+
+`deliveredToTeam` says whether the email to `CONTACT_INBOX_EMAIL` was sent;
+`recorded` says whether the row was written to `support_messages`
+(`db/migrations/0016_support_messages.sql`). Either one being true is a
+success for the customer. Only when both failed does the request answer
+`500`, with a reference and nothing else. Until migration 0016 is applied the
+endpoint emails the team and answers `recorded: false`.
+
+Rate limited to 5 messages per account per 10 minutes.
+
+---
+
 ## Webhooks
 
 ### `POST /api/webhooks/clipsdk`
@@ -251,17 +321,33 @@ Duplicate deliveries are recognised by the provider's `Idempotency-Key`
 
 ### `POST /api/webhooks/dodo`
 
-Handles `payment.succeeded`, `payment.failed`, `payment.processing`,
-`payment.cancelled` and refund/dispute events. Verified with the Dodo SDK's
-`unwrap` over the Standard Webhooks signature.
+Handles `payment.succeeded`, `payment.failed`, `payment.cancelled` and
+refund/dispute events. Verified with the Dodo SDK's `unwrap` over the
+Standard Webhooks signature (`webhook-id`, `webhook-timestamp`,
+`webhook-signature`).
 
-On `payment.succeeded`: finds the order, **verifies product id, amount and
-currency against the catalogue**, checks it is not already fulfilled, grants
-credits with `purchase:<payment id>` as the idempotency key, marks the order
-paid, and enqueues the confirmation email.
+| Answer | When |
+| --- | --- |
+| `401` | The signature does not verify. Nothing about why is returned |
+| `400` | The delivery verifies but is not the `{business_id, data, timestamp, type}` envelope |
+| `200` | The event was already processed, is a duplicate of one in flight, or is a type we do not act on |
+| `500` | The work failed for a reason that could pass — the event is recorded as `failed` and the provider is expected to deliver it again |
+
+On `payment.succeeded`: finds the order by our reference in the checkout
+metadata, then by the checkout session id — there is no third fallback —
+checks that the account on the payment is the account on the order, **verifies
+product id, amount and currency against the catalogue**, checks it is not
+already fulfilled, grants credits with `purchase:<payment id>` as the
+idempotency key, marks the order paid while `fulfilled_at` is still null, and
+enqueues the confirmation email.
 
 A payment that does not match its order is **refused and flagged as disputed**
-rather than reconciled automatically.
+rather than reconciled automatically, and a `payment.succeeded` with no
+payment id or no matching order is flagged for a person, not retried.
+
+`payment.failed` and `payment.cancelled` mark an unfulfilled order `failed`.
+A refund or dispute queues a reconciliation task; it does **not** reverse
+credits automatically.
 
 30-second timeout; the handler acknowledges quickly and does the work through
 the queue.

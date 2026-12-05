@@ -40,7 +40,11 @@ export const DASHBOARD_NAV: DashboardNavGroup[] = [
         icon: "folder",
         matchPrefix: "/dashboard/projects",
       },
-      { label: "New Video", href: "/dashboard/projects/new", icon: "upload" },
+      {
+        label: "New clips",
+        href: "/dashboard/projects/new",
+        icon: "upload",
+      },
       {
         label: "Generations",
         href: "/dashboard/generations",
@@ -77,7 +81,7 @@ export const ROUTE_TITLES: Array<{ pattern: RegExp; title: string; parent?: { la
   { pattern: /^\/dashboard\/projects$/, title: "Projects" },
   {
     pattern: /^\/dashboard\/projects\/new$/,
-    title: "New video",
+    title: "New clips",
     parent: { label: "Projects", href: "/dashboard/projects" },
   },
   {
@@ -126,6 +130,15 @@ export const SEARCH_TARGETS = DASHBOARD_NAV.flatMap((group) =>
     group: group.label ?? "Workspace",
   })),
 ).concat([
+  // The two things a customer looks for when they run out of credits, and
+  // the two support destinations, are the only entries that are not a nav
+  // item. Both point at the place the action happens, not at a page that
+  // describes it.
+  {
+    label: "Top up your balance",
+    href: "/dashboard/credits#top-up",
+    group: "Credits",
+  },
   { label: "Help & Support", href: "/help-center", group: "Support" },
   { label: "Contact support", href: "/contact", group: "Support" },
   { label: "Profile settings", href: "/dashboard/settings/profile", group: "Account" },

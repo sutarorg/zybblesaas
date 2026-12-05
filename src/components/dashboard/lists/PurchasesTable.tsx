@@ -2,7 +2,12 @@
 
 import { useMemo, useState } from "react";
 import { cn } from "@/lib/cn";
-import type { Purchase, PurchaseStatus, Query } from "@/lib/dashboard/types";
+import {
+  PURCHASE_STATUS_META,
+  type Purchase,
+  type PurchaseStatus,
+  type Query,
+} from "@/lib/dashboard/types";
 import { EmptyState, SkeletonRows } from "../Primitives";
 import { QueryView } from "../QueryView";
 import { PurchaseRow } from "../Records";
@@ -11,10 +16,10 @@ import { Receipt } from "@/components/ui/Icons";
 
 const STATUS_OPTIONS: Array<{ value: PurchaseStatus | "all"; label: string }> = [
   { value: "all", label: "All payments" },
-  { value: "succeeded", label: "Succeeded" },
-  { value: "pending", label: "Pending" },
-  { value: "failed", label: "Failed" },
-  { value: "refunded", label: "Refunded" },
+  ...(Object.keys(PURCHASE_STATUS_META) as PurchaseStatus[]).map((value) => ({
+    value,
+    label: PURCHASE_STATUS_META[value].label,
+  })),
 ];
 
 const SORTS = [

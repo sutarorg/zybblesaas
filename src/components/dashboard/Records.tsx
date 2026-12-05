@@ -1,7 +1,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import { cn } from "@/lib/cn";
-import type { Clip, Generation, Project, Purchase } from "@/lib/dashboard/types";
+import {
+  PURCHASE_STATUS_META,
+  type Clip,
+  type Generation,
+  type Project,
+  type Purchase,
+} from "@/lib/dashboard/types";
 import {
   formatCredits,
   formatDate,
@@ -213,13 +219,15 @@ export function ClipCard({
 
 /* -------------------------------------------------------------- purchase */
 
+const PURCHASE_TONE = {
+  success: "bg-success-soft text-success-ink",
+  warning: "bg-warning-soft text-warning-ink",
+  error: "bg-error-soft text-error-ink",
+  neutral: "bg-surface-2 text-body",
+} as const;
+
 export function PurchaseRow({ purchase }: { purchase: Purchase }) {
-  const tone = {
-    succeeded: "bg-success-soft text-success-ink",
-    pending: "bg-warning-soft text-warning-ink",
-    failed: "bg-error-soft text-error-ink",
-    refunded: "bg-surface-2 text-body",
-  } as const;
+  const meta = PURCHASE_STATUS_META[purchase.status];
 
   return (
     <tr className="border-t border-line">
@@ -243,11 +251,12 @@ export function PurchaseRow({ purchase }: { purchase: Purchase }) {
       <td className="px-4 py-3.5">
         <span
           className={cn(
-            "inline-flex rounded-pill px-2.5 py-1 text-xs font-medium capitalize",
-            tone[purchase.status],
+            "inline-flex rounded-pill px-2.5 py-1 text-xs font-medium",
+            PURCHASE_TONE[meta.tone],
           )}
+          title={meta.description}
         >
-          {purchase.status}
+          {meta.label}
         </span>
       </td>
       <td className="px-4 py-3.5 text-right">

@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { logServerError } from "@/lib/api/log";
 import type { AuthenticatedUser } from "@/lib/authz";
 
 /**
@@ -56,9 +57,10 @@ export async function ensureAccount(user: AuthenticatedUser): Promise<void> {
   if (profileError || creditsError) {
     // Not thrown: the caller has its own way of reporting a missing row, and
     // a failed repair must not turn a readable page into an error page.
-    console.error("[account] could not create the account rows:", {
-      profile: profileError?.message,
-      credits: creditsError?.message,
-    });
+    logServerError(
+      "lib/auth/account",
+      profileError ?? creditsError,
+      { userId: user.id, stage: "account.upsert" },
+    );
   }
 }

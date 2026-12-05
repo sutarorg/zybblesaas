@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { CREDIT_POLICY, CREDIT_RULES } from "@/lib/dashboard/credits";
 import {
@@ -17,6 +16,7 @@ import {
   StatCard,
 } from "@/components/dashboard/Primitives";
 import { TransactionsTable } from "@/components/dashboard/lists/TransactionsTable";
+import { BuyPackButton } from "@/components/dashboard/BuyPackButton";
 import { CREDIT_PACKS, pricePerCredit } from "@/content/pricing";
 import { Clock, Layers, Receipt, Wallet } from "@/components/ui/Icons";
 
@@ -38,12 +38,12 @@ export default async function CreditsPage({ searchParams }: PageProps) {
         title="Credits"
         description="Your balance, every movement in and out of it, and the rules that govern both."
         action={
-          <Link
-            href="/pricing"
+          <a
+            href="#top-up"
             className="inline-flex h-11 items-center justify-center rounded-control bg-violet px-5 text-base font-medium text-white transition-colors duration-200 hover:bg-violet-hover"
           >
-            Buy Credits
-          </Link>
+            Top up
+          </a>
         }
       />
 
@@ -77,15 +77,21 @@ export default async function CreditsPage({ searchParams }: PageProps) {
                   <p className="mt-0.5 text-sm text-muted">
                     {pricePerCredit(pack)} per credit
                   </p>
-                  <Link
-                    href="/pricing"
-                    className="mt-5 inline-flex h-10 items-center justify-center rounded-control border border-line bg-white px-4 text-base font-medium text-ink transition-colors duration-150 hover:border-line-strong hover:bg-surface"
-                  >
-                    View pack
-                  </Link>
+                  <BuyPackButton
+                    pack={pack.id}
+                    label={`Buy ${pack.name}`}
+                    variant={pack.highlighted ? "primary" : "secondary"}
+                    className="mt-5"
+                  />
                 </div>
               ))}
             </div>
+            <p className="mt-4 text-sm leading-relaxed text-body">
+              Checkout opens on Dodo Payments, the payment provider. Each
+              checkout link works once and expires after 24 hours, so a new one
+              is created every time you press a button. Credits are added when
+              the payment is confirmed, not when you return to this page.
+            </p>
           </Panel>
         </div>
 

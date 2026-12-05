@@ -70,6 +70,7 @@ export function Sidebar({
       homeHref="/dashboard"
       homeLabel="Zybble dashboard"
       searchLabel="Search dashboard"
+      tone="dark"
       groups={GROUPS}
       collapsed={collapsed}
       onToggleCollapse={onToggleCollapse}
@@ -89,11 +90,11 @@ export function Sidebar({
             onClick={close}
             title={isCollapsed ? "Help & Support" : undefined}
             className={cn(
-              "flex h-10 items-center gap-2.5 rounded-control px-2.5 text-base text-body transition-colors duration-150 hover:bg-surface-2 hover:text-ink",
+              "flex h-10 items-center gap-2.5 rounded-control px-2.5 text-base text-rail-muted transition-colors duration-150 hover:bg-white/8 hover:text-rail-text",
               isCollapsed && "justify-center px-0",
             )}
           >
-            <LifeBuoy className="size-[1.125rem] shrink-0 text-muted" />
+            <LifeBuoy className="size-[1.125rem] shrink-0 text-rail-muted" />
             {!isCollapsed ? (
               <span>Help &amp; Support</span>
             ) : (
@@ -101,25 +102,29 @@ export function Sidebar({
             )}
           </Link>
 
-          <div className="mt-2 border-t border-line pt-2">
+          <div className="mt-2 border-t border-rail-line pt-2">
             <Link
               href="/dashboard/settings/profile"
               onClick={close}
               title={isCollapsed ? "Your profile" : undefined}
               className={cn(
-                "flex h-12 items-center gap-2.5 rounded-control px-2 transition-colors duration-150 hover:bg-surface-2",
+                "flex h-12 items-center gap-2.5 rounded-control px-2 transition-colors duration-150 hover:bg-white/8",
                 isCollapsed && "justify-center px-0",
               )}
             >
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-pill bg-surface-2 text-muted">
-                <User className="size-4" />
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-pill bg-rail-raised text-xs font-semibold text-rail-text">
+                {account?.fullName ? (
+                  initials(account.fullName)
+                ) : (
+                  <User className="size-4 text-rail-muted" />
+                )}
               </span>
               {!isCollapsed ? (
                 <span className="min-w-0 flex-1 text-left">
-                  <span className="block truncate text-base font-medium text-ink">
+                  <span className="block truncate text-base font-medium text-rail-text">
                     {account?.fullName || "Your profile"}
                   </span>
-                  <span className="block truncate text-xs text-muted">
+                  <span className="block truncate text-xs text-rail-muted">
                     {account?.email || "Not signed in"}
                   </span>
                 </span>
@@ -135,11 +140,11 @@ export function Sidebar({
                 type="submit"
                 title={isCollapsed ? "Sign out" : undefined}
                 className={cn(
-                  "flex h-10 w-full items-center gap-2.5 rounded-control px-2.5 text-base text-body transition-colors duration-150 hover:bg-surface-2 hover:text-ink",
+                  "flex h-10 w-full items-center gap-2.5 rounded-control px-2.5 text-base text-rail-muted transition-colors duration-150 hover:bg-white/8 hover:text-rail-text",
                   isCollapsed && "justify-center px-0",
                 )}
               >
-                <LogOut className="size-[1.125rem] shrink-0 text-muted" />
+                <LogOut className="size-[1.125rem] shrink-0 text-rail-muted" />
                 {!isCollapsed ? (
                   <span>Sign out</span>
                 ) : (
@@ -190,7 +195,7 @@ function BalanceCard({
         href="/dashboard/credits#top-up"
         onClick={onNavigate}
         title={available === null ? "Credits" : `${formatCredits(available)} credits`}
-        className="mb-2 flex h-10 items-center justify-center rounded-control bg-violet-light text-sm font-semibold tabular-nums text-violet transition-colors duration-150 hover:bg-highlight"
+        className="mb-2 flex h-10 items-center justify-center rounded-control bg-rail-raised text-sm font-semibold tabular-nums text-rail-text transition-colors duration-150 hover:bg-white/12"
       >
         <span aria-hidden="true">{available === null ? "—" : formatCredits(available)}</span>
         <span className="sr-only">
@@ -203,32 +208,39 @@ function BalanceCard({
   }
 
   return (
-    <div className="mb-2 rounded-card bg-violet-light p-3">
-      <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.07em] text-violet">
+    <div className="mb-2 rounded-card bg-rail-raised p-3">
+      <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.07em] text-rail-muted">
         Balance
       </p>
       <p className="mt-1 flex items-baseline gap-1.5">
-        <span className="text-2xl font-semibold leading-none tabular-nums text-ink">
+        <span className="text-2xl font-semibold leading-none tabular-nums text-rail-text">
           {available === null ? "—" : formatCredits(available)}
         </span>
-        <span className="text-sm text-body">credits</span>
+        <span className="text-sm text-rail-muted">credits</span>
       </p>
-      <p className="mt-1.5 text-xs leading-snug text-body">
+      <p className="mt-1.5 text-xs leading-snug text-rail-muted">
         {available === null ? "Balance unavailable" : covers}
       </p>
       {balance && balance.reserved > 0 ? (
-        <p className="mt-0.5 text-xs leading-snug text-muted">
+        <p className="mt-0.5 text-xs leading-snug text-rail-muted">
           {formatCredits(balance.reserved)} held by running jobs
         </p>
       ) : null}
       <Link
         href="/dashboard/credits#top-up"
         onClick={onNavigate}
-        className="mt-3 flex h-9 w-full items-center justify-center gap-1.5 rounded-control bg-white text-sm font-medium text-violet transition-colors duration-150 hover:bg-violet-tint"
+        className="mt-3 flex h-9 w-full items-center justify-center gap-1.5 rounded-control bg-violet text-sm font-medium text-white transition-colors duration-150 hover:bg-violet-hover"
       >
         <Plus className="size-3.5" />
         Top up
       </Link>
     </div>
   );
+}
+
+/** Up to two letters from a name, for the avatar in the rail. */
+function initials(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  const letters = words.slice(0, 2).map((word) => [...word][0] ?? "");
+  return letters.join("").toUpperCase() || "?";
 }

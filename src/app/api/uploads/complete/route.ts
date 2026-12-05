@@ -1,7 +1,15 @@
 import { connection } from "next/server";
 import { z } from "zod";
 import { requireUser } from "@/lib/authz";
-import { fail, ok, parseBody, toResponse } from "@/lib/api/respond";
+import {
+  fail,
+  failWithReference,
+  ok,
+  parseBody,
+  toResponse,
+} from "@/lib/api/respond";
+import { logServerError, logServerWarning } from "@/lib/api/log";
+import { classifyStoreError } from "@/lib/storage/errors";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { objectExists, readObjectRange } from "@/lib/storage/r2";
 import { probeVideo } from "@/lib/storage/probe";
@@ -54,7 +62,20 @@ export async function POST(request: Request) {
       .eq("id", sourceVideoId)
       .maybeSingle();
 
-    if (loadError) return fail(500, "internal_error", "The record could not be read.");
+    if (loadError) {
+      const failure = classifyStoreError(loadError, "source");
+      const reference = logServerError(
+        "api/uploads/complete",
+        loadError,
+        { userId: user.id, sourceVideoId, stage: "source_videos.select" },
+      );
+      return failWithReference(
+        failure.status,
+        failure.code,
+        failure.message,
+        reference,
+      );
+    }
     if (!source || source.user_id !== user.id) {
       // The same answer whether it does not exist or belongs to somebody
       // else: the existence of another customer's upload is not ours to
@@ -117,8 +138,18 @@ export async function POST(request: Request) {
       .eq("user_id", user.id);
 
     if (updateError) {
-      console.error("[uploads] could not mark complete:", updateError);
-      return fail(500, "internal_error", "The upload could not be confirmed.");
+      const failure = classifyStoreError(updateError, "source");
+      const reference = logServerError(
+        "api/uploads/complete",
+        updateError,
+        { userId: user.id, sourceVideoId, stage: "source_videos.update" },
+      );
+      return failWithReference(
+        failure.status,
+        failure.code,
+        failure.message,
+        reference,
+      );
     }
 
     return ok({
@@ -170,7 +201,10 @@ async function measure(
     });
     return { measured: !result.incomplete, ...result };
   } catch (error) {
-    console.warn("[uploads] could not measure the file:", error);
+    logServerWarning("api/uploads/complete", error, {
+      sourceVideoId: objectKey.split("/").pop()?.split(".")[0] ?? null,
+      stage: "probe",
+    });
     return {
       measured: false,
       durationSeconds: null,

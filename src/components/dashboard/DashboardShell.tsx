@@ -232,7 +232,7 @@ export function DashboardShell({
         </div>
       </div>
 
-      <ChatWidget email={account?.email} name={account?.fullName} />
+      <ChatWidget email={account?.email} />
     </div>
   );
 }

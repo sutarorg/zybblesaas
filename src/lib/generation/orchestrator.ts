@@ -1,4 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import type { GenerationParams } from "@/lib/dashboard/clipsdk";
+import { toProviderRequest } from "@/lib/clipsdk/request";
 import {
   createClips,
   getJob,
@@ -33,6 +35,7 @@ import {
   generationStartedEmail,
 } from "@/lib/mail/templates";
 import { serverEnv } from "@/lib/env";
+import { logServerError, logServerWarning } from "@/lib/api/log";
 
 /**
  * The generation pipeline.
@@ -63,16 +66,12 @@ export type StartGenerationArgs = {
   userId: string;
   projectId: string;
   sourceVideoId: string;
-  params: {
-    clips: number;
-    minSeconds: number;
-    maxSeconds: number;
-    aspect: "9:16" | "1:1" | "4:5" | "16:9";
-    reframe: "auto" | "center" | "none";
-    captions: "bold" | "karaoke" | "minimal" | false;
-    language: string | null;
-    prompt: string | null;
-  };
+  /**
+   * The settings, exactly as the form validated them. Stored verbatim on the
+   * generation row and converted to the provider's request body in
+   * `submitGeneration`, so the record and the request cannot disagree.
+   */
+  params: GenerationParams;
   /** Duration used for the estimate. Null when the browser could not measure. */
   estimatedDurationSeconds: number | null;
   /** Conservative cost in credits when the source may bill at a higher rate. */
@@ -135,7 +134,10 @@ export async function startGeneration(
       idempotencyKey: `${idempotencyKey}:rollback`,
       description: "Reservation released — the job could not be created",
     });
-    console.error("[generation] could not create the record:", error);
+    logServerError("lib/generation/orchestrator", error, {
+      userId: args.userId,
+      stage: "generations.insert",
+    });
     return { ok: false, code: "error", reason: "The job could not be started." };
   }
 
@@ -197,19 +199,12 @@ export async function submitGeneration(generationId: string): Promise<void> {
   });
 
   const env = serverEnv();
-  const params = generation.params as StartGenerationArgs["params"];
+  const params = generation.params as GenerationParams;
 
   const result = await createClips(
     {
       video_url: sourceUrl,
-      clips: params.clips,
-      min_seconds: params.minSeconds,
-      max_seconds: params.maxSeconds,
-      aspect: params.aspect,
-      reframe: params.reframe,
-      captions: params.captions,
-      ...(params.language ? { language: params.language } : {}),
-      ...(params.prompt ? { prompt: params.prompt } : {}),
+      ...toProviderRequest(params),
       webhook_url: `${env.APP_BASE_URL.replace(/\/$/, "")}/api/webhooks/clipsdk`,
     },
     generation.idempotency_key,
@@ -292,7 +287,11 @@ export async function recordProviderResult(
   if (error || !generation) {
     // A job we have no record of is not an error we can act on. Log it and
     // let the webhook be acknowledged; a second delivery will not help.
-    console.warn(`[generation] provider job ${jobId} has no local record.`);
+    logServerWarning(
+      "lib/generation/orchestrator",
+      new Error("A provider job has no local record."),
+      { stage: "lookup" },
+    );
     return;
   }
 
@@ -309,6 +308,17 @@ export async function recordProviderResult(
     outputSeconds: job.usage?.output_seconds ?? 0,
   };
 
+  // Clips the provider held back are clips the customer was charged for and
+  // cannot open. That is a reconciliation case, not a normal result.
+  const locked = job.result?.locked ?? null;
+  if (locked) {
+    logServerError(
+      "lib/generation/orchestrator",
+      new Error(`The provider held back ${locked.count} clip(s).`),
+      { generationId: generation.id, stage: "locked" },
+    );
+  }
+
   await db
     .from("generations")
     .update({
@@ -317,9 +327,11 @@ export async function recordProviderResult(
       provider_metadata: {
         ...(job.pricing ? { pricing: job.pricing } : {}),
         usage,
+        ...(locked ? { locked } : {}),
       },
       pricing_basis: job.pricing?.basis ?? null,
       pricing_reason: job.pricing?.reason ?? null,
+      ...(locked ? { needs_reconciliation: true } : {}),
     })
     .eq("id", generation.id);
 
@@ -444,7 +456,10 @@ async function upsertClips(
       .maybeSingle();
 
     if (error || !inserted) {
-      console.error("[generation] could not store a clip:", error);
+      logServerError("lib/generation/orchestrator", error, {
+        generationId,
+        stage: "clips.insert",
+      });
       continue;
     }
 
@@ -568,8 +583,13 @@ export async function settleGeneration(generationId: string): Promise<void> {
   if (generation.financially_settled) return; // never settle twice
 
   const meta = generation.provider_metadata as {
-    pricing?: { basis: "source_minutes" | "clip_minutes"; reason: string | null };
+    pricing?: {
+      basis: "source_minutes" | "clip_minutes";
+      reason: string | null;
+      quality_multiplier?: number;
+    };
     usage?: JobUsage;
+    locked?: unknown;
   };
 
   const usage: JobUsage = meta.usage ?? {
@@ -578,7 +598,13 @@ export async function settleGeneration(generationId: string): Promise<void> {
     outputSeconds: 0,
   };
   const pricing: JobPricing | null = meta.pricing
-    ? { basis: meta.pricing.basis, reason: meta.pricing.reason as JobPricing["reason"] }
+    ? {
+        basis: meta.pricing.basis,
+        reason: meta.pricing.reason as JobPricing["reason"],
+        // The multiplier the provider says it billed with. `high` quality is
+        // 1.5×, and a job that reports no multiplier is billed at 1.
+        qualityMultiplier: meta.pricing.quality_multiplier,
+      }
     : null;
 
   const cost = providerCost({
@@ -601,10 +627,15 @@ export async function settleGeneration(generationId: string): Promise<void> {
     return;
   }
 
+  // A job whose clips were locked by the provider was flagged when the
+  // result was recorded; that flag has to survive settlement.
+  const locked = Boolean(meta.locked);
   const flagged =
     credits > generation.credits_reserved
       ? "Actual usage exceeded the reservation. The excess was absorbed, not charged."
-      : null;
+      : locked
+        ? "The provider held some clips back. The customer has been charged for clips they cannot open."
+        : null;
 
   await db
     .from("generations")
@@ -645,7 +676,13 @@ async function markNeedsReconciliation(
   generationId: string,
   reason: string,
 ): Promise<void> {
-  console.error(`[generation] ${generationId} needs reconciliation: ${reason}`);
+  // `reason` is a sentence written by this codebase about what went wrong —
+  // never a provider message and never customer data.
+  logServerError(
+    "lib/generation/orchestrator",
+    new Error(`A generation needs reconciliation: ${reason}`),
+    { generationId, stage: "reconciliation" },
+  );
   await supabase()
     .from("generations")
     .update({ needs_reconciliation: true })

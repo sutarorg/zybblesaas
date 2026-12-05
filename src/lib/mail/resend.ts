@@ -1,5 +1,6 @@
 import { Resend } from "resend";
 import { serverEnv } from "@/lib/env";
+import { logServerError } from "@/lib/api/log";
 
 /**
  * Transactional email through Resend.
@@ -36,6 +37,8 @@ export async function sendEmail(args: {
   subject: string;
   html: string;
   text: string;
+  /** Where a reply to this message should go. */
+  replyTo?: string;
   /** Prevents a retried task from sending the same message twice. */
   idempotencyKey?: string;
 }): Promise<SendResult> {
@@ -49,6 +52,7 @@ export async function sendEmail(args: {
         subject: args.subject,
         html: args.html,
         text: args.text,
+        ...(args.replyTo ? { replyTo: args.replyTo } : {}),
       },
       args.idempotencyKey ? { idempotencyKey: args.idempotencyKey } : undefined,
     );
@@ -56,13 +60,13 @@ export async function sendEmail(args: {
     if (error) {
       // Resend error strings can name the sending domain or the recipient
       // domain. Logged, not returned.
-      console.error("[mail] send failed:", error);
+      logServerError("lib/mail/resend", error, { stage: "send" });
       return { ok: false, reason: "The message could not be delivered." };
     }
 
     return { ok: true, messageId: data?.id ?? null };
   } catch (error) {
-    console.error("[mail] send threw:", error);
+    logServerError("lib/mail/resend", error, { stage: "send" });
     return { ok: false, reason: "The message could not be delivered." };
   }
 }

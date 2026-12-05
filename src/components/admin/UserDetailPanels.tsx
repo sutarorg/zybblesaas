@@ -12,6 +12,7 @@ import {
   type AdminUserDetail,
   type Query,
 } from "@/lib/admin/types";
+import { PURCHASE_STATUS_META } from "@/lib/dashboard/types";
 import {
   formatCredits,
   formatDateTime,
@@ -728,18 +729,8 @@ const PURCHASE_COLUMNS: DataTableColumn<AdminPayment>[] = [
     key: "status",
     header: "Payment state",
     render: (row) => (
-      <StatusPill
-        tone={
-          row.status === "succeeded"
-            ? "success"
-            : row.status === "failed"
-              ? "error"
-              : row.status === "refunded"
-                ? "warning"
-                : "neutral"
-        }
-      >
-        {row.status}
+      <StatusPill tone={PURCHASE_STATUS_META[row.status].tone}>
+        {PURCHASE_STATUS_META[row.status].label}
       </StatusPill>
     ),
     secondary: true,

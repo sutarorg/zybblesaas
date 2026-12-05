@@ -93,14 +93,15 @@ function LoadingBody() {
 function Body({ clip }: { clip: Clip }) {
   const [copied, setCopied] = useState(false);
   const [aspect, setAspect] = useState(clip.aspect);
-  const [captions, setCaptions] = useState(CLIPSDK.defaultCaptionStyle as string);
+  const [captions, setCaptions] = useState<string>(CLIPSDK.defaultCaptionPreset);
   const [recut, setRecut] = useState<
     | { phase: "idle" }
     | { phase: "busy" }
     | { phase: "message"; tone: "warning" | "error"; message: string }
   >({ phase: "idle" });
 
-  const changed = aspect !== clip.aspect || captions !== CLIPSDK.defaultCaptionStyle;
+  const changed =
+    aspect !== clip.aspect || captions !== CLIPSDK.defaultCaptionPreset;
 
   const copyCaption = async () => {
     if (!clip.caption) return;
@@ -344,7 +345,7 @@ function Body({ clip }: { clip: Clip }) {
               legend="Caption style"
               icon={<Captions className="size-3.5" />}
               name="clip-captions"
-              options={CLIPSDK.captionStyles.map((entry) => ({
+              options={CLIPSDK.captionPresets.map((entry) => ({
                 value: entry.value,
                 label: entry.label,
               }))}

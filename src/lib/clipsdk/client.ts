@@ -1,4 +1,5 @@
 import { serverEnv } from "@/lib/env";
+import type { ProviderClipsRequest } from "./request";
 
 /**
  * ClipSDK server client.
@@ -16,7 +17,12 @@ import { serverEnv } from "@/lib/env";
 
 const BASE = "https://api.clipsdk.com/v1";
 
-export type ClipStage = "fetching" | "transcribing" | "ranking" | "rendering";
+export type ClipStage =
+  | "fetching"
+  | "transcribing"
+  | "ranking"
+  | "reframing"
+  | "rendering";
 export type JobStatus = "queued" | "running" | "succeeded" | "failed";
 
 export type ProviderClip = {
@@ -35,6 +41,26 @@ export type ProviderClip = {
   vtt: string | null;
 };
 
+/**
+ * Clips the provider held back.
+ *
+ * Only set on an account's free video before it has bought anything. Zybble
+ * pays for its jobs, so this should always be null — and a non-null value is
+ * a job whose customer was charged for clips they cannot open, which is
+ * flagged for reconciliation rather than stored as a normal result.
+ */
+export type ProviderLockedClips = {
+  count: number;
+  clips: Array<{
+    rank: number;
+    score: number;
+    title: string;
+    duration_s: number;
+  }>;
+  unlock_url: string;
+  expires_at: string;
+};
+
 export type ProviderJob = {
   id: string;
   op: "clips";
@@ -46,9 +72,11 @@ export type ProviderJob = {
     source: {
       duration_s: number;
       language: string | null;
-      speakers: null;
+      /** Null while the provider does not count speakers. */
+      speakers: number | null;
     };
     clips: ProviderClip[];
+    locked: ProviderLockedClips | null;
   } | null;
   usage: {
     source_minutes: number;
@@ -57,25 +85,22 @@ export type ProviderJob = {
   };
   pricing: {
     basis: "source_minutes" | "clip_minutes";
-    reason: "above_1080p" | "above_60fps" | "high_bitrate" | "volume_floor" | null;
-    quality_multiplier: 1;
+    reason:
+      | "above_1080p"
+      | "above_60fps"
+      | "high_bitrate"
+      | "volume_floor"
+      | "free_video"
+      | null;
+    /** 1, or 1.5 for a job submitted with `quality: "high"`. */
+    quality_multiplier: number;
   } | null;
   error: { code: string; message: string } | null;
   poll_url: string;
 };
 
-export type CreateClipsInput = {
-  video_url: string;
-  clips?: number;
-  min_seconds?: number;
-  max_seconds?: number;
-  aspect?: "9:16" | "1:1" | "4:5" | "16:9";
-  reframe?: "auto" | "center" | "none";
-  captions?: "bold" | "karaoke" | "minimal" | false;
-  language?: string;
-  prompt?: string;
-  webhook_url?: string;
-};
+/** The request body. Built in `./request.ts` so the UI can show the same one. */
+export type CreateClipsInput = ProviderClipsRequest;
 
 export type CreateClipsResult =
   | { kind: "finished"; job: ProviderJob }
@@ -113,6 +138,8 @@ export class ClipSdkError extends Error {
 export const JOB_FAILURE_MESSAGES: Record<string, string> = {
   INPUT_FETCH_FAILED:
     "We could not download the video from that link. Check that it is public and still available.",
+  LINK_FETCH_FAILED:
+    "The processing service could not fetch that link. Try again, or upload the file instead.",
   INPUT_UNSUPPORTED:
     "That file type is not supported. Use MP4, MOV, WebM, MKV, M4V, AVI, MPG or MPEG.",
   INPUT_TOO_LONG:

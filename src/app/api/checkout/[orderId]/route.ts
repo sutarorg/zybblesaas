@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { requireUser } from "@/lib/authz";
-import { fail, ok, toResponse } from "@/lib/api/respond";
+import { fail, failWithReference, ok, toResponse } from "@/lib/api/respond";
+import { logServerError } from "@/lib/api/log";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
@@ -22,12 +23,8 @@ export async function GET(
   // forbid the `dynamic` segment config. These routes authenticate a caller
   // and call external services; none of that can happen at build time.
   await connection();
-  try {
-  // Marks the handler as request-scoped under Cache Components, which
-  // forbid the `dynamic` segment config. These routes authenticate a caller
-  // and call external services; none of that can happen at build time.
-  await connection();
 
+  try {
     const user = await requireUser();
     const { orderId } = await params;
 
@@ -40,7 +37,19 @@ export async function GET(
       .eq("id", orderId)
       .maybeSingle();
 
-    if (error) return fail(500, "internal_error", "The order could not be read.");
+    if (error) {
+      const reference = logServerError("api/checkout/status", error, {
+        userId: user.id,
+        orderId,
+        stage: "checkout_orders.select",
+      });
+      return failWithReference(
+        500,
+        "internal_error",
+        "The order could not be read.",
+        reference,
+      );
+    }
     // Same answer for "does not exist" and "belongs to someone else".
     if (!order || order.user_id !== user.id) {
       return fail(404, "not_found", "That order does not exist.");

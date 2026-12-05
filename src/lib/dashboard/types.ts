@@ -1,4 +1,5 @@
 import type { CreditTransactionKind } from "./credits";
+import type { GenerationParams } from "./clipsdk";
 
 /**
  * Domain types for the authenticated application.
@@ -116,16 +117,8 @@ export type Generation = {
   createdAt: string;
   completedAt: string | null;
   /** Parameters exactly as sent to the provider. */
-  params: {
-    clips: number;
-    minSeconds: number;
-    maxSeconds: number;
-    aspect: string;
-    reframe: string;
-    captions: string;
-    language: string | null;
-    prompt: string | null;
-  };
+  /** The settings the job was submitted with, in the current shape. */
+  params: GenerationParams;
   clipCount: number;
   creditsReserved: number;
   /** Null until the job settles. */
@@ -176,11 +169,54 @@ export type Clip = {
 
 /* -------------------------------------------------------------- purchases */
 
+/**
+ * The order statuses `checkout_orders.status` stores.
+ *
+ * These are the database's own words, so a row needs no translation on the
+ * way to the screen. `paid` means the signed webhook has fulfilled the
+ * order; `disputed` means the payment was fulfilled and then challenged.
+ */
 export type PurchaseStatus =
-  | "succeeded"
+  | "paid"
   | "pending"
   | "failed"
-  | "refunded";
+  | "refunded"
+  | "disputed";
+
+export const PURCHASE_STATUS_META: Record<
+  PurchaseStatus,
+  {
+    label: string;
+    tone: "success" | "warning" | "error" | "neutral";
+    description: string;
+  }
+> = {
+  paid: {
+    label: "Paid",
+    tone: "success",
+    description: "The payment was confirmed and the credits were granted.",
+  },
+  pending: {
+    label: "Pending",
+    tone: "warning",
+    description: "Waiting for the payment provider to confirm the payment.",
+  },
+  failed: {
+    label: "Failed",
+    tone: "error",
+    description: "The payment did not go through. Nothing was charged.",
+  },
+  refunded: {
+    label: "Refunded",
+    tone: "neutral",
+    description: "The payment was returned to the customer.",
+  },
+  disputed: {
+    label: "Disputed",
+    tone: "error",
+    description: "The payment was challenged after the credits were granted.",
+  },
+};
 
 export type Purchase = {
   id: string;

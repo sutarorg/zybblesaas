@@ -1,5 +1,6 @@
 import DodoPayments from "dodopayments";
 import { serverEnv } from "@/lib/env";
+import { logServerError, logServerWarning } from "@/lib/api/log";
 import {
   type CreditPack,
   findPack,
@@ -125,7 +126,7 @@ export async function createCheckout(args: {
   } catch (error) {
     // Provider messages can name internal state. Log it, return a message
     // written for a customer.
-    console.error("[payments] checkout session failed:", error);
+    logServerError("lib/payments/dodo", error, { stage: "checkout" });
     throw new CheckoutError(
       "The payment provider did not accept that request. Nothing was charged.",
       "provider",
@@ -193,7 +194,7 @@ export function verifyWebhook(
 
     return { ok: true, event, webhookId: headers["webhook-id"] };
   } catch (error) {
-    console.warn("[payments] webhook rejected:", error);
+    logServerWarning("lib/payments/dodo", error, { stage: "verify" });
     return { ok: false, reason: "invalid_signature" };
   }
 }
