@@ -101,12 +101,15 @@ export function Hero() {
         </div>
       </Container>
 
-      {/* Product preview on an original Zybble backdrop. The window runs off
-          the bottom edge of the photo, as the reference's does. */}
+      {/* Product preview on an original Zybble backdrop. */}
       <Container className="mt-14 sm:mt-20 lg:mt-24">
-        {/* 1520 × 1094 on wide screens: a 1336 × 912 window with the same
-            ~90px of photo around it that the reference gives its window. */}
-        <div className="relative aspect-[4/4.4] overflow-hidden rounded-photo bg-surface sm:aspect-[1519/1028] lg:aspect-[1519/1094]">
+        {/* The photo shows equally on the left, top and right of the window.
+            From `lg` the panel takes the window's own height, so the bottom
+            margin matches the other three (1520 wide: a 1336 × 912 window
+            with ~92px of photo around it, as the reference gives its
+            window). Below `lg` the panel keeps its shape and the window runs
+            off its bottom edge. */}
+        <div className="relative aspect-[4/4.4] overflow-hidden rounded-photo bg-surface sm:aspect-[1519/1028] lg:aspect-auto">
           <Image
             src="/images/backdrops/hero-backdrop.webp"
             alt=""
@@ -115,13 +118,13 @@ export function Hero() {
             sizes="(max-width: 1024px) 100vw, 1520px"
             className="object-cover saturate-[1.5] contrast-[1.06]"
           />
-          {/* `my-auto` centres the window when it fits and lets it run off the
-              bottom edge (clipped by the panel) when it does not. */}
-          <div className="absolute inset-0 flex flex-col px-4 pt-8 sm:px-10 sm:pt-12 lg:pt-0">
-            <div className="mx-auto my-auto w-full max-w-[83.5rem] origin-top-left scale-[1.2]">
-              <div className="overflow-hidden rounded-[0.875rem] shadow-float">
-                <ClipsWorkspacePreview />
-              </div>
+          {/* Percentage padding resolves against the panel's width, so the
+              three margins stay equal at every size. */}
+          <div className="absolute inset-0 p-[6.05%] lg:static">
+            {/* `relative` keeps the window above the backdrop image, which is
+                absolutely positioned and would otherwise paint over it. */}
+            <div className="relative overflow-hidden rounded-[0.875rem] shadow-float">
+              <ClipsWorkspacePreview />
             </div>
           </div>
         </div>
