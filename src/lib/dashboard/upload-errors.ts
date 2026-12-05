@@ -34,6 +34,18 @@ function withReference(
 const SUPPORT =
   "If this keeps happening, send us a message from the button in the corner and we will look at it.";
 
+/**
+ * Adds the reassurance exactly once.
+ *
+ * The server's own sentences for a failed write already end with it, so
+ * appending blindly produced "Nothing was charged. Nothing was charged."
+ */
+function reassure(message: string): string {
+  return /nothing was charged/i.test(message)
+    ? message
+    : `${message} Nothing was charged.`;
+}
+
 /** Step one: the server issues a destination for the file. */
 export function describePrepareFailure(
   code: string | undefined,
@@ -105,7 +117,7 @@ export function describePrepareFailure(
       return withReference(
         {
           title: "The upload could not be prepared.",
-          detail: `${message} Nothing was charged.`,
+          detail: reassure(message),
           retryable: true,
           support: false,
         },
@@ -115,7 +127,7 @@ export function describePrepareFailure(
       return withReference(
         {
           title: "The upload could not be prepared.",
-          detail: `${message} Nothing was charged.`,
+          detail: reassure(message),
           retryable: true,
           support: false,
         },
@@ -247,7 +259,7 @@ export function describeConfirmFailure(
       return withReference(
         {
           title: "The upload arrived but could not be checked.",
-          detail: `${message} Nothing was charged.`,
+          detail: reassure(message),
           retryable: true,
           support: false,
         },

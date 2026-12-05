@@ -3,6 +3,7 @@
 import { FilteredList } from "../FilteredList";
 import type { DataTableColumn } from "../DataTable";
 import type { Query, Page, AdminPayment } from "@/lib/admin/types";
+import { PURCHASE_STATUS_META, type PurchaseStatus } from "@/lib/dashboard/types";
 import type { PillTone } from "../Primitives";
 import { StatusPill, TableEmptyState } from "../Primitives";
 import { formatDateTime, formatUsd } from "@/lib/dashboard/format";
@@ -54,10 +55,10 @@ export function PaymentsList({ query }: { query: Query<Page<AdminPayment>> }) {
 
 const STATUS_OPTIONS = [
   { value: "all", label: "All states" },
-  { value: "succeeded", label: "Succeeded" },
-  { value: "pending", label: "Pending" },
-  { value: "failed", label: "Failed" },
-  { value: "refunded", label: "Refunded" },
+  ...(Object.keys(PURCHASE_STATUS_META) as PurchaseStatus[]).map((value) => ({
+    value,
+    label: PURCHASE_STATUS_META[value].label,
+  })),
 ];
 const DISPUTE_OPTIONS = [
   { value: "all", label: "Any dispute state" },
@@ -71,10 +72,7 @@ const SORT_OPTIONS = [
   { value: "amount", label: "Largest amount" },
 ];
 function toneFor(status: AdminPayment["status"]) {
-  if (status === "succeeded") return "success";
-  if (status === "failed") return "error";
-  if (status === "refunded") return "warning";
-  return "neutral";
+  return PURCHASE_STATUS_META[status].tone;
 }
 
 const columns: DataTableColumn<AdminPayment>[] = [

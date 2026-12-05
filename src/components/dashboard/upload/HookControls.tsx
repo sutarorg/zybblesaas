@@ -77,27 +77,29 @@ export function HookControls({
                   onChange={() => selectTemplate(template.value)}
                   title={template.label}
                   className="[&>label]:p-1.5"
+                  badge={
+                    checked ? (
+                      <span
+                        aria-hidden="true"
+                        className="flex size-4 shrink-0 items-center justify-center rounded-pill bg-ink text-white"
+                      >
+                        <Check className="size-2.5" />
+                      </span>
+                    ) : null
+                  }
                 >
                   <div className="relative mb-2 w-full">
                     <PreviewFrame
                       aspect="16:9"
                       className="w-full rounded-[0.5rem]"
                     >
-                      <div className="absolute inset-0 flex items-center justify-center px-[8%]">
+                      <div className="absolute inset-0 flex items-center justify-center px-[8%] [container-type:inline-size]">
                         <HookPreview
                           style={HOOK_TEMPLATE_STYLES[template.value]}
                           className="text-[0.6875rem]"
                         />
                       </div>
                     </PreviewFrame>
-                    {checked ? (
-                      <span
-                        aria-hidden="true"
-                        className="absolute right-1.5 top-1.5 flex size-5 items-center justify-center rounded-pill bg-white text-ink shadow-sm"
-                      >
-                        <Check className="size-3" />
-                      </span>
-                    ) : null}
                   </div>
                 </OptionCard>
               );

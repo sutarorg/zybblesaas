@@ -66,7 +66,7 @@ export const BUSINESS_METRICS: MetricGroup[] = [
         hint: "Count of settled payments only. Excludes pending, failed and refunded.",
         unit: "count",
         source: METRIC_SOURCE.payments,
-        formula: "COUNT(purchases WHERE status = 'succeeded')",
+        formula: "COUNT(checkout_orders WHERE status = 'paid')",
       },
       {
         id: "revenue_gross",
@@ -75,7 +75,7 @@ export const BUSINESS_METRICS: MetricGroup[] = [
         hint: "Sum of settled payment amounts before any fees or refunds.",
         unit: "usd",
         source: METRIC_SOURCE.payments,
-        formula: "SUM(amount_usd WHERE status = 'succeeded')",
+        formula: "SUM(amount_usd WHERE status = 'paid')",
       },
     ],
   },
@@ -194,7 +194,7 @@ export const ANALYTICS_SERIES: AnalyticsSeries[] = [
     unit: "usd",
     points: [],
     source: METRIC_SOURCE.payments,
-    formula: "SUM(amount_usd) grouped by DATE(created_at), status = 'succeeded'",
+    formula: "SUM(amount_usd) grouped by DATE(created_at), status = 'paid'",
     unavailableReason: "No payment records are connected in this build.",
   },
   {
@@ -226,7 +226,7 @@ export const ANALYTICS_SERIES: AnalyticsSeries[] = [
     points: [],
     source: METRIC_SOURCE.payments,
     formula:
-      "buyers with ≥ 2 succeeded payments ÷ buyers with ≥ 1, grouped by month",
+      "buyers with ≥ 2 paid orders ÷ buyers with ≥ 1, grouped by month",
     unavailableReason: "No payment records are connected in this build.",
   },
   {
@@ -236,7 +236,7 @@ export const ANALYTICS_SERIES: AnalyticsSeries[] = [
     unit: "usd",
     points: [],
     source: METRIC_SOURCE.payments,
-    formula: "AVG(amount_usd) grouped by day, status = 'succeeded'",
+    formula: "AVG(amount_usd) grouped by day, status = 'paid'",
     unavailableReason: "No payment records are connected in this build.",
   },
   {

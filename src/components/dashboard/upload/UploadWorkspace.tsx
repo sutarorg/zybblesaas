@@ -578,6 +578,7 @@ export function UploadWorkspace({
       <div className="xl:sticky xl:top-24 xl:self-start">
         <SampleClipPanel
           params={params}
+          sourceName={source?.file.name ?? null}
           estimate={estimate}
           verdict={verdict.explanation}
           measured={Boolean(measured?.measured)}
@@ -912,6 +913,7 @@ function UrlImport({
 
 function SampleClipPanel({
   params,
+  sourceName,
   estimate,
   verdict,
   measured,
@@ -928,6 +930,8 @@ function SampleClipPanel({
   onCancel,
 }: {
   params: GenerationParams;
+  /** The chosen file's name, or null when nothing has been chosen. */
+  sourceName: string | null;
   estimate: ReturnType<typeof estimateJob> | null;
   verdict: string;
   measured: boolean;
@@ -994,15 +998,8 @@ function SampleClipPanel({
           <dl className="flex min-w-0 flex-1 flex-col justify-center gap-3">
             <Row
               label="Video"
-              value={
-                measured
-                  ? "Measured"
-                  : hasSource
-                    ? durationKnown
-                      ? "Estimate"
-                      : "Length unknown"
-                    : "Not chosen yet"
-              }
+              value={sourceName ?? "Not chosen yet"}
+              title={sourceName}
             />
             <Row
               label="Length"
@@ -1032,9 +1029,11 @@ function SampleClipPanel({
         <p className="mt-4 text-sm leading-relaxed text-rail-muted">
           {uploaded
             ? verdict
-            : estimate
-              ? "An estimate from the file in your browser. Uploading measures it, and the figure is confirmed before anything runs."
-              : "The cost comes from the length of the video, so it appears once you choose one."}
+            : !hasSource
+              ? "The cost comes from the length of the video, so it appears once you choose one."
+              : !durationKnown
+                ? "Your browser could not read the length of this file, so there is no estimate yet. Uploading measures it, and the figure is confirmed before anything runs."
+                : "An estimate from the file in your browser. Uploading measures it, and the figure is confirmed before anything runs."}
         </p>
 
         {estimate?.truncated ? (
@@ -1195,18 +1194,22 @@ function SampleClipPanel({
 function Row({
   label,
   value,
+  title,
   strong = false,
 }: {
   label: string;
   value: string;
+  /** The full value, when the visible one is cut short. */
+  title?: string | null;
   strong?: boolean;
 }) {
   return (
     <div className="flex items-baseline justify-between gap-3">
-      <dt className="text-sm text-rail-muted">{label}</dt>
+      <dt className="shrink-0 text-sm text-rail-muted">{label}</dt>
       <dd
+        title={title ?? undefined}
         className={cn(
-          "text-sm tabular-nums",
+          "min-w-0 truncate text-sm tabular-nums",
           strong ? "font-semibold text-rail-text" : "text-rail-text",
         )}
       >

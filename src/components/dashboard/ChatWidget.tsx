@@ -28,6 +28,20 @@ type Sent = {
   recorded: boolean;
 };
 
+/**
+ * The part of a reference worth reading out.
+ *
+ * A saved message is identified by its row id, which is 36 characters long.
+ * Its first eight are enough to find it and short enough to quote. A short
+ * reference minted by the server is already in the right shape.
+ */
+function shortReference(reference: string): string {
+  const compact = reference.replace(/-/g, "");
+  return /^[0-9a-f]{8,}$/i.test(compact)
+    ? compact.slice(0, 8).toUpperCase()
+    : reference;
+}
+
 export function ChatWidget({
   email,
 }: {
@@ -148,7 +162,9 @@ export function ChatWidget({
               </p>
               <p className="mt-2 text-sm text-muted">
                 Reference{" "}
-                <span className="font-mono text-body">{sent.reference}</span>
+                <span className="font-mono text-body" title={sent.reference}>
+                  {shortReference(sent.reference)}
+                </span>
               </p>
               <button
                 type="button"

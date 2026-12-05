@@ -331,6 +331,7 @@ export function OptionCard({
   disabled = false,
   title,
   subtitle,
+  badge,
   children,
   className,
 }: {
@@ -341,6 +342,11 @@ export function OptionCard({
   disabled?: boolean;
   title?: string;
   subtitle?: string;
+  /**
+   * Shown beside the title. For a tile whose preview fills the frame, where
+   * a mark in the corner would sit on top of the thing being previewed.
+   */
+  badge?: ReactNode;
   /** Replaces the text block — a preview tile, for instance. */
   children?: ReactNode;
   className?: string;
@@ -369,8 +375,11 @@ export function OptionCard({
       >
         {children}
         {title ? (
-          <span className={cn("text-base font-medium", checked ? "text-ink" : "text-ink")}>
-            {title}
+          <span className="flex items-center justify-between gap-1.5">
+            <span className="min-w-0 truncate text-base font-medium text-ink">
+              {title}
+            </span>
+            {badge}
           </span>
         ) : null}
         {subtitle ? (

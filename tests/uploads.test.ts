@@ -143,6 +143,28 @@ describe("what each stage of an upload says", () => {
     });
   });
 
+  it("says nothing was charged exactly once", () => {
+    // The server's own sentence for a failed write already ends with it.
+    const once = describeConfirmFailure(
+      "internal_error",
+      "The upload could not be confirmed. Nothing was charged.",
+      "7F3A-91C2",
+    );
+    expect(once.detail).toBe("The upload could not be confirmed. Nothing was charged.");
+    expect(once.detail.match(/nothing was charged/gi)).toHaveLength(1);
+
+    const appended = describeConfirmFailure("internal_error", "The upload could not be confirmed.");
+    expect(appended.detail).toBe("The upload could not be confirmed. Nothing was charged.");
+
+    const middle = describePrepareFailure(
+      "record_conflict",
+      "A record for the upload already exists. Nothing was charged. Try again.",
+    );
+    expect(middle.detail).toBe(
+      "A record for the upload already exists. Nothing was charged. Try again.",
+    );
+  });
+
   it("uses a different title for each stage", () => {
     const titles = new Set([
       describePrepareFailure("internal_error", "x").title,

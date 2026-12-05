@@ -85,6 +85,9 @@ export async function POST(request: Request) {
       .eq("id", user.id)
       .maybeSingle();
 
+    // A fresh id for every attempt. An order that already carries a
+    // provider session id belongs to a checkout the customer may still be
+    // in, and reusing it would attach two payments to one order.
     const orderId = crypto.randomUUID();
     const { error: orderError } = await db.from("checkout_orders").insert({
       id: orderId,
@@ -104,10 +107,11 @@ export async function POST(request: Request) {
         orderId,
         stage: "checkout_orders.insert",
       });
+      // The classified message already says nothing was charged.
       return failWithReference(
         failure.status,
         failure.code,
-        `${failure.message} Nothing was charged.`,
+        failure.message,
         reference,
       );
     }
@@ -127,6 +131,22 @@ export async function POST(request: Request) {
         successUrl: `${appUrl}/dashboard/purchases?order=${orderId}&from=checkout`,
       });
     } catch (error) {
+      // The order has no provider session, so nothing can ever pay it. It
+      // is closed here rather than left pending for ever on the customer's
+      // list of purchases. Best effort: the refusal below stands either way.
+      const closed = await db
+        .from("checkout_orders")
+        .update({ status: "failed" })
+        .eq("id", orderId)
+        .is("dodo_checkout_session_id", null);
+      if (closed.error) {
+        logServerError("api/checkout", closed.error, {
+          userId: user.id,
+          orderId,
+          stage: "checkout_orders.close",
+        });
+      }
+
       if (error instanceof CheckoutError) {
         return fail(
           error.kind === "not_configured" ? 503 : 502,

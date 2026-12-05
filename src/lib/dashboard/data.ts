@@ -507,7 +507,7 @@ export const dashboardData = {
               packName: packLabel(row.pack_slug),
               amountUsd: Number(row.amount_usd),
               creditsGranted: row.credits,
-              status: row.status as Purchase["status"],
+              status: row.status,
               createdAt: row.created_at,
               // Dodo hosts the receipt; we do not store its contents.
               receiptUrl: null,

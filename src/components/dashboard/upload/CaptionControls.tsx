@@ -93,7 +93,7 @@ export function CaptionControls({
                       aspect="9:16"
                       className="w-full rounded-[0.5rem]"
                     >
-                      <div className="absolute inset-0 flex items-center justify-center px-[8%]">
+                      <div className="absolute inset-0 flex items-center justify-center px-[8%] [container-type:inline-size]">
                         <CaptionPreview
                           preset={preset.value}
                           style={CAPTION_PRESET_STYLES[preset.value]}

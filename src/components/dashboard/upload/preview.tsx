@@ -151,10 +151,28 @@ function wordStyle(
 }
 
 /**
+ * Average width of a character, in em, for the heaviest faces in the set.
+ *
+ * Measured in the built application rather than guessed: an uppercase line
+ * in Anton or Montserrat ExtraBold runs to about 0.8em per character, and
+ * mixed case to about 0.68em. A preview that ignores this is clipped at
+ * both edges the moment a preset puts six words on a line.
+ */
+function emPerCharacter(uppercase: boolean): number {
+  return uppercase ? 0.8 : 0.68;
+}
+
+/**
  * One caption, drawn the way the chosen preset and style would place it.
  *
  * `size` is relative to the font size of the element it is placed in, so the
  * same component serves a small preset tile and the larger sample frame.
+ *
+ * The frame is a fixed width and the line never wraps — that is what "words
+ * per line" means — so the type is scaled down until the longest line fits.
+ * The scale is expressed in container query units, which means it follows
+ * the real width of whatever the preview is drawn into without measuring
+ * anything, and the parent only has to be a size container.
  */
 export function CaptionPreview({
   preset,
@@ -171,10 +189,16 @@ export function CaptionPreview({
       : WORDS.map((word) => (style.uppercase ? word.toUpperCase() : word));
   const lines = chunk(words, Math.max(1, Math.min(8, style.maxWords)));
 
+  const longest = Math.max(...lines.map((line) => line.join(" ").length), 1);
+  // Room taken by the box behind a minimal caption, or by the highlight
+  // behind the active word of a boxed one.
+  const inset = preset === "minimal" ? 0.86 : preset === "boxed" ? 0.94 : 1;
+  const fitted = (100 * inset) / (longest * emPerCharacter(style.uppercase));
+
   return (
     <p
       aria-hidden="true"
-      style={{ fontSize: `${style.size}em` }}
+      style={{ fontSize: `min(${style.size}em, ${fitted.toFixed(3)}cqw)` }}
       className={cn(
         "flex flex-col items-center gap-[0.15em] text-center leading-[1.15]",
         PRESET_CLASS[preset],
@@ -196,7 +220,14 @@ export function CaptionPreview({
   );
 }
 
-/** The headline, drawn with the chosen template and style. */
+/**
+ * The headline, drawn with the chosen template and style.
+ *
+ * Sized like the caption: the headline never wraps — it is one line, and a
+ * tile that shows it on two is describing a headline that does not exist —
+ * so the type is scaled down until it fits the frame. The inset is the room
+ * each template's own padding takes.
+ */
 export function HookPreview({
   style,
   className,
@@ -204,10 +235,23 @@ export function HookPreview({
   style: HookStyle;
   className?: string;
 }) {
+  const uppercase = style.template === "banner";
+  const inset =
+    style.template === "banner"
+      ? 0.8
+      : style.template === "pill"
+        ? 0.76
+        : style.template === "outline"
+          ? 1
+          : 0.86;
+  const fitted =
+    (100 * inset) / (HOOK_TEXT.length * emPerCharacter(uppercase));
+  const fontSize = `min(${style.size}em, ${fitted.toFixed(3)}cqw)`;
+
   const base: CSSProperties = {
     color: style.textColor,
     backgroundColor: style.backgroundColor ?? "transparent",
-    fontSize: `${style.size}em`,
+    fontSize,
   };
 
   switch (style.template) {
@@ -217,11 +261,11 @@ export function HookPreview({
           aria-hidden="true"
           style={{
             color: style.textColor,
-            fontSize: `${style.size}em`,
+            fontSize,
             WebkitTextStroke: "1px #000000",
             paintOrder: "stroke fill",
           }}
-          className={cn("font-extrabold", className)}
+          className={cn("whitespace-nowrap font-extrabold", className)}
         >
           {HOOK_TEXT}
         </span>
@@ -231,7 +275,7 @@ export function HookPreview({
         <span
           aria-hidden="true"
           style={base}
-          className={cn("-rotate-2 rounded-[0.2em] px-1.5 py-0.5 font-bold shadow-sm", className)}
+          className={cn("-rotate-2 whitespace-nowrap rounded-[0.2em] px-1.5 py-0.5 font-bold shadow-sm", className)}
         >
           {HOOK_TEXT}
         </span>
@@ -242,7 +286,7 @@ export function HookPreview({
           aria-hidden="true"
           style={base}
           className={cn(
-            "block w-full px-2 py-0.5 text-center font-extrabold uppercase tracking-wide",
+            "block w-full whitespace-nowrap px-2 py-0.5 text-center font-extrabold uppercase tracking-wide",
             className,
           )}
         >
@@ -254,7 +298,7 @@ export function HookPreview({
         <span
           aria-hidden="true"
           style={base}
-          className={cn("rounded-pill px-2.5 py-0.5 font-bold", className)}
+          className={cn("whitespace-nowrap rounded-pill px-2.5 py-0.5 font-bold", className)}
         >
           {HOOK_TEXT}
         </span>
@@ -265,7 +309,7 @@ export function HookPreview({
         <span
           aria-hidden="true"
           style={base}
-          className={cn("rounded-[0.25em] px-1.5 py-0.5 font-bold shadow-sm", className)}
+          className={cn("whitespace-nowrap rounded-[0.25em] px-1.5 py-0.5 font-bold shadow-sm", className)}
         >
           {HOOK_TEXT}
         </span>
@@ -310,6 +354,8 @@ export function ClipPreview({
             "absolute inset-x-0 flex flex-col items-center px-[6%]",
             POSITION_CLASS[hookStyle.position],
             "h-full",
+            // The headline sizes itself against this box — see HookPreview.
+            "[container-type:inline-size]",
           )}
         >
           <div className={cn("flex w-full flex-col items-center", hookStyle.template === "banner" && "w-full")}>
@@ -323,6 +369,8 @@ export function ClipPreview({
             "absolute inset-x-0 flex flex-col items-center px-[6%]",
             POSITION_CLASS[captionStyle.position],
             "h-full",
+            // The caption sizes itself against this box — see CaptionPreview.
+            "[container-type:inline-size]",
           )}
         >
           <CaptionPreview
