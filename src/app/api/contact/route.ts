@@ -15,6 +15,7 @@ import {
   contactReceivedEmail,
 } from "@/lib/mail/templates";
 import { serverEnv } from "@/lib/env";
+import { logServerError } from "@/lib/api/log";
 
 /**
  * The public contact form.
@@ -72,16 +73,12 @@ function sanitise(value: string): string {
 }
 
 export async function POST(request: Request) {
+  // Marks the handler as request-scoped under Cache Components, which
+  // forbid the `dynamic` segment config. These routes authenticate a caller
+  // and call external services; none of that can happen at build time.
+  await connection();
 
-  // Marks the handler as request-scoped under Cache Components, which
-  // forbid the `dynamic` segment config. These routes authenticate a caller
-  // and call external services; none of that can happen at build time.
-  await connection();
   try {
-  // Marks the handler as request-scoped under Cache Components, which
-  // forbid the `dynamic` segment config. These routes authenticate a caller
-  // and call external services; none of that can happen at build time.
-  await connection();
 
     const parsed = await parseBody(request, schema);
     if (!parsed.ok) return parsed.response;
@@ -125,7 +122,10 @@ export async function POST(request: Request) {
       .maybeSingle();
 
     if (storeError || !stored) {
-      console.error("[contact] could not store the message:", storeError);
+      logServerError("api/contact", storeError ?? new Error("The contact insert returned no row."), {
+        userId: user?.id ?? null,
+        stage: "contact_submissions.insert",
+      });
       return fail(
         500,
         "internal_error",

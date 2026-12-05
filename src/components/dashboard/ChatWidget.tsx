@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { CONTACT } from "@/content/site";
 import { cn } from "@/lib/cn";
 import { Close, Messages } from "@/components/ui/Icons";
 
@@ -11,9 +10,9 @@ import { Close, Messages } from "@/components/ui/Icons";
  * The support launcher in the corner of the application.
  *
  * It is a message box, not a live chat, and it says so: nothing here
- * pretends to be an agent typing back. A message is delivered the same way
- * the public contact form delivers one, and the reply arrives by email at
- * the address on the account.
+ * pretends to be an agent typing back. A message goes to `POST /api/support`,
+ * which records it against the account and emails it to the team; the reply
+ * arrives by email at the address on the account, or at one typed here.
  *
  * The panel is a dialog: Escape closes it, focus moves into the message box
  * when it opens, and the launcher reports its state.
@@ -23,13 +22,17 @@ const MAX_MESSAGE = 2000;
 
 type Status = "idle" | "sending" | "sent" | "failed";
 
+type Sent = {
+  message: string;
+  reference: string;
+  recorded: boolean;
+};
+
 export function ChatWidget({
   email,
-  name,
 }: {
   /** The signed-in address, when there is one. */
   email?: string | null;
-  name?: string | null;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -40,6 +43,7 @@ export function ChatWidget({
   const [typedReplyTo, setTypedReplyTo] = useState<string | null>(null);
   const [status, setStatus] = useState<Status>("idle");
   const [failure, setFailure] = useState<string | null>(null);
+  const [sent, setSent] = useState<Sent | null>(null);
   const textarea = useRef<HTMLTextAreaElement>(null);
 
   const replyTo = typedReplyTo ?? email ?? "";
@@ -70,33 +74,38 @@ export function ChatWidget({
     setFailure(null);
 
     try {
-      const response = await fetch(CONTACT.endpoint, {
+      const response = await fetch("/api/support", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          access_key: CONTACT.accessKey,
-          name: name?.trim() || "Zybble customer",
-          email: replyTo.trim(),
-          subject: "Dashboard message",
-          message: `${message.trim()}\n\n— sent from ${pathname}`,
-          from_name: "Zybble dashboard",
-          botcheck: "",
+          message: message.trim(),
+          replyEmail: replyTo.trim(),
+          pagePath: pathname,
         }),
       });
 
       const payload = (await response.json().catch(() => null)) as
-        | { success?: boolean; message?: string }
+        | {
+            ok: true;
+            data: {
+              message: string;
+              reference: string;
+              recorded: boolean;
+            };
+          }
+        | { ok: false; error?: { message?: string } }
         | null;
 
-      if (response.ok && payload?.success) {
+      if (response.ok && payload?.ok) {
+        setSent(payload.data);
         setStatus("sent");
         setMessage("");
         return;
       }
-      setFailure(payload?.message ?? "Your message could not be sent.");
+      setFailure(
+        (!payload?.ok && payload?.error?.message) ||
+          "Your message could not be sent.",
+      );
       setStatus("failed");
     } catch {
       setFailure("Your message could not be sent. Check your connection.");
@@ -114,7 +123,9 @@ export function ChatWidget({
         >
           <div className="flex items-start justify-between gap-3 bg-violet-deep px-4 py-3.5 text-white">
             <div>
-              <p className="text-base font-semibold">Ask Zybble</p>
+              <p className="text-base font-semibold">
+                How can we help you today?
+              </p>
               <p className="mt-0.5 text-sm text-white/75">
                 We reply by email. There is no live chat.
               </p>
@@ -129,15 +140,22 @@ export function ChatWidget({
             </button>
           </div>
 
-          {status === "sent" ? (
+          {status === "sent" && sent ? (
             <div className="p-4">
               <p className="text-base font-medium text-ink">Message sent</p>
               <p className="mt-1 text-sm leading-relaxed text-body">
-                We have it, and we will reply to {replyTo.trim()}.
+                {sent.message} We will reply to {replyTo.trim()}.
+              </p>
+              <p className="mt-2 text-sm text-muted">
+                Reference{" "}
+                <span className="font-mono text-body">{sent.reference}</span>
               </p>
               <button
                 type="button"
-                onClick={() => setStatus("idle")}
+                onClick={() => {
+                  setStatus("idle");
+                  setSent(null);
+                }}
                 className="mt-3 text-sm font-medium text-violet hover:text-violet-hover"
               >
                 Send another
@@ -186,7 +204,10 @@ export function ChatWidget({
               </div>
 
               {failure ? (
-                <p role="alert" className="rounded-control bg-error-soft px-3 py-2 text-sm text-error-ink">
+                <p
+                  role="alert"
+                  className="rounded-control bg-error-soft px-3 py-2 text-sm text-error-ink"
+                >
                   {failure}
                 </p>
               ) : null}

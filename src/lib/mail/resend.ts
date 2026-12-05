@@ -37,6 +37,8 @@ export async function sendEmail(args: {
   subject: string;
   html: string;
   text: string;
+  /** Where a reply to this message should go. */
+  replyTo?: string;
   /** Prevents a retried task from sending the same message twice. */
   idempotencyKey?: string;
 }): Promise<SendResult> {
@@ -50,6 +52,7 @@ export async function sendEmail(args: {
         subject: args.subject,
         html: args.html,
         text: args.text,
+        ...(args.replyTo ? { replyTo: args.replyTo } : {}),
       },
       args.idempotencyKey ? { idempotencyKey: args.idempotencyKey } : undefined,
     );

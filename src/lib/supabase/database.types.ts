@@ -747,6 +747,37 @@ export type Database = {
         Relationships: [];
       };
 
+      support_messages: {
+        Row: {
+          id: string;
+          user_id: string;
+          reply_email: string;
+          page_path: string | null;
+          message: string;
+          delivery_status: "not_sent" | "delivered" | "failed";
+          resend_message_id: string | null;
+          remote_ip: string | null;
+          user_agent: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          reply_email: string;
+          page_path?: string | null;
+          message: string;
+          delivery_status?: Database["public"]["Tables"]["support_messages"]["Row"]["delivery_status"];
+          resend_message_id?: string | null;
+          remote_ip?: string | null;
+          user_agent?: string | null;
+          created_at?: string;
+        };
+        Update: Partial<
+          Database["public"]["Tables"]["support_messages"]["Insert"]
+        >;
+        Relationships: [];
+      };
+
       admin_notes: {
         Row: {
           id: string;
