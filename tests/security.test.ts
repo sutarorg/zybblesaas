@@ -7,7 +7,8 @@ import {
   permissionsFor,
   SENSITIVE_PERMISSIONS,
 } from "@/lib/admin/permissions";
-import { packForProduct, findPack, expectedAmountCents } from "@/lib/payments/catalog";
+import { packForProduct, findPack, expectedAmountCents, CREDIT_PACKS } from "@/lib/payments/catalog";
+import { CREDIT_PACKS as PUBLISHED_PACKS } from "@/content/pricing";
 
 /**
  * The authorization model and the guards around it.
@@ -153,5 +154,26 @@ describe("authorization errors", () => {
     expect(new AuthError("forbidden", "").status).toBe(403);
     expect(new AuthError("not_found", "").status).toBe(404);
     expect(new AuthError("invalid", "").status).toBe(400);
+  });
+});
+
+describe("the packs the page sells are the packs the server charges for", () => {
+  it("matches the published price and credits for every pack", () => {
+    // The credits page renders the published packs and starts a checkout
+    // with the pack's id. The server decides the price and the credits from
+    // its own catalogue. If the two ever disagree, a customer is shown one
+    // price and charged another.
+    expect(PUBLISHED_PACKS.map((pack) => pack.id).sort()).toEqual(
+      CREDIT_PACKS.map((pack) => pack.slug).sort(),
+    );
+
+    for (const published of PUBLISHED_PACKS) {
+      const sold = findPack(published.id);
+      expect(sold).not.toBeNull();
+      expect(sold?.priceUsd).toBe(published.priceUsd);
+      expect(sold?.credits).toBe(published.credits);
+      expect(sold?.name).toBe(published.name);
+      expect(expectedAmountCents(sold!)).toBe(published.priceUsd * 100);
+    }
   });
 });

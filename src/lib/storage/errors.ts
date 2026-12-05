@@ -38,6 +38,8 @@ export type StoreFailure = {
 type PostgrestLikeError = {
   code?: string | null;
   message?: string | null;
+  /** Accepted because PostgREST sends it, and deliberately never read. */
+  details?: string | null;
 } | null | undefined;
 
 const SUBJECT: Record<string, string> = {
@@ -97,7 +99,7 @@ export function classifyStoreError(
     return {
       status: 409,
       code: "record_conflict",
-      message: `A record for ${what} already exists. Try again.`,
+      message: `A record for ${what} already exists. Nothing was charged. Try again.`,
       retryable: true,
     };
   }
@@ -106,7 +108,7 @@ export function classifyStoreError(
     return {
       status: 409,
       code: "related_record_missing",
-      message: `Something ${what} depends on no longer exists. Start again from the beginning.`,
+      message: `Something ${what} depends on no longer exists. Nothing was charged. Start again from the beginning.`,
       retryable: false,
     };
   }
@@ -117,7 +119,7 @@ export function classifyStoreError(
     return {
       status: 422,
       code: "invalid_record",
-      message: `${capitalise(what)} could not be saved because something about it is not allowed. Check the details and try again.`,
+      message: `${capitalise(what)} could not be saved because something about it is not allowed. Nothing was charged. Check the details and try again.`,
       retryable: false,
     };
   }

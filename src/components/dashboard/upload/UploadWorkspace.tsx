@@ -567,7 +567,7 @@ export function UploadWorkspace({
                 aria-label="The request body these settings produce"
                 className="mt-3 max-h-96 overflow-auto rounded-card bg-rail p-4 font-mono text-xs leading-relaxed text-rail-text"
               >
-                {JSON.stringify(describeRequest(params), null, 2)}
+                {describeRequest(params)}
               </pre>
             </div>
           </details>
