@@ -35,6 +35,7 @@ import {
   generationStartedEmail,
 } from "@/lib/mail/templates";
 import { serverEnv } from "@/lib/env";
+import { logServerError, logServerWarning } from "@/lib/api/log";
 
 /**
  * The generation pipeline.
@@ -133,7 +134,10 @@ export async function startGeneration(
       idempotencyKey: `${idempotencyKey}:rollback`,
       description: "Reservation released — the job could not be created",
     });
-    console.error("[generation] could not create the record:", error);
+    logServerError("lib/generation/orchestrator", error, {
+      userId: args.userId,
+      stage: "generations.insert",
+    });
     return { ok: false, code: "error", reason: "The job could not be started." };
   }
 
@@ -283,7 +287,11 @@ export async function recordProviderResult(
   if (error || !generation) {
     // A job we have no record of is not an error we can act on. Log it and
     // let the webhook be acknowledged; a second delivery will not help.
-    console.warn(`[generation] provider job ${jobId} has no local record.`);
+    logServerWarning(
+      "lib/generation/orchestrator",
+      new Error("A provider job has no local record."),
+      { stage: "lookup" },
+    );
     return;
   }
 
@@ -304,8 +312,10 @@ export async function recordProviderResult(
   // cannot open. That is a reconciliation case, not a normal result.
   const locked = job.result?.locked ?? null;
   if (locked) {
-    console.error(
-      `[generation] provider job ${jobId} locked ${locked.count} clip(s).`,
+    logServerError(
+      "lib/generation/orchestrator",
+      new Error(`The provider held back ${locked.count} clip(s).`),
+      { generationId: generation.id, stage: "locked" },
     );
   }
 
@@ -446,7 +456,10 @@ async function upsertClips(
       .maybeSingle();
 
     if (error || !inserted) {
-      console.error("[generation] could not store a clip:", error);
+      logServerError("lib/generation/orchestrator", error, {
+        generationId,
+        stage: "clips.insert",
+      });
       continue;
     }
 
@@ -663,7 +676,13 @@ async function markNeedsReconciliation(
   generationId: string,
   reason: string,
 ): Promise<void> {
-  console.error(`[generation] ${generationId} needs reconciliation: ${reason}`);
+  // `reason` is a sentence written by this codebase about what went wrong —
+  // never a provider message and never customer data.
+  logServerError(
+    "lib/generation/orchestrator",
+    new Error(`A generation needs reconciliation: ${reason}`),
+    { generationId, stage: "reconciliation" },
+  );
   await supabase()
     .from("generations")
     .update({ needs_reconciliation: true })
