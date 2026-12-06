@@ -104,6 +104,27 @@ function LoadingBody() {
   );
 }
 
+/**
+ * What to do about a failure, by its code.
+ *
+ * The default advice — fix the source — is right when the provider could not
+ * use the video. It is wrong for a job that never reached the provider, where
+ * the source was never looked at, and for one the provider would not accept
+ * as configured, where the source is not the thing to change.
+ */
+function adviceFor(failure: NonNullable<Generation["failure"]>): string | null {
+  switch (failure.code) {
+    case "NOT_STARTED":
+      return "Nothing was wrong with your video — this job never reached the processing service. Upload it again to start a new one; if it keeps happening, support can see why.";
+    case "NOT_ACCEPTED":
+      return "The processing service would not accept the settings this job was sent with. Starting it again with different settings is what changes the outcome.";
+    default:
+      return failure.retryable
+        ? null
+        : "Running this again would fail the same way. Fixing the source — a readable container, audible speech, a link that is still reachable — is what changes the outcome.";
+  }
+}
+
 function Body({ data, clips }: { data: Generation; clips: Query<Clip[]> }) {
   const [action, setAction] = useState<
     | { phase: "idle" }
@@ -155,7 +176,7 @@ function Body({ data, clips }: { data: Generation; clips: Query<Clip[]> }) {
                   {data.failure.message}
                 </p>
                 <p className="mt-2 text-sm text-muted">
-                  Provider code{" "}
+                  {data.failure.code.startsWith("NOT_") ? "Reference" : "Provider code"}{" "}
                   <span className="font-mono text-body">
                     {data.failure.code}
                   </span>{" "}
@@ -190,11 +211,9 @@ function Body({ data, clips }: { data: Generation; clips: Query<Clip[]> }) {
                   </Link>
                 </div>
 
-                {!data.failure.retryable ? (
+                {adviceFor(data.failure) ? (
                   <p className="mt-3 max-w-[62ch] text-sm leading-relaxed text-body">
-                    Running this again would fail the same way. Fixing the
-                    source — a readable container, audible speech, a link that
-                    is still reachable — is what changes the outcome.
+                    {adviceFor(data.failure)}
                   </p>
                 ) : null}
               </div>

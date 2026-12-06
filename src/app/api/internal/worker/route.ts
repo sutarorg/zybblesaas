@@ -2,10 +2,11 @@ import { connection } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import { serverEnv } from "@/lib/env";
 import { fail, ok, toResponse } from "@/lib/api/respond";
-import { claimTasks, completeTask, failTask, type TaskRow } from "@/lib/queue/tasks";
-import { copyAsset, reconcileGeneration, recordProviderResult, settleGeneration, submitGeneration } from "@/lib/generation/orchestrator";
+import { claimTasks, completeTask, deferTask, failTask, TaskDeferred, type TaskRow } from "@/lib/queue/tasks";
+import { abandonGeneration, copyAsset, finishGeneration, GenerationRejected, reconcileGeneration, recordProviderResult, settleGeneration, submitGeneration } from "@/lib/generation/orchestrator";
 import { sendEmail } from "@/lib/mail/resend";
-import type { ProviderJob } from "@/lib/clipsdk/client";
+import { ClipSdkError, type ProviderJob } from "@/lib/clipsdk/client";
+import { logServerError } from "@/lib/api/log";
 
 /**
  * The background worker.
@@ -34,6 +35,15 @@ import type { ProviderJob } from "@/lib/clipsdk/client";
  * A failure schedules a retry with exponential backoff and a `dead` state
  * once attempts are exhausted — a dead-letter queue a human has to look at,
  * which is the point of tracking failures at all.
+ *
+ * A dead task is not always the end of the story. A job that could not be
+ * sent to the provider has credits held against it and would otherwise sit
+ * in "pending" for ever, so the generation is ended and its reservation
+ * released before the worker moves on.
+ *
+ * A handler that is waiting for other work to finish says so with
+ * `TaskDeferred`: the task is rescheduled without being counted as an
+ * attempt, and nothing is logged as an error.
  */
 
 function authorised(request: Request): boolean {
@@ -122,14 +132,16 @@ async function runTask(
       }
 
       case "generation.copy_assets":
-        if (payload.clipId) {
-          await copyAsset({
-            clipId: String(payload.clipId),
-            kind: payload.kind as "video" | "poster" | "srt" | "vtt",
-            providerUrl: String(payload.providerUrl),
-            generationId: String(payload.generationId ?? ""),
-          });
-        }
+        await copyAsset({
+          clipId: String(payload.clipId),
+          kind: payload.kind as "video" | "poster" | "srt" | "vtt",
+          providerUrl: String(payload.providerUrl),
+          generationId: String(payload.generationId ?? ""),
+        });
+        break;
+
+      case "generation.finish":
+        await finishGeneration(String(payload.generationId));
         break;
 
       case "generation.settle":
@@ -165,18 +177,46 @@ async function runTask(
     await completeTask(task.id);
     return "succeeded";
   } catch (error) {
+    if (error instanceof TaskDeferred) {
+      // Nothing went wrong: the work this task depends on has not finished.
+      // It runs again later, and no attempt is spent on the wait.
+      await deferTask({
+        taskId: task.id,
+        attempts: task.attempts,
+        delayMs: error.delayMs,
+        reason: error.message,
+      });
+      return "retrying";
+    }
+
     const message = error instanceof Error ? error.message : String(error);
-    const retryable = !(error instanceof UnretryableError);
+    const retryable = !(
+      error instanceof UnretryableError || error instanceof GenerationRejected
+    );
 
-    console.error(`[worker] ${task.task_type} failed:`, message);
+    logServerError("api/internal/worker", error, {
+      taskId: task.id,
+      stage: task.task_type,
+    });
 
-    return failTask({
+    const outcome = await failTask({
       taskId: task.id,
       error: message,
       attempts: task.attempts,
       maxAttempts: task.max_attempts,
       retryable,
+      // A rate limit comes with the provider's own "come back after" value.
+      retryAfterMs:
+        error instanceof ClipSdkError && error.retryAfterSeconds !== null
+          ? error.retryAfterSeconds * 1000
+          : undefined,
     });
+
+    if (outcome === "dead" && task.task_type === "generation.submit") {
+      await abandonGeneration(String(payload.generationId));
+    }
+
+    return outcome;
   }
 }
 

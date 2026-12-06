@@ -20,6 +20,19 @@ export type LedgerResult<T = void> =
   | { ok: true; data: T }
   | { ok: false; reason: string };
 
+/**
+ * The outcome of asking for a reservation.
+ *
+ * A refusal and a failure are different things to the caller: a refusal means
+ * the account looked at the balance and said no, which the customer can fix
+ * by topping up; a failure means the database call itself did not complete,
+ * which they cannot. Telling them apart is what lets the API answer 402 for
+ * one and 500 for the other.
+ */
+export type ReservationResult =
+  | { ok: true; data: { reserved: number } }
+  | { ok: false; reason: string; refused: boolean };
+
 function reasonFrom(rows: unknown, fallback: string): string {
   if (Array.isArray(rows) && rows.length > 0) {
     const first = rows[0] as { message?: string };
@@ -41,7 +54,7 @@ export async function reserveCredits(args: {
   generationId: string;
   idempotencyKey: string;
   description?: string;
-}): Promise<LedgerResult<{ reserved: number }>> {
+}): Promise<ReservationResult> {
   const supabase = createAdminClient();
   const { data, error } = await supabase.rpc("reserve_credits", {
     p_user_id: args.userId,
@@ -57,7 +70,11 @@ export async function reserveCredits(args: {
       generationId: args.generationId,
       stage: "reserve",
     });
-    return { ok: false, reason: "The credit reservation could not be made." };
+    return {
+      ok: false,
+      reason: "The credit reservation could not be made.",
+      refused: false,
+    };
   }
 
   const row = firstRow<{ ok: boolean; reserved: number; message: string }>(data);
@@ -65,6 +82,7 @@ export async function reserveCredits(args: {
     return {
       ok: false,
       reason: reasonFrom(data, "The credit reservation was refused."),
+      refused: true,
     };
   }
 

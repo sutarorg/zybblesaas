@@ -155,6 +155,13 @@ export const JOB_FAILURE_MESSAGES: Record<string, string> = {
   JOB_EXPIRED:
     "The job ran past the processing window and was stopped. Nothing was charged.",
   INTERNAL: "Something broke on the processing side. Nothing was charged.",
+  // Written by Zybble, for a job that never reached the provider: it was
+  // refused when it was sent, or it could not be sent at all. Both end the
+  // same way for the customer — no job ran and nothing was charged.
+  NOT_ACCEPTED:
+    "The processing service would not accept this job's settings. Nothing was charged.",
+  NOT_STARTED:
+    "The job could not be sent to the processing service. Nothing was charged.",
 };
 
 export function messageForJobFailure(code: string, fallback: string): string {
@@ -215,8 +222,10 @@ async function readError(response: Response): Promise<ClipSdkError> {
  * the behaviour a payment-adjacent operation needs.
  *
  * Sends `Prefer: respond-async` so the request returns as soon as the job is
- * accepted. A synchronous wait inside a serverless function is a timeout
- * waiting to happen, and the webhook is how we hear about the outcome.
+ * accepted. Without it the provider holds the request open for up to a
+ * minute waiting for the job to finish — longer than the abort below, and
+ * longer than a serverless function should ever wait on a customer-facing
+ * request. The webhook is how we hear about the outcome.
  */
 export async function createClips(
   input: CreateClipsInput,
@@ -224,7 +233,7 @@ export async function createClips(
 ): Promise<CreateClipsResult> {
   const response = await fetch(`${BASE}/clips`, {
     method: "POST",
-    headers: authHeaders(idempotencyKey),
+    headers: { ...authHeaders(idempotencyKey), Prefer: "respond-async" },
     body: JSON.stringify(input),
     signal: AbortSignal.timeout(30_000),
   });
@@ -233,8 +242,9 @@ export async function createClips(
 
   const body = (await response.json()) as { job: ProviderJob };
 
-  // 202 means still queued or running; 200 means it finished inside the
-  // request. Both are normal, and both return the same job shape.
+  // 202 means the job was accepted and is still queued or running; 200 means
+  // it finished inside the request. Both are normal, and both return the same
+  // job shape.
   if (response.status === 202) {
     const retryAfter = response.headers.get("retry-after");
     return {

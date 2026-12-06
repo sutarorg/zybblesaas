@@ -25,7 +25,7 @@ export default async function GenerationPage({
 
   const [generation, clips] = await Promise.all([
     dashboardData.generation(generationId),
-    dashboardData.clips(),
+    dashboardData.clips({ generationId }),
   ]);
 
   return (

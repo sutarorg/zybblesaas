@@ -29,8 +29,8 @@ export default async function ProjectPage({ params, searchParams }: PageProps) {
   const [project, sourceVideos, generations, clips] = await Promise.all([
     dashboardData.project(projectId),
     dashboardData.sourceVideos(projectId),
-    dashboardData.generations(),
-    dashboardData.clips(),
+    dashboardData.generations({ projectId }),
+    dashboardData.clips({ projectId }),
   ]);
 
   return (
