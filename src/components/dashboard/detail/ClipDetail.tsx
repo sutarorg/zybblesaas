@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { CLIPSDK } from "@/lib/dashboard/clipsdk";
 import { dashboardActions } from "@/lib/dashboard/actions";
@@ -21,13 +21,59 @@ import {
 } from "../Primitives";
 import { QueryView } from "../QueryView";
 import {
+  Alert,
   Captions,
   Check,
   Crop,
   Download,
   Film,
+  Refresh,
+  Spinner,
   Sparkle,
 } from "@/components/ui/Icons";
+
+/**
+ * Links to a clip's files, as `GET /api/clips/{id}?links=1` issues them.
+ *
+ * `downloads` are saved under the clip's title; `playback` is served inline
+ * for the player. Both expire, so they are fetched when the page opens
+ * rather than stored anywhere.
+ */
+type ClipLinks = {
+  downloads: Record<string, string>;
+  playback: { video?: string; poster?: string };
+};
+
+type LinksState =
+  | { phase: "loading" }
+  | { phase: "ready"; links: ClipLinks }
+  | { phase: "failed" };
+
+/** Asks the server for this clip's links. Null when they could not be issued. */
+async function fetchLinks(clipId: string): Promise<ClipLinks | null> {
+  try {
+    const response = await fetch(`/api/clips/${clipId}?links=1`, {
+      // A signed link is issued for this visit and must not be reused from
+      // a shared cache.
+      cache: "no-store",
+    });
+    if (!response.ok) return null;
+    const body = (await response.json()) as {
+      ok: boolean;
+      data?: {
+        downloads?: Record<string, string>;
+        playback?: ClipLinks["playback"];
+      };
+    };
+    if (!body.ok || !body.data?.downloads) return null;
+    return {
+      downloads: body.data.downloads,
+      playback: body.data.playback ?? {},
+    };
+  } catch {
+    return null;
+  }
+}
 
 export function ClipDetail({
   clipId,
@@ -92,6 +138,34 @@ function LoadingBody() {
 
 function Body({ clip }: { clip: Clip }) {
   const [copied, setCopied] = useState(false);
+  const [links, setLinks] = useState<LinksState>({ phase: "loading" });
+  // A signed link that has expired reports as a media error, and the fix is
+  // a new link rather than a reload of the page — once. A file the browser
+  // cannot play would otherwise be fetched again for ever.
+  const [videoFailed, setVideoFailed] = useState(false);
+  const retried = useRef(false);
+
+  const reload = useCallback(async () => {
+    retried.current = false;
+    setVideoFailed(false);
+    setLinks({ phase: "loading" });
+    const issued = await fetchLinks(clip.id);
+    setLinks(issued ? { phase: "ready", links: issued } : { phase: "failed" });
+  }, [clip.id]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetchLinks(clip.id).then((issued) => {
+      if (cancelled) return;
+      setLinks(issued ? { phase: "ready", links: issued } : { phase: "failed" });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [clip.id]);
+
+  const downloads = links.phase === "ready" ? links.links.downloads : {};
+  const playback = links.phase === "ready" ? links.links.playback : {};
   const [aspect, setAspect] = useState(clip.aspect);
   const [captions, setCaptions] = useState<string>(CLIPSDK.defaultCaptionPreset);
   const [recut, setRecut] = useState<
@@ -128,10 +202,11 @@ function Body({ clip }: { clip: Clip }) {
     });
   };
 
-  const downloads = [
-    { label: "MP4 video", hint: "The clip itself", url: clip.mp4Url },
-    { label: "SRT subtitles", hint: "For most platforms", url: clip.srtUrl },
-    { label: "VTT subtitles", hint: "For web players", url: clip.vttUrl },
+  const files = [
+    { label: "MP4 video", hint: "The clip itself", url: downloads.video },
+    { label: "Poster image", hint: "A frame for the thumbnail", url: downloads.poster },
+    { label: "SRT subtitles", hint: "For most platforms", url: downloads.srt },
+    { label: "VTT subtitles", hint: "For web players", url: downloads.vtt },
   ];
 
   return (
@@ -139,40 +214,80 @@ function Body({ clip }: { clip: Clip }) {
       {/* ---- the player: the reason this page exists ---- */}
       <div className="lg:sticky lg:top-24 lg:self-start">
         <div className="overflow-hidden rounded-tile bg-surface bg-ink">
-          {clip.mp4Url ? (
+          {playback.video && !videoFailed ? (
             <video
+              key={playback.video}
               controls
               playsInline
               preload="metadata"
-              poster={clip.posterUrl ?? undefined}
+              poster={playback.poster}
+              onError={() => {
+                if (!retried.current) {
+                  retried.current = true;
+                  void reload();
+                } else {
+                  setVideoFailed(true);
+                }
+              }}
               className="aspect-[9/16] w-full bg-ink object-contain"
             >
-              <source src={clip.mp4Url} type="video/mp4" />
-              {clip.vttUrl ? (
-                <track
-                  kind="captions"
-                  src={clip.vttUrl}
-                  label="Captions"
-                  default
-                />
-              ) : null}
+              <source src={playback.video} type="video/mp4" />
             </video>
-          ) : (
-            <div className="relative flex aspect-[9/16] w-full items-center justify-center">
-              {clip.posterUrl ? (
-                <Image
-                  src={clip.posterUrl}
-                  alt={`Poster frame from ${clip.title}`}
-                  fill
-                  sizes="(max-width: 1024px) 100vw, 360px"
-                  className="object-cover"
+          ) : links.phase === "loading" ? (
+            <div
+              role="status"
+              className="flex aspect-[9/16] w-full items-center justify-center"
+            >
+              <span className="flex flex-col items-center gap-2 text-white/70">
+                <Spinner
+                  className="size-6 animate-spin motion-reduce:animate-none"
+                  strokeWidth={2}
                 />
-              ) : (
-                <span className="flex flex-col items-center gap-2 text-white/70">
-                  <Film className="size-7" />
-                  <span className="text-sm">No video file yet</span>
-                </span>
-              )}
+                <span className="text-sm">Loading the clip…</span>
+              </span>
+            </div>
+          ) : playback.poster ? (
+            <div className="relative aspect-[9/16] w-full">
+              <Image
+                src={playback.poster}
+                alt={`Poster frame from ${clip.title}`}
+                fill
+                unoptimized
+                sizes="(max-width: 1024px) 100vw, 360px"
+                className="object-cover"
+              />
+            </div>
+          ) : (
+            <div className="flex aspect-[9/16] w-full items-center justify-center">
+              <span className="flex flex-col items-center gap-2 px-6 text-center text-white/70">
+                {links.phase === "failed" || videoFailed ? (
+                  <>
+                    <Alert className="size-7" />
+                    <span className="text-sm">
+                      {videoFailed
+                        ? "This clip could not be played here. Download the MP4 instead."
+                        : "The clip could not be loaded. Nothing is wrong with your files."}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void reload()}
+                      className="mt-1 inline-flex h-9 items-center gap-1.5 rounded-control bg-white px-3.5 text-sm font-medium text-ink transition-colors duration-150 hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                    >
+                      <Refresh className="size-3.5" />
+                      Try again
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <Film className="size-7" />
+                    <span className="text-sm">
+                      {clip.hasVideo
+                        ? "This clip's video file could not be opened."
+                        : "No video file yet"}
+                    </span>
+                  </>
+                )}
+              </span>
             </div>
           )}
         </div>
@@ -206,7 +321,7 @@ function Body({ clip }: { clip: Clip }) {
           <dl className="flex flex-col divide-y divide-[var(--color-line)] border-y border-line">
             <Row
               label="In the source"
-              value={`${formatLongDuration(clip.startSeconds)} → ${formatLongDuration(clip.endSeconds)}`}
+              value={`${formatLongDuration(clip.startSeconds)} to ${formatLongDuration(clip.endSeconds)}`}
             />
             <Row label="Project" value={clip.projectName} />
             <Row label="Created" value={formatDateTime(clip.createdAt)} />
@@ -293,7 +408,7 @@ function Body({ clip }: { clip: Clip }) {
             description={`Every clip ships as ${CLIPSDK.outputsPerClip.join(", ")}.`}
           />
           <ul className="flex flex-col divide-y divide-[var(--color-line)] border-y border-line">
-            {downloads.map((item) => (
+            {files.map((item) => (
               <li
                 key={item.label}
                 className="flex items-center justify-between gap-4 py-3"
@@ -311,6 +426,22 @@ function Body({ clip }: { clip: Clip }) {
                     <Download className="size-4" />
                     Download
                   </a>
+                ) : links.phase === "loading" ? (
+                  <span
+                    role="status"
+                    className="shrink-0 text-sm text-muted"
+                  >
+                    Preparing…
+                  </span>
+                ) : links.phase === "failed" ? (
+                  <button
+                    type="button"
+                    onClick={() => void reload()}
+                    className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-control border border-line bg-white px-4 text-base font-medium text-ink transition-colors duration-150 hover:border-line-strong hover:bg-surface"
+                  >
+                    <Refresh className="size-4" />
+                    Try again
+                  </button>
                 ) : (
                   <span className="shrink-0 text-sm text-muted">
                     Not available
@@ -319,6 +450,12 @@ function Body({ clip }: { clip: Clip }) {
               </li>
             ))}
           </ul>
+          {links.phase === "ready" ? (
+            <p className="mt-3 text-sm leading-relaxed text-muted">
+              Links are issued for this visit and expire after ten minutes.
+              Reload the page for new ones.
+            </p>
+          ) : null}
         </Panel>
 
         {/* ---- re-render ---- */}

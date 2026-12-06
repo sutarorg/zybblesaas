@@ -320,6 +320,9 @@ export function HookPreview({
 const POSITION_CLASS = {
   top: "justify-start pt-[8%]",
   middle: "justify-center",
+  // The provider lists `middle` and `center` side by side and documents no
+  // difference, so the preview draws them the same way.
+  center: "justify-center",
   bottom: "justify-end pb-[8%]",
 } as const;
 

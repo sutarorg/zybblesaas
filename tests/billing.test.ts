@@ -287,6 +287,56 @@ describe("the estimate shown before a job", () => {
     expect(tiny.estimate).toBe(1);
     expect(tiny.reservation).toBe(2);
   });
+
+  it("bills only the opening of the video when a window is asked for", () => {
+    // The provider transcribes and bills only the first N seconds, so the
+    // source side of the comparison is measured on that part.
+    const windowed = estimateJob({
+      durationSeconds: 90 * 60,
+      clipCount: 5,
+      clipLengthSeconds: 60,
+      elevated: false,
+      firstSeconds: 1800,
+    });
+    expect(windowed.billableSourceSeconds).toBe(1800);
+    expect(windowed.basis).toBe("source_minutes");
+    expect(windowed.estimate).toBe(30);
+
+    // The clip budget still wins when it is the greater figure.
+    const clipHeavy = estimateJob({
+      durationSeconds: 90 * 60,
+      clipCount: 20,
+      clipLengthSeconds: 90,
+      elevated: false,
+      firstSeconds: 600,
+    });
+    expect(clipHeavy.basis).toBe("clip_minutes");
+    expect(clipHeavy.estimate).toBe(30);
+  });
+
+  it("treats a window as the whole video when the video is shorter", () => {
+    const whole = estimateJob({
+      durationSeconds: 5 * 60,
+      clipCount: 5,
+      clipLengthSeconds: 60,
+      elevated: false,
+      firstSeconds: 3600,
+    });
+    expect(whole.billableSourceSeconds).toBe(300);
+    expect(whole.estimate).toBe(5);
+  });
+
+  it("never lets a window exceed the three hours the provider processes", () => {
+    const long = estimateJob({
+      durationSeconds: 4 * 3600,
+      clipCount: 5,
+      clipLengthSeconds: 60,
+      elevated: false,
+      firstSeconds: 10_800,
+    });
+    expect(long.billableSourceSeconds).toBe(3 * 3600);
+    expect(long.estimate).toBe(180);
+  });
 });
 
 describe("high quality", () => {

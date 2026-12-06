@@ -435,13 +435,31 @@ async function providerSourceUrl(
 }
 
 /**
+ * Where the provider says to top up, reduced to what is safe to log.
+ *
+ * A 402 carries `error.billing_url`. It is Zybble's own processing account
+ * that needs the top-up, never the customer's, so the address is for the
+ * operator — and it is logged without its query string, which is where a
+ * provider puts anything that acts as a credential.
+ */
+function billingTarget(error: ClipSdkError): string | null {
+  if (!error.billingUrl) return null;
+  try {
+    const url = new URL(error.billingUrl);
+    return `${url.origin}${url.pathname}`;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Ends a job the provider refused, before any job exists there.
  *
  * The customer is told the truth — nothing ran and nothing was charged —
  * and the refusal is logged with the provider's own status and code, which
  * is what an operator needs (a 402 means the processing account has no
- * credit; a 401 means the key is wrong; a 400 means the settings were
- * rejected).
+ * credit, or that this job needs a paid account; a 401 means the key is
+ * wrong; a 400 means the settings were rejected).
  */
 async function endWithoutProviderJob(
   generation: {
@@ -453,9 +471,15 @@ async function endWithoutProviderJob(
   },
   error: ClipSdkError,
 ): Promise<void> {
+  const topUp = billingTarget(error);
+
   logServerError(
     "lib/generation/orchestrator",
-    new Error(`ClipSDK refused the job (${error.status} ${error.code}).`),
+    new Error(
+      `ClipSDK refused the job (${error.status} ${error.code}).${
+        topUp ? ` Top up the processing account: ${topUp}` : ""
+      }`,
+    ),
     {
       generationId: generation.id,
       userId: generation.user_id,
@@ -467,7 +491,15 @@ async function endWithoutProviderJob(
   await handleFailure(generation, {
     // 400 is the provider rejecting the settings themselves, which is a
     // different thing to tell the customer than "we could not send it".
-    code: error.status === 400 ? "NOT_ACCEPTED" : "NOT_STARTED",
+    // 402 is neither: the video and the settings are fine, and it is our
+    // processing account that cannot take the job, so the customer is told
+    // to try again later rather than to change anything.
+    code:
+      error.status === 400
+        ? "NOT_ACCEPTED"
+        : error.status === 402
+          ? "PROVIDER_UNAVAILABLE"
+          : "NOT_STARTED",
     message: null,
     key: `${generation.idempotency_key}:rejected`,
     // A conflict means the key was already used with another body, so a job

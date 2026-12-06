@@ -124,6 +124,8 @@ export async function POST(request: Request) {
       elevated: !characteristics.measured || !verdict.standardRate,
       // `high` quality bills at 1.5×, so the reservation has to cover 1.5×.
       quality: input.params.quality,
+      // Asking for only the opening of the video bills only that part.
+      firstSeconds: input.params.firstSeconds,
     });
     const estimatedCredits = estimate.reservation;
 

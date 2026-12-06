@@ -30,7 +30,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     question: "What can I upload?",
     summary: "Video files up to 5 GB and 48 hours, in eight formats — and only the first three hours are processed.",
     body: [
-      "Accepted formats: MP4, MOV, WebM, MKV, M4V, AVI, MPG and MPEG. The file can be up to 5 GB and up to 48 hours long.",
+      "Accepted formats: MP4, MOV, WebM and MKV. The file can be up to 5 GB and up to 48 hours long.",
       "Only the first three hours of a source are processed. If your recording is longer, split it into parts and run each part as its own job.",
       "You can also import by link: a YouTube, TikTok or Twitch link to a video you own, or a direct link to a video file. A public link is not permission — you need the right to use the recording.",
     ],

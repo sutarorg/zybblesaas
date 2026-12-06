@@ -52,6 +52,8 @@ export type ProviderClipsRequest = {
   quality?: "standard" | "high";
   language?: string;
   prompt?: string;
+  /** Clip only the opening of the video; only that part is billed. */
+  first_seconds?: number;
   webhook_url?: string;
 };
 
@@ -120,6 +122,9 @@ export function toProviderRequest(
     quality: params.quality,
     ...(params.language ? { language: params.language } : {}),
     ...(params.prompt.trim() ? { prompt: params.prompt.trim() } : {}),
+    ...(params.firstSeconds !== null
+      ? { first_seconds: params.firstSeconds }
+      : {}),
   };
 }
 

@@ -105,21 +105,37 @@ upload id and presigned part URLs; `completeMultipart` finishes it.
 // request
 {
   "sourceVideoId": "uuid",
-  "clips": 8,
-  "minSeconds": 15,
-  "maxSeconds": 45,
-  "aspect": "9:16",
-  "reframe": "auto",
-  "captions": "bold",
-  "language": "en",
-  "prompt": "moments about pricing"
+  "params": {
+    "clips": 8,
+    "minSeconds": 15,
+    "maxSeconds": 45,
+    "aspect": "9:16",
+    "reframe": "auto",
+    "captions": true,
+    "captionPreset": "bold",
+    "captionStyle": { /* the preset's style; sent only once customised */ },
+    "captionsCustomised": false,
+    "bleep": false,
+    "hook": true,
+    "hookStyle": { /* the template's style */ },
+    "hookCustomised": false,
+    "quality": "standard",
+    "language": "en",
+    "prompt": "moments about pricing",
+    "firstSeconds": null
+  }
 }
 ```
 
-Validates every field against ClipSDK's documented ranges (`clips` 1–20,
-`min_seconds` 10–90, `max_seconds` 10–90 and at least 5 more than the
-minimum). Then preflights the source, estimates credits, **reserves them
-atomically**, and only then creates the job.
+`params` is validated by `generationParamsSchema` — the same schema the
+upload form uses — against ClipSDK's documented ranges (`clips` 1–20,
+`min_seconds` 10–85, `max_seconds` 15–90 and at least 5 more than the
+minimum, `first_seconds` 60–10800 and at least `min_seconds`). A crafted
+request cannot reach the provider with a value the form would have refused.
+`firstSeconds` is optional on the wire and defaults to `null`, the whole
+video; only the part asked for is transcribed and billed. Then the source is
+preflighted, credits are estimated, **reserved atomically**, and only then
+does the job exist.
 
 ```jsonc
 // 201
@@ -231,10 +247,13 @@ answer `404`.
 | Endpoint | Returns |
 | --- | --- |
 | `GET /api/clips` | Clip metadata and asset copy status. **No URLs.** |
-| `GET /api/clips/{id}` | One clip. `?links=1` adds short-lived signed download URLs |
+| `GET /api/clips/{id}` | One clip. `?links=1` adds short-lived signed links |
 
 Permanent links to private media are permanent leaks, so URLs are issued per
-request after an ownership check and expire in ten minutes.
+request after an ownership check and expire: `downloads` (MP4, poster, SRT,
+VTT, saved under the clip's title) after ten minutes, and `playback` (the
+video and poster served inline for the player) after an hour. A file that has
+not finished copying is in neither.
 
 ---
 

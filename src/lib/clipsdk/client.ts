@@ -113,6 +113,12 @@ export class ClipSdkError extends Error {
     readonly status: number,
     readonly retryAfterSeconds: number | null = null,
     readonly issues: Array<{ path: string; message: string }> = [],
+    /**
+     * Where the provider says to top up, on a 402. This is Zybble's own
+     * processing account, never the customer's, so it is for the operator
+     * log and never leaves the server.
+     */
+    readonly billingUrl: string | null = null,
   ) {
     super(message);
     this.name = "ClipSdkError";
@@ -141,7 +147,7 @@ export const JOB_FAILURE_MESSAGES: Record<string, string> = {
   LINK_FETCH_FAILED:
     "The processing service could not fetch that link. Try again, or upload the file instead.",
   INPUT_UNSUPPORTED:
-    "That file type is not supported. Use MP4, MOV, WebM, MKV, M4V, AVI, MPG or MPEG.",
+    "That file type is not supported. Use MP4, MOV, WebM or MKV.",
   INPUT_TOO_LONG:
     "That recording is longer than the processing limit. The first three hours can be processed.",
   INPUT_TOO_SHORT: "That recording is too short to find moments in.",
@@ -156,12 +162,14 @@ export const JOB_FAILURE_MESSAGES: Record<string, string> = {
     "The job ran past the processing window and was stopped. Nothing was charged.",
   INTERNAL: "Something broke on the processing side. Nothing was charged.",
   // Written by Zybble, for a job that never reached the provider: it was
-  // refused when it was sent, or it could not be sent at all. Both end the
-  // same way for the customer — no job ran and nothing was charged.
+  // refused when it was sent, or it could not be sent at all. All of them
+  // end the same way for the customer — no job ran and nothing was charged.
   NOT_ACCEPTED:
     "The processing service would not accept this job's settings. Nothing was charged.",
   NOT_STARTED:
     "The job could not be sent to the processing service. Nothing was charged.",
+  PROVIDER_UNAVAILABLE:
+    "The processing service is not taking new jobs right now. Nothing was charged — try again in a little while.",
 };
 
 export function messageForJobFailure(code: string, fallback: string): string {
@@ -181,6 +189,7 @@ async function readError(response: Response): Promise<ClipSdkError> {
   let code = "INTERNAL";
   let message = `ClipSDK returned ${response.status}`;
   let issues: Array<{ path: string; message: string }> = [];
+  let billingUrl: string | null = null;
 
   try {
     const body = (await response.json()) as {
@@ -188,6 +197,7 @@ async function readError(response: Response): Promise<ClipSdkError> {
         code?: string;
         message?: string;
         issues?: Array<{ path?: string; message?: string }>;
+        billing_url?: string;
       };
     };
     if (body.error?.code) code = body.error.code;
@@ -197,6 +207,19 @@ async function readError(response: Response): Promise<ClipSdkError> {
         path: issue.path ?? "(body)",
         message: issue.message ?? "Invalid value",
       }));
+    }
+    // Only a URL the provider sent, and only when it is one: nothing from
+    // this response is ever rendered, so a `javascript:` value here could
+    // not run anywhere, but it has no business being stored either.
+    if (body.error?.billing_url) {
+      try {
+        const url = new URL(body.error.billing_url);
+        if (url.protocol === "https:" || url.protocol === "http:") {
+          billingUrl = url.toString();
+        }
+      } catch {
+        // Not a URL. The status is still 402, which is what is acted on.
+      }
     }
   } catch {
     // A non-JSON error body still deserves a useful message.
@@ -209,6 +232,7 @@ async function readError(response: Response): Promise<ClipSdkError> {
     response.status,
     retryAfter ? Number(retryAfter) : null,
     issues,
+    billingUrl,
   );
 }
 

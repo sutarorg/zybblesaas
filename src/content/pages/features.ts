@@ -124,7 +124,7 @@ export const SOURCE_LIMITS = {
   rows: [
     ["File size", "Up to 5 GB", "Large enough for a long recording at a normal bitrate."],
     ["Length", "Up to 48 hours", "Only the first 3 hours are processed, so split anything longer."],
-    ["Formats", "MP4, MOV, WebM, MKV, M4V, AVI, MPG, MPEG", "If your recorder exports something else, convert it first."],
+    ["Formats", "MP4, MOV, WebM, MKV", "If your recorder exports something else, convert it first."],
     ["Links", "A YouTube, TikTok or Twitch link to a video you own, or a direct link to a video file", "A public link is not permission. You need the right to use the recording."],
   ],
 };

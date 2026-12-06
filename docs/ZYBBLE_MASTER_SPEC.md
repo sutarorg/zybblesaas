@@ -140,6 +140,7 @@ These are implemented, not aspirational. Breaking one is a bug.
 | 14 | **Verification and consent for the 9 testimonials** | `src/content/testimonials.ts` | Live quotes about real people with neither authenticity nor consent confirmed |
 | 15 | **Relationship and licence for the 7 brand names** | `src/content/brands.ts` | A brand strip is a public endorsement claim; nothing is cleared, so all seven stay unpublished |
 | 16 | Which administrators may hold which role | `lib/admin/permissions.ts` | The model is defined; nobody has been assigned to it |
+| 17 | **Whether to sell up to 50 clips of up to 180 s** | `CLIPSDK.clips`, `CLIPSDK.maxSeconds` in `src/lib/dashboard/clipsdk.ts` | ClipSDK's OpenAPI document widened both ranges on 3 December 2026 and answers 402 for "this many clips, or clips this long" on an account that has not paid, with a `billing_url` to top up. Zybble sells 1–20 clips of 10–90 s, which every account can run. Offering the wider range is a pricing decision *and* requires Zybble's own processing account to be paid; a banner promising it before then would be a promise the provider refuses |
 
 ---
 

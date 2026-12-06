@@ -249,12 +249,16 @@ Only then does **Generate Clips** appear. Uploading costs nothing, and the
 upload never starts a job.
 
 Accepted formats, size cap and duration cap are all rendered from
-`CLIPSDK.source`, so the copy cannot drift from the validator.
+`CLIPSDK.source`, so the copy cannot drift from the validator. That list is
+the provider's: MP4, MOV, WebM and MKV. The upload endpoint reads the same
+object, so what the browser offers and what the server will sign for cannot
+drift apart either.
 
 **Link.** The tab is shown but not offered. ClipSDK can fetch a video from
 a link, but its length is not known until it has been fetched, and Zybble
 never starts a job without a price. The tab says what would be accepted
-(`URL_IMPORT.platforms`) and why it is off.
+(`URL_IMPORT.platforms` — the fifteen platforms the provider names, or a
+direct link to an MP4, MOV, WebM or MKV file) and why it is off.
 
 ### Settings
 
@@ -272,8 +276,15 @@ There are no hard-coded numbers in the form.
 | Bleep | on/off |
 | Hook | on/off; five templates and a Customize panel |
 | Quality | Standard · High (×1.5 on the hold) |
-| Extras | Focus (0 / 500 credits) and spoken language |
+| Extras | Focus (0 / 500 credits), spoken language, and the part of the video to use |
 | Steer the selection | free text, 500 characters, counted |
+
+**Part of the video to use** is `first_seconds`: the whole video, or its first
+10 minutes, 30 minutes, hour, 2 hours or 3 hours. Only that part is
+transcribed and billed, so the estimate is measured on it, and it is only
+offered for a recording longer than ten minutes. The provider requires it to
+be at least as long as the shortest clip asked for, which the form's schema
+enforces.
 
 `toProviderRequest()` in `lib/dashboard/clipsdk.ts` is the only place that
 turns the form's `GenerationParams` into the provider's request, and the
@@ -369,15 +380,23 @@ A list view is offered for people scanning by name, length or score.
 
 Clip detail is a two-column layout with the player sticky on the left:
 
-- native `<video>` with controls, poster, and the VTT track attached
-- where it came from: start → end in the source, project, created
+- native `<video>` with controls and poster
+- where it came from: start to end in the source, project, created
 - why it scored what it scored, when the provider supplies a reason
 - ready-to-post caption with copy-to-clipboard
 - transcript in a scrollable panel
-- MP4 / SRT / VTT downloads, each stating "Not available" rather than
-  offering a dead link
+- MP4 / poster / SRT / VTT downloads, each stating "Not available" rather
+  than offering a dead link
 - re-render at a different ratio or caption style, which is explained as a
   new billable job rather than a free edit
+
+The files are private, so the page holds no permanent link to any of them.
+It asks `GET /api/clips/{id}?links=1` when it opens, and that endpoint checks
+ownership and returns two sets of short-lived signed links: `playback`, served
+inline for the player, and `downloads`, saved under the clip's title. A link
+that has expired by the time it is used is reported as a media error and
+fetched once more; a file that still will not play says so and offers the
+MP4 download instead.
 
 ---
 

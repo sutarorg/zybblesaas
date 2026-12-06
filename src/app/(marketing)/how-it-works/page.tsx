@@ -94,7 +94,7 @@ const FAILURES = [
   },
   {
     title: "The file is not a supported format",
-    body: "MP4, MOV, WebM, MKV, M4V, AVI, MPG and MPEG are accepted, up to 5 GB. If your recorder exports something else, convert it before uploading.",
+    body: "MP4, MOV, WebM and MKV are accepted, up to 5 GB. If your recorder exports something else, convert it before uploading.",
   },
   {
     title: "The speaker never stays in frame",

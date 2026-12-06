@@ -470,7 +470,14 @@ describe("sending a generation to the provider", () => {
       "@/lib/generation/orchestrator"
     );
     createClips.mockRejectedValue(
-      new ClipSdkError("PAYMENT_REQUIRED", "No credit on this account.", 402),
+      new ClipSdkError(
+        "PAYMENT_REQUIRED",
+        "No credit on this account.",
+        402,
+        null,
+        [],
+        "https://clipsdk.com/billing?session=secret",
+      ),
     );
 
     const rejection = submitGeneration(GENERATION);
@@ -478,7 +485,9 @@ describe("sending a generation to the provider", () => {
 
     const generation = db.tables.generations[0];
     expect(generation.status).toBe("failed");
-    expect(generation.provider_error_code).toBe("NOT_STARTED");
+    // A 402 is our processing account, not the customer's video or
+    // settings, so it gets its own reason.
+    expect(generation.provider_error_code).toBe("PROVIDER_UNAVAILABLE");
     expect(generation.financially_settled).toBe(true);
     expect(releaseCredits).toHaveBeenCalledWith(
       expect.objectContaining({ generationId: GENERATION, amount: 14 }),
@@ -489,8 +498,25 @@ describe("sending a generation to the provider", () => {
     expect(queued).toEqual(["email.send"]);
     const email = enqueue.mock.calls[0][0].payload;
     expect(email.to).toBe("qa@example.com");
-    expect(email.text).toContain("could not be sent to the processing service");
+    expect(email.text).toContain("not taking new jobs right now");
     expect(email.text).not.toContain("No credit on this account");
+    // The provider's top-up address is for the operator, and its query
+    // string never reaches a log.
+    const logged = JSON.stringify(vi.mocked(console.error).mock.calls);
+    expect(logged).toContain("https://clipsdk.com/billing");
+    expect(logged).not.toContain("secret");
+  });
+
+  it("ends the job when it could not be sent at all", async () => {
+    const { submitGeneration } = await import("@/lib/generation/orchestrator");
+    createClips.mockRejectedValue(
+      new ClipSdkError("UNAUTHORIZED", "Bad key.", 401),
+    );
+
+    await expect(submitGeneration(GENERATION)).rejects.toThrow(
+      "ClipSDK refused the job",
+    );
+    expect(db.tables.generations[0].provider_error_code).toBe("NOT_STARTED");
   });
 
   it("records settings the provider would not accept as their own failure", async () => {

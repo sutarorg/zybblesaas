@@ -16,6 +16,13 @@ import { z } from "zod";
  * `clips` 1–20 and clip length 10–90 s are the limits Zybble sells, and a
  * range wider than the product promises is not an improvement.
  *
+ * On 3 December 2026 the OpenAPI document widened those two ranges to 1–50
+ * clips and 10–180 s, with 402 PAYMENT_REQUIRED for "this many clips, or
+ * clips this long" on an account that has not paid — while `llms.txt` still
+ * states 1–20 and 10–90. So the wider range is a paid-account range, not a
+ * range every account has. Zybble keeps the narrower one until the owner
+ * decides otherwise (see docs/DASHBOARD_UX.md).
+ *
  * Re-verify on the cadence in docs/DASHBOARD_DATA_REQUIREMENTS.md. If the
  * provider changes a range, this file changes and the form follows — there is
  * no second copy of these numbers anywhere in the UI.
@@ -114,6 +121,7 @@ export const CLIPSDK = {
   positions: [
     { value: "top", label: "Top" },
     { value: "middle", label: "Middle" },
+    { value: "center", label: "Center" },
     { value: "bottom", label: "Bottom" },
   ],
 
@@ -169,6 +177,22 @@ export const CLIPSDK = {
   /** `prompt` — steer the selection. */
   promptMaxLength: 500,
 
+  /**
+   * `first_seconds` — clip only the opening of the video. Only that part is
+   * transcribed and billed, and it must be at least as long as the shortest
+   * clip asked for. Null is the whole video.
+   */
+  firstSeconds: { min: 60, max: 10_800 },
+  /** The choices offered for it. The first is "the whole video". */
+  firstSecondsOptions: [
+    { value: null, label: "The whole video" },
+    { value: 600, label: "First 10 minutes" },
+    { value: 1800, label: "First 30 minutes" },
+    { value: 3600, label: "First hour" },
+    { value: 7200, label: "First 2 hours" },
+    { value: 10_800, label: "First 3 hours" },
+  ],
+
   /** `language` — ISO 639-1, or auto-detect when omitted. */
   languages: [
     { value: "", label: "Auto-detect" },
@@ -190,15 +214,16 @@ export const CLIPSDK = {
     maxDurationHours: 48,
     /** Past this, ClipSDK clips the first N hours only. */
     clippedAfterHours: 3,
-    extensions: ["mp4", "mov", "webm", "mkv", "m4v", "avi", "mpg", "mpeg"],
+    // Exactly what the provider lists, for a direct link and for an upload
+    // alike: MP4, MOV, WebM and MKV. Anything else comes back as a failed
+    // job (INPUT_UNSUPPORTED), so it is refused here instead, before a
+    // customer waits for it.
+    extensions: ["mp4", "mov", "webm", "mkv"],
     mimeTypes: [
       "video/mp4",
       "video/quicktime",
       "video/webm",
       "video/x-matroska",
-      "video/x-m4v",
-      "video/x-msvideo",
-      "video/mpeg",
     ],
     /** Included quality ceiling before the higher-rate tier applies. */
     includedQuality: "1080p60 and 20 Mb/s",
@@ -223,27 +248,70 @@ export type PositionValue = (typeof CLIPSDK.positions)[number]["value"];
 export type HookTemplate = (typeof CLIPSDK.hookTemplates)[number]["value"];
 export type QualityValue = (typeof CLIPSDK.qualities)[number]["value"];
 
+/** How each accepted extension is written in a sentence. */
+const SOURCE_FORMAT_NAMES: Record<string, string> = {
+  mp4: "MP4",
+  mov: "MOV",
+  webm: "WebM",
+  mkv: "MKV",
+};
+
+/**
+ * The accepted file types as a sentence: "MP4, MOV, WebM or MKV".
+ *
+ * Every screen and error message that names the accepted types calls this,
+ * so the list is written once and changes in one place when the provider's
+ * list does.
+ */
+export function sourceFormatLabel(): string {
+  const names = CLIPSDK.source.extensions.map(
+    (extension) => SOURCE_FORMAT_NAMES[extension] ?? extension.toUpperCase(),
+  );
+  if (names.length <= 1) return names[0] ?? "";
+  return `${names.slice(0, -1).join(", ")} or ${names[names.length - 1]}`;
+}
+
 /* ------------------------------------------------------------ URL import */
 
 /**
  * Link sources ClipSDK documents as accepted.
  *
- * Arbitrary URLs are rejected. ClipSDK's own pages name YouTube, TikTok and
- * Twitch alongside direct links to a video file; "and more" appears in their
- * copy but is not a specification, so nothing beyond the named platforms is
- * accepted here.
+ * Arbitrary URLs are rejected. This is the provider's own list, read from
+ * `video_url` in its OpenAPI document on 3 December 2026: "a link to one
+ * video on YouTube, TikTok, Twitch, Kick, X, Facebook, Loom, Zoom, Google
+ * Drive, Dropbox, Dailymotion, Streamable, Vidyard, Wistia or LinkedIn, a
+ * direct link to the video file (MP4, MOV, WebM or MKV) or the video_url
+ * from POST /v1/uploads". Other page links, such as Vimeo or Instagram,
+ * are a 400 from the provider, so they are refused here first.
+ *
+ * `hosts` are matched exactly. `suffixes` are matched on the domain and
+ * its subdomains, for platforms that hand out links from regional or
+ * per-account hosts (a Zoom recording lives on `us02web.zoom.us`).
  *
  * NOTE FOR THE OWNER: importing from a third-party platform relies on
  * ClipSDK's arrangement with that platform, not Zybble's. The separate
  * question of whether Zybble should *market* a YouTube workflow is still
- * open — no marketing page advertises link import until the owner decides.
+ * open — no marketing page advertises link import until the owner decides,
+ * and the upload screen shows the tab without offering it.
  */
 export const URL_IMPORT = {
   enabled: true,
   platforms: [
-    { id: "youtube", label: "YouTube", hosts: ["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"] },
-    { id: "tiktok", label: "TikTok", hosts: ["tiktok.com", "www.tiktok.com", "vm.tiktok.com"] },
-    { id: "twitch", label: "Twitch", hosts: ["twitch.tv", "www.twitch.tv", "clips.twitch.tv"] },
+    { id: "youtube", label: "YouTube", hosts: ["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"], suffixes: [] },
+    { id: "tiktok", label: "TikTok", hosts: ["tiktok.com", "www.tiktok.com", "vm.tiktok.com"], suffixes: [] },
+    { id: "twitch", label: "Twitch", hosts: ["twitch.tv", "www.twitch.tv", "clips.twitch.tv"], suffixes: [] },
+    { id: "kick", label: "Kick", hosts: ["kick.com", "www.kick.com"], suffixes: [] },
+    { id: "x", label: "X", hosts: ["x.com", "www.x.com", "twitter.com", "www.twitter.com"], suffixes: [] },
+    { id: "facebook", label: "Facebook", hosts: ["facebook.com", "www.facebook.com", "m.facebook.com", "fb.watch"], suffixes: [] },
+    { id: "loom", label: "Loom", hosts: ["loom.com", "www.loom.com"], suffixes: [] },
+    { id: "zoom", label: "Zoom", hosts: ["zoom.us", "www.zoom.us"], suffixes: ["zoom.us"] },
+    { id: "google-drive", label: "Google Drive", hosts: ["drive.google.com", "docs.google.com"], suffixes: [] },
+    { id: "dropbox", label: "Dropbox", hosts: ["dropbox.com", "www.dropbox.com", "dl.dropboxusercontent.com"], suffixes: [] },
+    { id: "dailymotion", label: "Dailymotion", hosts: ["dailymotion.com", "www.dailymotion.com", "dai.ly"], suffixes: [] },
+    { id: "streamable", label: "Streamable", hosts: ["streamable.com", "www.streamable.com"], suffixes: [] },
+    { id: "vidyard", label: "Vidyard", hosts: ["vidyard.com", "www.vidyard.com", "share.vidyard.com"], suffixes: [] },
+    { id: "wistia", label: "Wistia", hosts: ["wistia.com", "www.wistia.com", "fast.wistia.net", "embed.wistia.com"], suffixes: [] },
+    { id: "linkedin", label: "LinkedIn", hosts: ["linkedin.com", "www.linkedin.com"], suffixes: [] },
   ],
   /** A direct link to a video file is always acceptable. */
   allowDirectFileLinks: true,
@@ -291,8 +359,12 @@ export function validateSourceUrl(raw: string): UrlImportResult {
 
   const host = url.hostname.toLowerCase();
 
-  const platform = URL_IMPORT.platforms.find((entry) =>
-    (entry.hosts as readonly string[]).includes(host),
+  const platform = URL_IMPORT.platforms.find(
+    (entry) =>
+      (entry.hosts as readonly string[]).includes(host) ||
+      (entry.suffixes as readonly string[]).some(
+        (suffix) => host === suffix || host.endsWith(`.${suffix}`),
+      ),
   );
   if (platform) {
     return { ok: true, kind: "platform", platform: platform.label, url: trimmed };
@@ -370,6 +442,11 @@ export type GenerationParams = {
   quality: QualityValue;
   language: string;
   prompt: string;
+  /**
+   * Clip only the first N seconds of the source. Null is the whole video.
+   * Only that part is transcribed and billed.
+   */
+  firstSeconds: number | null;
 };
 
 /**
@@ -553,6 +630,7 @@ export const DEFAULT_PARAMS: GenerationParams = {
   quality: CLIPSDK.defaultQuality,
   language: "",
   prompt: "",
+  firstSeconds: null,
 };
 
 const presetValues = CLIPSDK.captionPresets.map((entry) => entry.value) as [
@@ -668,11 +746,31 @@ export const generationParamsSchema = z
         "Choose a supported language, or detect automatically.",
       ),
     prompt: z.string().max(CLIPSDK.promptMaxLength),
+    // Optional on the wire and null in the type: a job stored before this
+    // setting existed has no value for it, and must still read back exactly
+    // as it was sent.
+    firstSeconds: z
+      .number()
+      .int()
+      .min(CLIPSDK.firstSeconds.min)
+      .max(CLIPSDK.firstSeconds.max)
+      .nullable()
+      .default(null),
   })
   .refine((value) => value.maxSeconds >= value.minSeconds + CLIPSDK.durationGap, {
     message: `Longest must be at least ${CLIPSDK.durationGap} seconds more than shortest.`,
     path: ["maxSeconds"],
-  });
+  })
+  .refine(
+    (value) =>
+      value.firstSeconds === null || value.firstSeconds >= value.minSeconds,
+    {
+      // The provider refuses a window shorter than the shortest clip asked
+      // for: it could not produce one.
+      message: "The part of the video to use must be at least as long as the shortest clip.",
+      path: ["firstSeconds"],
+    },
+  );
 
 /**
  * Field-level errors, keyed by parameter. Empty object means valid.
@@ -752,6 +850,7 @@ export function normaliseParams(raw: unknown): GenerationParams {
     captionsCustomised: false,
     language: text(stored.language),
     prompt: text(stored.prompt),
+    firstSeconds: null,
   };
 
   const merged = generationParamsSchema.safeParse(candidate);
@@ -775,7 +874,7 @@ export function validateSourceFile(file: {
   if (!extensionOk || !mimeOk) {
     return {
       ok: false,
-      reason: `Unsupported format. Accepted: ${CLIPSDK.source.extensions.join(", ").toUpperCase()}.`,
+      reason: `Unsupported format. Accepted: ${sourceFormatLabel()}.`,
     };
   }
 

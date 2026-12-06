@@ -145,7 +145,7 @@ function Mock({ step }: { step: (typeof STEPS)[number]["id"] }) {
               <Upload className="size-5" />
             </span>
             <p className="mt-4 text-base font-medium text-ink">Drop a video, or paste a link</p>
-            <p className="mt-1 text-sm text-muted">MP4, MOV, WebM, MKV, M4V, AVI, MPG, MPEG</p>
+            <p className="mt-1 text-sm text-muted">MP4, MOV, WebM, MKV</p>
           </div>
           <div className="mt-4 flex items-center gap-3 rounded-card bg-surface p-4">
             <span className="flex size-9 shrink-0 items-center justify-center rounded-control bg-white text-body">

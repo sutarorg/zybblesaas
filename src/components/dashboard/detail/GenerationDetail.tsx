@@ -104,6 +104,13 @@ function LoadingBody() {
   );
 }
 
+/** Failure codes Zybble writes itself, for a job the provider never ran. */
+const ZYBBLE_FAILURE_CODES = new Set([
+  "NOT_STARTED",
+  "NOT_ACCEPTED",
+  "PROVIDER_UNAVAILABLE",
+]);
+
 /**
  * What to do about a failure, by its code.
  *
@@ -118,6 +125,8 @@ function adviceFor(failure: NonNullable<Generation["failure"]>): string | null {
       return "Nothing was wrong with your video — this job never reached the processing service. Upload it again to start a new one; if it keeps happening, support can see why.";
     case "NOT_ACCEPTED":
       return "The processing service would not accept the settings this job was sent with. Starting it again with different settings is what changes the outcome.";
+    case "PROVIDER_UNAVAILABLE":
+      return "This is on our side, not yours: nothing was wrong with the video or the settings, and nothing was charged. Try again in a little while; support can see why if it keeps happening.";
     default:
       return failure.retryable
         ? null
@@ -176,7 +185,9 @@ function Body({ data, clips }: { data: Generation; clips: Query<Clip[]> }) {
                   {data.failure.message}
                 </p>
                 <p className="mt-2 text-sm text-muted">
-                  {data.failure.code.startsWith("NOT_") ? "Reference" : "Provider code"}{" "}
+                  {ZYBBLE_FAILURE_CODES.has(data.failure.code)
+                    ? "Reason"
+                    : "Provider code"}{" "}
                   <span className="font-mono text-body">
                     {data.failure.code}
                   </span>{" "}

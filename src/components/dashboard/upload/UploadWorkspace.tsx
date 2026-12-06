@@ -8,6 +8,7 @@ import {
   CLIPSDK,
   DEFAULT_PARAMS,
   URL_IMPORT,
+  sourceFormatLabel,
   validateParams,
   validateSourceUrl,
   type GenerationParams,
@@ -195,6 +196,8 @@ export function UploadWorkspace({
             // `high` quality bills at 1.5×, and the figure shown has to be
             // the figure the server will reserve.
             quality: params.quality,
+            // Asking for only the opening of the video bills only that part.
+            firstSeconds: params.firstSeconds,
           })
         : null,
     [
@@ -202,6 +205,7 @@ export function UploadWorkspace({
       params.clips,
       params.maxSeconds,
       params.quality,
+      params.firstSeconds,
       verdict.standardRate,
     ],
   );
@@ -222,6 +226,9 @@ export function UploadWorkspace({
     setMeasured(null);
     setUpload({ phase: "idle" });
     setSubmit({ phase: "idle" });
+    // The control is not shown for a short file, so a window chosen for the
+    // last one must not travel with this one.
+    updateParams({ firstSeconds: null });
   };
 
   /** Sends the bytes, then asks the server to check and measure them. */
@@ -356,8 +363,9 @@ export function UploadWorkspace({
           <div className="mb-4">
             <h2 className="text-lg font-semibold text-ink">Video</h2>
             <p className="mt-1 text-sm leading-snug text-body">
-              MP4 or MOV, up to {formatBytes(CLIPSDK.source.maxBytes)}. The whole
-              recording, not a trimmed piece.
+              {sourceFormatLabel()} files, up to{" "}
+              {formatBytes(CLIPSDK.source.maxBytes)}. The whole recording, not
+              a trimmed piece.
             </p>
           </div>
 
@@ -414,6 +422,12 @@ export function UploadWorkspace({
                       setSource(next);
                       setDestination(null);
                       setUpload({ phase: "idle" });
+                      if (
+                        next.durationSeconds === null ||
+                        next.durationSeconds <= 600
+                      ) {
+                        updateParams({ firstSeconds: null });
+                      }
                     }}
                     onClear={reset}
                     disabled={busy}
@@ -516,6 +530,56 @@ export function UploadWorkspace({
               ) : null}
             </div>
 
+            {/* Only worth offering for a recording long enough to have a
+                part worth leaving out. */}
+            {durationSeconds !== null && durationSeconds > 600 ? (
+              <div className="sm:max-w-[20rem]">
+                <label
+                  htmlFor="first-seconds"
+                  className="block text-base font-medium text-ink"
+                >
+                  Part of the video to use
+                </label>
+                <select
+                  id="first-seconds"
+                  value={params.firstSeconds ?? ""}
+                  disabled={submit.phase === "submitting"}
+                  onChange={(event) =>
+                    updateParams({
+                      firstSeconds: event.target.value
+                        ? Number(event.target.value)
+                        : null,
+                    })
+                  }
+                  aria-describedby="first-seconds-help"
+                  className="mt-1.5 h-11 w-full rounded-control bg-white px-3 text-base text-ink ring-1 ring-inset ring-line transition-colors duration-150 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
+                >
+                  {CLIPSDK.firstSecondsOptions.map((option) => (
+                    <option
+                      key={option.value ?? "all"}
+                      value={option.value ?? ""}
+                    >
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+                <p
+                  id="first-seconds-help"
+                  className="mt-1.5 text-sm leading-relaxed text-body"
+                >
+                  {params.firstSeconds !== null &&
+                  params.firstSeconds >= durationSeconds
+                    ? "This video is shorter than that, so the whole video is used."
+                    : "Only that part is transcribed and billed. A shorter run costs less."}
+                </p>
+                {errors.firstSeconds ? (
+                  <p role="alert" className="mt-1.5 text-sm text-error-ink">
+                    {errors.firstSeconds}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+
             <div className="sm:max-w-[20rem]">
               <label htmlFor="language" className="block text-base font-medium text-ink">
                 Language
@@ -585,6 +649,11 @@ export function UploadWorkspace({
           hasSource={source !== null}
           durationKnown={durationSeconds !== null}
           uploaded={measured !== null}
+          windowed={
+            params.firstSeconds !== null &&
+            durationSeconds !== null &&
+            params.firstSeconds < durationSeconds
+          }
           availableCredits={availableCredits}
           shortBy={shortBy}
           hasErrors={hasErrors}
@@ -889,7 +958,8 @@ function UrlImport({
         </p>
       ) : (
         <p id="video-url-help" className="mt-2 text-sm leading-relaxed text-body">
-          A {platforms} video, or a direct link to an MP4 or MOV file.
+          A {platforms} video, or a direct link to a {sourceFormatLabel()}{" "}
+          file.
         </p>
       )}
 
@@ -920,6 +990,7 @@ function SampleClipPanel({
   hasSource,
   durationKnown,
   uploaded,
+  windowed,
   availableCredits,
   shortBy,
   hasErrors,
@@ -938,6 +1009,8 @@ function SampleClipPanel({
   hasSource: boolean;
   durationKnown: boolean;
   uploaded: boolean;
+  /** True when only the opening of the video is being asked for. */
+  windowed: boolean;
   availableCredits: number | null;
   shortBy: number;
   hasErrors: boolean;
@@ -1036,7 +1109,13 @@ function SampleClipPanel({
                 : "An estimate from the file in your browser. Uploading measures it, and the figure is confirmed before anything runs."}
         </p>
 
-        {estimate?.truncated ? (
+        {windowed ? (
+          <p className="mt-3 flex items-start gap-1.5 rounded-tile bg-white/8 p-3 text-sm leading-relaxed text-rail-text">
+            <Alert className="mt-0.5 size-3.5 shrink-0 text-rail-muted" />
+            Only the first {formatLongDuration(params.firstSeconds)} are
+            processed, and only those are billed.
+          </p>
+        ) : estimate?.truncated ? (
           <p className="mt-3 flex items-start gap-1.5 rounded-tile bg-white/8 p-3 text-sm leading-relaxed text-rail-text">
             <Alert className="mt-0.5 size-3.5 shrink-0 text-rail-muted" />
             Only the first three hours are processed, and only those are billed.
@@ -1081,6 +1160,13 @@ function SampleClipPanel({
               {params.clips} clips costs the same as requesting one whenever the
               source is the longer side of that comparison.
             </li>
+            {params.firstSeconds !== null ? (
+              <li>
+                Only the first {formatLongDuration(params.firstSeconds)} of the
+                video are transcribed and billed, so the source side of that
+                comparison is measured on that part.
+              </li>
+            ) : null}
             <li>
               High quality bills at 1.5×, and it is included in the figure above.
             </li>

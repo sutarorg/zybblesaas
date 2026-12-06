@@ -302,10 +302,20 @@ export function estimateJob(args: {
   elevated: boolean;
   /** Defaults to standard. `high` multiplies both sides of the comparison. */
   quality?: Quality;
+  /**
+   * The opening of the video to clip, in seconds, when the job asks for less
+   * than all of it. The provider transcribes and bills only that part, so
+   * the source side of the comparison is measured on it.
+   */
+  firstSeconds?: number | null;
 }): JobEstimate {
   const cap = PROVIDER_TRUNCATION_HOURS * 3600;
   const truncated = args.durationSeconds > cap;
-  const billableSourceSeconds = Math.min(args.durationSeconds, cap);
+  const window =
+    args.firstSeconds !== null && args.firstSeconds !== undefined
+      ? Math.min(args.firstSeconds, cap)
+      : cap;
+  const billableSourceSeconds = Math.min(args.durationSeconds, window);
 
   const quality = args.quality ?? "standard";
   const multiplier = qualityMultiplier(quality);

@@ -15,6 +15,7 @@ import { classifyStoreError } from "@/lib/storage/errors";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { presignUpload, privateKey } from "@/lib/storage/r2";
 import { PROVIDER_MAX_BYTES } from "@/lib/clipsdk/billing";
+import { CLIPSDK, sourceFormatLabel } from "@/lib/dashboard/clipsdk";
 
 /**
  * Issues a short-lived upload URL for one source video.
@@ -34,27 +35,14 @@ import { PROVIDER_MAX_BYTES } from "@/lib/clipsdk/billing";
  *    prefix.
  */
 
-const ACCEPTED_EXTENSIONS = [
-  "mp4",
-  "mov",
-  "webm",
-  "mkv",
-  "m4v",
-  "avi",
-  "mpg",
-  "mpeg",
-] as const;
+// The provider's accepted set, from the one object the upload form reads, so
+// what this endpoint will sign for and what the browser offers cannot drift
+// apart. It is MP4, MOV, WebM and MKV — nothing else the provider will take.
+const ACCEPTED_EXTENSIONS = CLIPSDK.source.extensions;
+const ACCEPTED_MIME_TYPES = CLIPSDK.source.mimeTypes;
 
-const ACCEPTED_MIME_TYPES = [
-  "video/mp4",
-  "video/quicktime",
-  "video/webm",
-  "video/x-matroska",
-  "video/x-m4v",
-  "video/x-msvideo",
-  "video/mpeg",
-  "video/mp2t",
-] as const;
+/** "MP4, MOV, WebM or MKV" — the accepted set as a sentence. */
+const ACCEPTED_LABEL = sourceFormatLabel();
 
 const schema = z.object({
   filename: z.string().trim().min(1).max(255),
@@ -107,7 +95,7 @@ export async function POST(request: Request) {
       return fail(
         400,
         "unsupported_type",
-        "That file type is not supported. Use MP4, MOV, WebM, MKV, M4V, AVI, MPG or MPEG.",
+        `That file type is not supported. Use ${ACCEPTED_LABEL}.`,
       );
     }
 
