@@ -4,8 +4,11 @@ import {
   clipMinutes,
   clipMinuteRate,
   costToCredits,
+  elevatedFromPricingReason,
   estimateJob,
+  estimateLinkedJob,
   preflight,
+  preflightLinkedSource,
   providerCost,
   qualityMultiplier,
   type JobUsage,
@@ -287,6 +290,56 @@ describe("the estimate shown before a job", () => {
     expect(tiny.estimate).toBe(1);
     expect(tiny.reservation).toBe(2);
   });
+
+  it("bills only the opening of the video when a window is asked for", () => {
+    // The provider transcribes and bills only the first N seconds, so the
+    // source side of the comparison is measured on that part.
+    const windowed = estimateJob({
+      durationSeconds: 90 * 60,
+      clipCount: 5,
+      clipLengthSeconds: 60,
+      elevated: false,
+      firstSeconds: 1800,
+    });
+    expect(windowed.billableSourceSeconds).toBe(1800);
+    expect(windowed.basis).toBe("source_minutes");
+    expect(windowed.estimate).toBe(30);
+
+    // The clip budget still wins when it is the greater figure.
+    const clipHeavy = estimateJob({
+      durationSeconds: 90 * 60,
+      clipCount: 20,
+      clipLengthSeconds: 90,
+      elevated: false,
+      firstSeconds: 600,
+    });
+    expect(clipHeavy.basis).toBe("clip_minutes");
+    expect(clipHeavy.estimate).toBe(30);
+  });
+
+  it("treats a window as the whole video when the video is shorter", () => {
+    const whole = estimateJob({
+      durationSeconds: 5 * 60,
+      clipCount: 5,
+      clipLengthSeconds: 60,
+      elevated: false,
+      firstSeconds: 3600,
+    });
+    expect(whole.billableSourceSeconds).toBe(300);
+    expect(whole.estimate).toBe(5);
+  });
+
+  it("never lets a window exceed the three hours the provider processes", () => {
+    const long = estimateJob({
+      durationSeconds: 4 * 3600,
+      clipCount: 5,
+      clipLengthSeconds: 60,
+      elevated: false,
+      firstSeconds: 10_800,
+    });
+    expect(long.billableSourceSeconds).toBe(3 * 3600);
+    expect(long.estimate).toBe(180);
+  });
 });
 
 describe("high quality", () => {
@@ -384,5 +437,50 @@ describe("the provider's free first job", () => {
       },
     });
     expect(cost.costUsd).toBe(0);
+  });
+});
+
+describe("a video imported from a link", () => {
+  it("is priced as the most a job can cost, because nothing can be measured", () => {
+    const estimate = estimateLinkedJob({ clipCount: 5, clipLengthSeconds: 60 });
+    // Three hours of source, at one credit a started minute.
+    expect(estimate.billableSourceSeconds).toBe(3 * 3600);
+    expect(estimate.sourceCredits).toBe(180);
+    // Not measured, so it is priced as though it were the expensive kind.
+    expect(estimate.elevated).toBe(true);
+    expect(estimate.reservation).toBe(185);
+  });
+
+  it("is priced on the part asked for, when a part is asked for", () => {
+    const estimate = estimateLinkedJob({
+      clipCount: 5,
+      clipLengthSeconds: 60,
+      firstSeconds: 600,
+    });
+    expect(estimate.billableSourceSeconds).toBe(600);
+    // Ten source minutes, or five clip minutes at the higher rate — whichever
+    // is greater — plus the buffer.
+    expect(estimate.clipCredits).toBeGreaterThan(estimate.sourceCredits);
+    expect(estimate.reservation).toBe(16);
+  });
+
+  it("says the hold is a maximum rather than claiming a rate", () => {
+    const verdict = preflightLinkedSource();
+    expect(verdict.standardRate).toBe(false);
+    expect(verdict.exceedsProviderLimit).toBe(false);
+    expect(verdict.explanation).toMatch(/cannot be measured/i);
+    expect(verdict.explanation).toMatch(/charged only for what is processed/i);
+  });
+});
+
+describe("pricing a follow-up from a finished job", () => {
+  it("reads the higher rate off the reason the provider gave", () => {
+    expect(elevatedFromPricingReason("above_1080p")).toBe(true);
+    expect(elevatedFromPricingReason("above_60fps")).toBe(true);
+    expect(elevatedFromPricingReason("high_bitrate")).toBe(true);
+    // About the monthly volume, not about the source.
+    expect(elevatedFromPricingReason("volume_floor")).toBe(false);
+    expect(elevatedFromPricingReason("free_video")).toBe(false);
+    expect(elevatedFromPricingReason(null)).toBe(false);
   });
 });

@@ -126,6 +126,27 @@ export const dashboardActions = {
   },
 
   /**
+   * Records a video the processing service will fetch from a link. Nothing is
+   * uploaded and nothing is charged; the job is a separate step.
+   */
+  async importLink(args: {
+    url: string;
+    projectId?: string;
+    projectName?: string;
+  }): Promise<
+    ActionResult<{
+      sourceVideoId: string;
+      projectId: string;
+      /** What the video is called in the customer's lists. */
+      label: string;
+      kind: "platform" | "file";
+      platform: string | null;
+    }>
+  > {
+    return call("/api/uploads/import", args, "Adding the link");
+  },
+
+  /**
    * Starts a job. `params` is validated on the server by the same schema the
    * form uses, so what is sent here is a convenience, not the control.
    */
@@ -134,6 +155,34 @@ export const dashboardActions = {
     params: GenerationParams;
   }): Promise<ActionResult<{ generationId: string; reservedCredits: number }>> {
     return call("/api/generations", args, "Starting a generation");
+  },
+
+  /**
+   * More clips from the video of a finished job. The provider keeps a job's
+   * video for seven days and skips the moments that job already clipped, so
+   * the video is not sent again.
+   */
+  async createMoreClips(args: {
+    generationId: string;
+    clips: number;
+    minSeconds: number;
+    maxSeconds: number;
+  }): Promise<
+    ActionResult<{
+      generationId: string;
+      reservedCredits: number;
+      fromGenerationId: string;
+    }>
+  > {
+    return call(
+      `/api/generations/${args.generationId}/more`,
+      {
+        clips: args.clips,
+        minSeconds: args.minSeconds,
+        maxSeconds: args.maxSeconds,
+      },
+      "Starting the job",
+    );
   },
 
   async cancelGeneration(): Promise<ActionResult> {

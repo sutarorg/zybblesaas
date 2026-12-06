@@ -134,12 +134,13 @@ These are implemented, not aspirational. Breaking one is a bug.
 | 8 | Concrete data retention periods | `/privacy` | Vague retention commitments |
 | 9 | **Credits per source minute** | `CREDIT_POLICY` in `src/lib/dashboard/credits.ts` | A placeholder rate is shown to customers and used for every cost estimate. `rateConfirmedBy` and `rateConfirmedAt` are both `null` |
 | 10 | Reservation buffer (10 %, capped at 5 credits) | same file | Sets how often a job is under-reserved and Zybble absorbs the gap |
-| 11 | Whether to market a YouTube import workflow | `URL_IMPORT` in `src/lib/dashboard/clipsdk.ts`, `DEFERRED_ROUTES` | ClipSDK accepts YouTube links; advertising that workflow is a separate ToS decision |
-| 12 | Re-verify ClipSDK constraints before launch | `CLIPSDK.verifiedOn` (2 December 2026) | One object drives the whole upload form; stale limits mean rejected jobs |
+| 11 | Whether to market a YouTube import workflow | `URL_IMPORT` in `src/lib/dashboard/clipsdk.ts`; `/youtube-to-shorts` in `docs/SEO_STRATEGY.md` | Link import is switched on in the dashboard (December 2026): a customer can paste a link and start a job, with credits held for the three-hour maximum. Advertising that workflow on the public site is a separate ToS decision, and no marketing page does it |
+| 12 | Re-verify ClipSDK constraints before launch | `CLIPSDK.verifiedOn` (3 December 2026) | One object drives the whole upload form; stale limits mean rejected jobs. The `from_job` rule in `src/lib/clipsdk/follow-up.ts` and the link limits in `src/lib/clipsdk/billing.ts` were read from the same document on the same day |
 | 13 | **Rights clearance for the 4 showcase clips** | `src/content/clips.ts`, `docs/ASSET_REGISTER.md` | Third-party footage is live on the public site without a confirmed licence |
 | 14 | **Verification and consent for the 9 testimonials** | `src/content/testimonials.ts` | Live quotes about real people with neither authenticity nor consent confirmed |
 | 15 | **Relationship and licence for the 7 brand names** | `src/content/brands.ts` | A brand strip is a public endorsement claim; nothing is cleared, so all seven stay unpublished |
 | 16 | Which administrators may hold which role | `lib/admin/permissions.ts` | The model is defined; nobody has been assigned to it |
+| 17 | **Whether to sell up to 50 clips of up to 180 s** | `CLIPSDK.clips`, `CLIPSDK.maxSeconds` in `src/lib/dashboard/clipsdk.ts` | ClipSDK's OpenAPI document widened both ranges on 3 December 2026 and answers 402 for "this many clips, or clips this long" on an account that has not paid, with a `billing_url` to top up. Zybble sells 1–20 clips of 10–90 s, which every account can run. Offering the wider range is a pricing decision *and* requires Zybble's own processing account to be paid; a banner promising it before then would be a promise the provider refuses |
 
 ---
 

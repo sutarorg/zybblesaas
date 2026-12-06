@@ -19,6 +19,7 @@ export type TaskType =
   | "generation.submit"      // send the job to ClipSDK
   | "generation.processed"   // a webhook told us the job finished
   | "generation.copy_assets" // download provider outputs into R2
+  | "generation.finish"      // complete a job once its files have landed
   | "generation.settle"      // settle the credit reservation
   | "generation.reconcile"   // check a stale job against the provider
   | "email.send"             // transactional email
@@ -37,6 +38,25 @@ export type TaskRow = {
   idempotency_key: string | null;
   created_at: string;
 };
+
+/**
+ * Thrown by a handler that has nothing to do yet.
+ *
+ * Not a failure: the work it depends on is still in progress. The worker
+ * puts the task back without spending an attempt and without logging an
+ * error, because "the files are still being copied" is the queue working as
+ * intended, and an operator reading the log should not have to tell the two
+ * apart.
+ */
+export class TaskDeferred extends Error {
+  constructor(
+    message: string,
+    readonly delayMs = 15_000,
+  ) {
+    super(message);
+    this.name = "TaskDeferred";
+  }
+}
 
 export class QueueError extends Error {
   constructor(
@@ -157,6 +177,9 @@ export async function completeTask(
  * Backoff is exponential with a floor, and a task that has used all its
  * attempts becomes `dead` rather than retrying for ever — a dead-letter
  * state a human has to look at, which is what the queue is meant to produce.
+ *
+ * `retryAfterMs` is a floor of its own: a provider that says when to come
+ * back is believed, because retrying sooner only earns another refusal.
  */
 export async function failTask(args: {
   taskId: string;
@@ -164,10 +187,15 @@ export async function failTask(args: {
   attempts: number;
   maxAttempts: number;
   retryable?: boolean;
+  retryAfterMs?: number;
 }): Promise<"retrying" | "dead"> {
   const supabase = createAdminClient();
   const exhausted = args.attempts >= args.maxAttempts || args.retryable === false;
   const backoffMs = Math.min(30 * 60_000, 1000 * 2 ** Math.max(args.attempts - 1, 0));
+  const delayMs = Math.max(
+    backoffMs,
+    Math.min(args.retryAfterMs ?? 0, 60 * 60_000),
+  );
 
   const { error } = await supabase
     .from("task_queue")
@@ -179,8 +207,8 @@ export async function failTask(args: {
       ...(exhausted
         ? {}
         : {
-            next_retry_at: new Date(Date.now() + backoffMs).toISOString(),
-            run_at: new Date(Date.now() + backoffMs).toISOString(),
+            next_retry_at: new Date(Date.now() + delayMs).toISOString(),
+            run_at: new Date(Date.now() + delayMs).toISOString(),
           }),
     })
     .eq("id", args.taskId);
@@ -192,6 +220,44 @@ export async function failTask(args: {
     });
   }
   return exhausted ? "dead" : "retrying";
+}
+
+/**
+ * Puts a task back for later without recording a failure.
+ *
+ * Claiming counted this run as an attempt; a deferral gives it back, so a
+ * job that takes an hour to copy cannot exhaust a task that is only waiting.
+ */
+export async function deferTask(args: {
+  taskId: string;
+  attempts: number;
+  delayMs: number;
+  reason: string;
+}): Promise<void> {
+  const supabase = createAdminClient();
+  const runAt = new Date(
+    Date.now() + Math.min(Math.max(args.delayMs, 1000), 60 * 60_000),
+  ).toISOString();
+
+  const { error } = await supabase
+    .from("task_queue")
+    .update({
+      status: "pending",
+      attempts: Math.max(args.attempts - 1, 0),
+      last_error: args.reason.slice(0, 2000),
+      locked_at: null,
+      locked_by: null,
+      next_retry_at: runAt,
+      run_at: runAt,
+    })
+    .eq("id", args.taskId);
+
+  if (error) {
+    logServerError("lib/queue/tasks", error, {
+      taskId: args.taskId,
+      stage: "defer",
+    });
+  }
 }
 
 export async function reclaimStaleTasks(): Promise<number> {

@@ -54,6 +54,19 @@ export function describeParams(params: GenerationParams): SettingsRow[] {
     },
   ];
 
+  if (params.firstSeconds !== null) {
+    rows.push({
+      label: "Part used",
+      value: labelOf(
+        CLIPSDK.firstSecondsOptions.map((option) => ({
+          value: String(option.value),
+          label: option.label,
+        })),
+        String(params.firstSeconds),
+      ),
+    });
+  }
+
   if (params.prompt.trim()) {
     rows.push({ label: "Prompt", value: params.prompt });
   }

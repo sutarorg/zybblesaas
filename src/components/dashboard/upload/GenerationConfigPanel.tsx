@@ -187,7 +187,14 @@ export function rateLabel(quality: QualityValue): string {
  * the longest to be at least five seconds more than the shortest, so the
  * form refuses to produce a pair it would reject.
  */
-function ClipLength({
+/**
+ * The shortest and longest a clip may be, as one two-thumb range.
+ *
+ * Exported so a follow-up job — which changes only the count and the lengths
+ * — offers exactly the same control as the upload form, with the same
+ * limits.
+ */
+export function ClipLength({
   min,
   max,
   onChange,

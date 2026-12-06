@@ -9,8 +9,16 @@ import {
   type HookTemplate,
 } from "@/lib/dashboard/clipsdk";
 import { Check } from "@/components/ui/Icons";
-import { ColorField, Disclosure, Field, OptionCard, RangeField, Segmented, Toggle } from "./controls";
-import { HookPreview, PreviewFrame } from "./preview";
+import {
+  ColorField,
+  Disclosure,
+  Field,
+  OptionCard,
+  RangeField,
+  Segmented,
+  Toggle,
+} from "./controls";
+import { ClipPreview, HookPreview, PreviewFrame } from "./preview";
 
 /**
  * The on-screen headline: each clip's title burned in over its opening.
@@ -107,99 +115,119 @@ export function HookControls({
           </div>
 
           <Disclosure summary="Customize">
-            <div className="flex flex-col gap-5">
-              <Field label="Font" asGroup>
-                <Segmented
-                  label="Headline font"
-                  options={CLIPSDK.fonts}
-                  value={style.font}
-                  onChange={(font) => setStyle({ font })}
-                  disabled={disabled}
+            <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:gap-6">
+              {/* The headline as the controls below describe it, at the
+                  position they describe it at. A drawing, not a render. */}
+              <div className="shrink-0">
+                <ClipPreview
+                  aspect="9:16"
+                  caption={false}
+                  captionPreset={params.captionPreset}
+                  captionStyle={params.captionStyle}
+                  hook
+                  hookStyle={style}
+                  className="w-28"
                 />
-              </Field>
+                <p className="mt-2 w-28 text-xs leading-snug text-muted">
+                  An illustration of the headline, not the finished clip.
+                </p>
+              </div>
+              <div className="flex min-w-0 flex-1 flex-col gap-5">
+                <Field label="Font" asGroup>
+                  <Segmented
+                    label="Headline font"
+                    options={CLIPSDK.fonts}
+                    value={style.font}
+                    onChange={(font) => setStyle({ font })}
+                    disabled={disabled}
+                  />
+                </Field>
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                <ColorField
-                  label="Text"
-                  value={style.textColor}
-                  onChange={(textColor) => setStyle({ textColor })}
-                  disabled={disabled}
-                  error={errors["hookStyle.textColor"]}
-                />
-                <div>
+                <div className="grid gap-4 sm:grid-cols-2">
                   <ColorField
-                    label="Background"
-                    value={style.backgroundColor ?? "#FFFFFF"}
-                    onChange={(backgroundColor) => setStyle({ backgroundColor })}
-                    disabled={disabled || noBox}
-                    error={errors["hookStyle.backgroundColor"]}
+                    label="Text"
+                    value={style.textColor}
+                    onChange={(textColor) => setStyle({ textColor })}
+                    disabled={disabled}
+                    error={errors["hookStyle.textColor"]}
                   />
-                  <label className="mt-2 inline-flex min-h-6 cursor-pointer items-center gap-2 text-sm text-body">
-                    <input
-                      type="checkbox"
-                      checked={noBox}
-                      disabled={disabled}
-                      onChange={(event) =>
-                        setStyle({
-                          backgroundColor: event.target.checked
-                            ? null
-                            : HOOK_TEMPLATE_STYLES[style.template].backgroundColor ??
-                              "#FFFFFF",
-                        })
+                  <div>
+                    <ColorField
+                      label="Background"
+                      value={style.backgroundColor ?? "#FFFFFF"}
+                      onChange={(backgroundColor) =>
+                        setStyle({ backgroundColor })
                       }
-                      className="size-4 rounded border-line-strong accent-violet"
+                      disabled={disabled || noBox}
+                      error={errors["hookStyle.backgroundColor"]}
                     />
-                    No box
-                  </label>
+                    <label className="mt-2 inline-flex min-h-6 cursor-pointer items-center gap-2 text-sm text-body">
+                      <input
+                        type="checkbox"
+                        checked={noBox}
+                        disabled={disabled}
+                        onChange={(event) =>
+                          setStyle({
+                            backgroundColor: event.target.checked
+                              ? null
+                              : (HOOK_TEMPLATE_STYLES[style.template]
+                                  .backgroundColor ?? "#FFFFFF"),
+                          })
+                        }
+                        className="size-4 rounded border-line-strong accent-violet"
+                      />
+                      No box
+                    </label>
+                  </div>
                 </div>
-              </div>
 
-              <div className="grid gap-5 sm:grid-cols-2">
-                <Field label="Position" asGroup>
-                  <Segmented
-                    label="Headline position"
-                    options={CLIPSDK.positions}
-                    value={style.position}
-                    onChange={(position) => setStyle({ position })}
-                    disabled={disabled}
-                  />
-                </Field>
-                <Field label="Shown for" asGroup>
-                  <Segmented
-                    label="How long the headline stays up"
-                    options={CLIPSDK.hookSeconds}
-                    value={style.seconds}
-                    onChange={(seconds) => setStyle({ seconds })}
-                    disabled={disabled}
-                  />
-                </Field>
-              </div>
-
-              <RangeField
-                label="Size"
-                value={style.size}
-                min={CLIPSDK.size.min}
-                max={CLIPSDK.size.max}
-                step={CLIPSDK.size.step}
-                onChange={(size) => setStyle({ size })}
-                format={percent}
-                minLabel={percent(CLIPSDK.size.min)}
-                maxLabel={percent(CLIPSDK.size.max)}
-                disabled={disabled}
-              />
-
-              {params.hookCustomised ? (
-                <div>
-                  <button
-                    type="button"
-                    disabled={disabled}
-                    onClick={() => selectTemplate(style.template)}
-                    className="text-sm font-medium text-violet transition-colors duration-150 hover:text-violet-hover disabled:pointer-events-none disabled:opacity-50"
-                  >
-                    Reset to the {templateLabel(style.template)} template
-                  </button>
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <Field label="Position" asGroup>
+                    <Segmented
+                      label="Headline position"
+                      options={CLIPSDK.positions}
+                      value={style.position}
+                      onChange={(position) => setStyle({ position })}
+                      disabled={disabled}
+                    />
+                  </Field>
+                  <Field label="Shown for" asGroup>
+                    <Segmented
+                      label="How long the headline stays up"
+                      options={CLIPSDK.hookSeconds}
+                      value={style.seconds}
+                      onChange={(seconds) => setStyle({ seconds })}
+                      disabled={disabled}
+                    />
+                  </Field>
                 </div>
-              ) : null}
+
+                <RangeField
+                  label="Size"
+                  value={style.size}
+                  min={CLIPSDK.size.min}
+                  max={CLIPSDK.size.max}
+                  step={CLIPSDK.size.step}
+                  onChange={(size) => setStyle({ size })}
+                  format={percent}
+                  minLabel={percent(CLIPSDK.size.min)}
+                  maxLabel={percent(CLIPSDK.size.max)}
+                  disabled={disabled}
+                />
+
+                {params.hookCustomised ? (
+                  <div>
+                    <button
+                      type="button"
+                      disabled={disabled}
+                      onClick={() => selectTemplate(style.template)}
+                      className="text-sm font-medium text-violet transition-colors duration-150 hover:text-violet-hover disabled:pointer-events-none disabled:opacity-50"
+                    >
+                      Reset to the {templateLabel(style.template)} template
+                    </button>
+                  </div>
+                ) : null}
+              </div>
             </div>
           </Disclosure>
         </>

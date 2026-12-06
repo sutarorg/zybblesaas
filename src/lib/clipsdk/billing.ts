@@ -62,6 +62,18 @@ export const RATE_TABLE = {
   usdPerCredit: 0.03,
 } as const;
 
+/**
+ * ClipSDK clips and bills only the first three hours of a longer source.
+ *
+ * Declared here, before anything that derives a value from it at module
+ * load: a constant read before its own declaration is a ReferenceError, not
+ * a number.
+ */
+export const PROVIDER_TRUNCATION_HOURS = 3;
+/** Hard limit on source length. */
+export const PROVIDER_MAX_DURATION_HOURS = 48;
+export const PROVIDER_MAX_BYTES = 5 * 1024 * 1024 * 1024;
+
 export type PricingBasis = "source_minutes" | "clip_minutes";
 export type PricingReason =
   | "above_1080p"
@@ -302,10 +314,20 @@ export function estimateJob(args: {
   elevated: boolean;
   /** Defaults to standard. `high` multiplies both sides of the comparison. */
   quality?: Quality;
+  /**
+   * The opening of the video to clip, in seconds, when the job asks for less
+   * than all of it. The provider transcribes and bills only that part, so
+   * the source side of the comparison is measured on it.
+   */
+  firstSeconds?: number | null;
 }): JobEstimate {
   const cap = PROVIDER_TRUNCATION_HOURS * 3600;
   const truncated = args.durationSeconds > cap;
-  const billableSourceSeconds = Math.min(args.durationSeconds, cap);
+  const window =
+    args.firstSeconds !== null && args.firstSeconds !== undefined
+      ? Math.min(args.firstSeconds, cap)
+      : cap;
+  const billableSourceSeconds = Math.min(args.durationSeconds, window);
 
   const quality = args.quality ?? "standard";
   const multiplier = qualityMultiplier(quality);
@@ -345,6 +367,58 @@ export function estimateJob(args: {
   };
 }
 
+/* ---------------------------------------------------------- linked sources */
+
+/**
+ * True when a provider pricing reason puts a source's clips at the higher
+ * clip-minute rate.
+ *
+ * A finished job reports why it was priced the way it was, which is the only
+ * thing a follow-up job can be priced from: the file is not measured again,
+ * and the provider clips the same video.
+ */
+export function elevatedFromPricingReason(
+  reason: string | null | undefined,
+): boolean {
+  return (
+    reason === "above_1080p" ||
+    reason === "above_60fps" ||
+    reason === "high_bitrate"
+  );
+}
+
+/**
+ * The most a linked video can be billed for: the provider clips a video from
+ * its first three hours, so that is as much source as a job can have.
+ */
+export const LINKED_SOURCE_MAX_SECONDS = PROVIDER_TRUNCATION_HOURS * 3600;
+
+/**
+ * What is known about a linked video before the provider fetches it.
+ *
+ * Nothing: not its length, not its resolution, not its frame rate. So the
+ * job is priced as though it were the most expensive kind of source and the
+ * longest one the provider will process, and the hold covers that. What the
+ * provider actually processes is what the customer is charged.
+ */
+export function estimateLinkedJob(args: {
+  clipCount: number;
+  /** Longest clip requested, in seconds — the budget is clips × this. */
+  clipLengthSeconds: number;
+  quality?: Quality;
+  /** The opening of the video to clip, when less than all of it is asked for. */
+  firstSeconds?: number | null;
+}): JobEstimate {
+  return estimateJob({
+    durationSeconds: LINKED_SOURCE_MAX_SECONDS,
+    clipCount: args.clipCount,
+    clipLengthSeconds: args.clipLengthSeconds,
+    elevated: true,
+    quality: args.quality,
+    firstSeconds: args.firstSeconds,
+  });
+}
+
 /* --------------------------------------------------------------- preflight */
 
 /**
@@ -381,11 +455,25 @@ export type PreflightVerdict = {
   explanation: string;
 };
 
-/** ClipSDK clips and bills only the first three hours of a longer source. */
-export const PROVIDER_TRUNCATION_HOURS = 3;
-/** Hard limit on source length. */
-export const PROVIDER_MAX_DURATION_HOURS = 48;
-export const PROVIDER_MAX_BYTES = 5 * 1024 * 1024 * 1024;
+/**
+ * The verdict for a linked video.
+ *
+ * A linked video is not measured before it is fetched, so there is no
+ * standard envelope to be inside of and no length to be past. The hold is
+ * the most the job can cost, and the sentence says so rather than claiming
+ * a rate that may not be the one the provider applies.
+ */
+export function preflightLinkedSource(): PreflightVerdict {
+  return {
+    standardRate: false,
+    elevatedReason: null,
+    willBeTruncated: false,
+    exceedsProviderLimit: false,
+    explanation:
+      "A linked video cannot be measured before the processing service fetches it, so the hold covers the most a job can cost: up to three hours, at the higher rate. You are charged only for what is processed, and the rest is released.",
+  };
+}
+
 
 /**
  * Decides, before submission, whether this input will bill at the standard

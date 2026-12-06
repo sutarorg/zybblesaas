@@ -83,7 +83,9 @@ export async function POST(request: Request) {
       return fail(404, "not_found", "That upload does not exist.");
     }
 
-    if (source.r2_object_key !== objectKey) {
+    // A linked source has no key at all, so this endpoint — which exists to
+    // confirm that bytes arrived — has nothing to confirm for one.
+    if (!source.r2_object_key || source.r2_object_key !== objectKey) {
       return fail(
         400,
         "mismatched_key",
@@ -104,7 +106,7 @@ export async function POST(request: Request) {
       return fail(422, "empty_file", "That file is empty.");
     }
 
-    if (stored.sizeBytes > source.size_bytes * 1.02) {
+    if (stored.sizeBytes > (source.size_bytes ?? 0) * 1.02) {
       return fail(
         422,
         "size_mismatch",

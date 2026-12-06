@@ -23,9 +23,10 @@ export default async function GenerationPage({
   const { generationId } = await params;
   const preview = resolvePreviewState((await searchParams).__state);
 
-  const [generation, clips] = await Promise.all([
+  const [generation, clips, balance] = await Promise.all([
     dashboardData.generation(generationId),
-    dashboardData.clips(),
+    dashboardData.clips({ generationId }),
+    dashboardData.credits(),
   ]);
 
   return (
@@ -33,6 +34,7 @@ export default async function GenerationPage({
       generationId={generationId}
       generation={applyPreview(generation, preview)}
       clips={applyPreview(clips, preview)}
+      availableCredits={balance.state === "ready" ? balance.data.available : null}
     />
   );
 }

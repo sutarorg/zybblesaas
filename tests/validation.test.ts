@@ -8,6 +8,7 @@ import {
   HOOK_TEMPLATE_STYLES,
   isCaptionStyleCustomised,
   isHookStyleCustomised,
+  linkedSourceLabel,
   normaliseParams,
   validateParams,
   validateSourceFile,
@@ -27,15 +28,35 @@ import { probeBuffer } from "@/lib/storage/probe";
 
 describe("source URL validation", () => {
   it("accepts a documented platform link", () => {
-    expect(validateSourceUrl("https://www.youtube.com/watch?v=abc").ok).toBe(true);
-    expect(validateSourceUrl("https://youtu.be/abc").ok).toBe(true);
-    expect(validateSourceUrl("https://www.tiktok.com/@x/video/1").ok).toBe(true);
-    expect(validateSourceUrl("https://www.twitch.tv/videos/1").ok).toBe(true);
+    // The provider's own list, one link per platform it names.
+    for (const link of [
+      "https://www.youtube.com/watch?v=abc",
+      "https://youtu.be/abc",
+      "https://www.tiktok.com/@x/video/1",
+      "https://www.twitch.tv/videos/1",
+      "https://kick.com/someone/videos/1",
+      "https://x.com/someone/status/1",
+      "https://www.facebook.com/someone/videos/1",
+      "https://www.loom.com/share/abc",
+      "https://us02web.zoom.us/rec/share/abc",
+      "https://drive.google.com/file/d/abc/view",
+      "https://www.dropbox.com/s/abc/talk.mp4",
+      "https://www.dailymotion.com/video/abc",
+      "https://streamable.com/abc",
+      "https://share.vidyard.com/watch/abc",
+      "https://fast.wistia.net/embed/medias/abc",
+      "https://www.linkedin.com/posts/someone_activity-1",
+    ]) {
+      expect(validateSourceUrl(link), link).toMatchObject({ ok: true, kind: "platform" });
+    }
   });
 
   it("accepts a direct link to a supported file type", () => {
     expect(validateSourceUrl("https://cdn.example.com/talk.mp4").ok).toBe(true);
     expect(validateSourceUrl("https://cdn.example.com/talk.MOV").ok).toBe(true);
+    expect(validateSourceUrl("https://cdn.example.com/talk.mkv").ok).toBe(true);
+    // The provider lists MP4, MOV, WebM and MKV and nothing else.
+    expect(validateSourceUrl("https://cdn.example.com/talk.avi").ok).toBe(false);
   });
 
   it("rejects plain http", () => {
@@ -47,6 +68,12 @@ describe("source URL validation", () => {
   it("rejects a host that is not allow-listed", () => {
     const result = validateSourceUrl("https://example.com/some-page");
     expect(result.ok).toBe(false);
+    // Named by the provider as a 400, so refused here first.
+    expect(validateSourceUrl("https://vimeo.com/1").ok).toBe(false);
+    expect(validateSourceUrl("https://www.instagram.com/p/1").ok).toBe(false);
+    // A lookalike is not the platform.
+    expect(validateSourceUrl("https://youtube.com.example.com/watch?v=1").ok).toBe(false);
+    expect(validateSourceUrl("https://notzoom.us/rec/1").ok).toBe(false);
   });
 
   it("rejects credentials embedded in the URL", () => {
@@ -60,6 +87,38 @@ describe("source URL validation", () => {
   it("rejects an empty string", () => {
     expect(validateSourceUrl("").ok).toBe(false);
     expect(validateSourceUrl("   ").ok).toBe(false);
+  });
+});
+
+describe("naming a linked video", () => {
+  it("names a platform link for the platform it came from", () => {
+    expect(
+      linkedSourceLabel(
+        { kind: "platform", platform: "YouTube" },
+        "https://www.youtube.com/watch?v=abc",
+      ),
+    ).toBe("YouTube video");
+  });
+
+  it("names a direct file link for its last path segment", () => {
+    expect(
+      linkedSourceLabel({ kind: "file" }, "https://cdn.example.com/talks/episode%2012.mp4"),
+    ).toBe("episode 12.mp4");
+  });
+
+  it("never returns an empty name or one longer than the column", () => {
+    expect(linkedSourceLabel({ kind: "file" }, "https://cdn.example.com/.mp4")).toBe(
+      ".mp4",
+    );
+    const long = linkedSourceLabel(
+      { kind: "file" },
+      `https://cdn.example.com/${"a".repeat(400)}.mp4`,
+    );
+    expect(long.length).toBeLessThanOrEqual(255);
+    // A malformed escape sequence must not fail an import.
+    expect(linkedSourceLabel({ kind: "file" }, "https://cdn.example.com/%E0%A4%A.mp4")).toBe(
+      "Linked video file",
+    );
   });
 });
 
@@ -94,6 +153,42 @@ describe("generation parameter validation", () => {
     expect(validateParams({ ...DEFAULT_PARAMS, maxSeconds: 95 })).toHaveProperty(
       "maxSeconds",
     );
+  });
+
+  it("accepts a window on the opening of the video, inside its range", () => {
+    expect(validateParams({ ...DEFAULT_PARAMS, firstSeconds: null })).toEqual({});
+    expect(validateParams({ ...DEFAULT_PARAMS, firstSeconds: 600 })).toEqual({});
+    expect(validateParams({ ...DEFAULT_PARAMS, firstSeconds: 10_800 })).toEqual({});
+    // The provider's range is 60–10800 seconds.
+    expect(validateParams({ ...DEFAULT_PARAMS, firstSeconds: 59 })).toHaveProperty(
+      "firstSeconds",
+    );
+    expect(validateParams({ ...DEFAULT_PARAMS, firstSeconds: 10_801 })).toHaveProperty(
+      "firstSeconds",
+    );
+  });
+
+  it("rejects a window shorter than the shortest clip", () => {
+    // The provider requires the window to be at least min_seconds: a
+    // 60-second window cannot hold an 85-second clip.
+    expect(
+      validateParams({ ...DEFAULT_PARAMS, minSeconds: 85, maxSeconds: 90, firstSeconds: 60 }),
+    ).toHaveProperty("firstSeconds");
+    // Exactly as long is fine.
+    expect(
+      validateParams({ ...DEFAULT_PARAMS, minSeconds: 60, maxSeconds: 90, firstSeconds: 60 }),
+    ).toEqual({});
+  });
+
+  it("accepts the centre position the provider also lists", () => {
+    const style = { ...DEFAULT_PARAMS.captionStyle, position: "center" as const };
+    expect(validateParams({ ...DEFAULT_PARAMS, captionStyle: style })).toEqual({});
+    expect(
+      validateParams({
+        ...DEFAULT_PARAMS,
+        hookStyle: { ...DEFAULT_PARAMS.hookStyle, position: "center" as const },
+      }),
+    ).toEqual({});
   });
 });
 
@@ -256,6 +351,13 @@ describe("the provider request built from the settings", () => {
     expect(customised.hook).toMatchObject({ template: "classic", size: 1.5 });
   });
 
+  it("sends the opening window only when one was asked for", () => {
+    expect(toProviderRequest(DEFAULT_PARAMS)).not.toHaveProperty("first_seconds");
+    expect(
+      toProviderRequest({ ...DEFAULT_PARAMS, firstSeconds: 1800 }).first_seconds,
+    ).toBe(1800);
+  });
+
   it("leaves out an empty language and prompt, and trims a prompt", () => {
     const empty = toProviderRequest(DEFAULT_PARAMS);
     expect(empty).not.toHaveProperty("language");
@@ -311,6 +413,13 @@ describe("settings stored on older jobs", () => {
     expect(normaliseParams(current)).toEqual(current);
   });
 
+  it("reads a row written before the opening window existed", () => {
+    const { firstSeconds: _absent, ...stored } = DEFAULT_PARAMS;
+    const params = normaliseParams({ ...stored, clips: 7 });
+    expect(params.firstSeconds).toBeNull();
+    expect(params.clips).toBe(7);
+  });
+
   it("falls back to the defaults rather than showing undefined", () => {
     expect(normaliseParams(null)).toEqual(DEFAULT_PARAMS);
     expect(normaliseParams("nonsense")).toEqual(DEFAULT_PARAMS);
@@ -360,6 +469,31 @@ describe("source file validation", () => {
     expect(
       validateSourceFile({ name: "a.mp4", size: 1000, type: "video/mp4" }).ok,
     ).toBe(true);
+    for (const [name, type] of [
+      ["a.mov", "video/quicktime"],
+      ["a.webm", "video/webm"],
+      ["a.mkv", "video/x-matroska"],
+      // A browser that reports no type is not a reason to refuse a file
+      // whose extension is accepted.
+      ["a.mp4", ""],
+    ]) {
+      expect(validateSourceFile({ name, size: 1000, type }).ok, name).toBe(true);
+    }
+  });
+
+  it("rejects a container the provider does not list", () => {
+    // MP4, MOV, WebM and MKV are the whole list. An AVI would be accepted
+    // here and then come back as a failed job, so it is refused up front.
+    for (const [name, type] of [
+      ["a.avi", "video/x-msvideo"],
+      ["a.m4v", "video/x-m4v"],
+      ["a.mpg", "video/mpeg"],
+      ["a.ts", "video/mp2t"],
+    ]) {
+      const result = validateSourceFile({ name, size: 1000, type });
+      expect(result.ok, name).toBe(false);
+      expect(result.ok === false && result.reason).toMatch(/MP4, MOV, WebM or MKV/);
+    }
   });
 
   it("rejects an extension the provider does not support", () => {

@@ -5,12 +5,20 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { presignDownload } from "@/lib/storage/r2";
 
 /**
- * One clip, with fresh download links.
+ * One clip, with fresh links to its files.
  *
  * The links are generated here and expire. Ownership is checked before any
  * is issued, so a guessed clip id gets a 404 rather than somebody else's
  * video — and the same answer either way, so the existence of another
  * customer's clip is not revealed.
+ *
+ * `?links=1` adds two sets, because a player and a download button want
+ * different things from the same file:
+ *
+ *  - `downloads` — saved to disk under the clip's title.
+ *  - `playback`  — served inline, for the `<video>` element and its poster.
+ *
+ * A file that has not finished copying is in neither.
  */
 export async function GET(
   request: Request,
@@ -47,7 +55,9 @@ export async function GET(
     const wantsLinks = new URL(request.url).searchParams.get("links") === "1";
 
     const downloads: Record<string, string> = {};
+    const playback: { video?: string; poster?: string } = {};
     if (wantsLinks) {
+      const title = (clip.title ?? "clip").replace(/[^\w\- ]+/g, "").slice(0, 60);
       for (const asset of assets ?? []) {
         if (asset.copy_status !== "copied") continue;
         const extension =
@@ -61,8 +71,17 @@ export async function GET(
         downloads[asset.kind] = await presignDownload({
           objectKey: asset.r2_object_key,
           expiresInSeconds: 600,
-          filename: `${(clip.title ?? "clip").replace(/[^\w\- ]+/g, "").slice(0, 60)}.${extension}`,
+          filename: `${title || "clip"}.${extension}`,
         });
+
+        // The player holds a page open for as long as someone is watching,
+        // so its links are given longer than a download's.
+        if (asset.kind === "video" || asset.kind === "poster") {
+          playback[asset.kind] = await presignDownload({
+            objectKey: asset.r2_object_key,
+            expiresInSeconds: 3600,
+          });
+        }
       }
     }
 
@@ -87,7 +106,7 @@ export async function GET(
         sizeBytes: asset.size_bytes,
         mimeType: asset.mime_type,
       })),
-      ...(wantsLinks ? { downloads } : {}),
+      ...(wantsLinks ? { downloads, playback } : {}),
     });
   } catch (error) {
     return toResponse(error, "api/clips/detail");

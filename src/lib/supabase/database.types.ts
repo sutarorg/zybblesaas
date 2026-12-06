@@ -139,11 +139,14 @@ export type Database = {
           user_id: string;
           project_id: string;
           original_filename: string;
-          mime_type: string;
-          size_bytes: number;
+          /** Null for a linked source, whose type is not known until it is fetched. */
+          mime_type: string | null;
+          /** Null for a linked source, whose size is not known until it is fetched. */
+          size_bytes: number | null;
           duration_seconds: number | null;
-          r2_object_key: string;
-          r2_bucket: string;
+          /** Null for a linked source, which is never stored here. */
+          r2_object_key: string | null;
+          r2_bucket: string | null;
           source_type: "upload" | "url";
           source_url: string | null;
           upload_status:
@@ -167,11 +170,11 @@ export type Database = {
           user_id: string;
           project_id: string;
           original_filename: string;
-          mime_type: string;
-          size_bytes: number;
+          mime_type?: string | null;
+          size_bytes?: number | null;
           duration_seconds?: number | null;
-          r2_object_key: string;
-          r2_bucket: string;
+          r2_object_key?: string | null;
+          r2_bucket?: string | null;
           source_type?: Database["public"]["Tables"]["source_videos"]["Row"]["source_type"];
           source_url?: string | null;
           upload_status?: Database["public"]["Tables"]["source_videos"]["Row"]["upload_status"];
@@ -206,6 +209,10 @@ export type Database = {
           project_id: string;
           source_video_id: string;
           provider_job_id: string | null;
+          /** The earlier job whose video this one re-clips, for a follow-up. */
+          from_generation_id: string | null;
+          /** The provider job id sent as `from_job`. Never taken from a request. */
+          from_provider_job_id: string | null;
           idempotency_key: string;
           status:
             | "pending"
@@ -242,6 +249,8 @@ export type Database = {
           project_id: string;
           source_video_id: string;
           provider_job_id?: string | null;
+          from_generation_id?: string | null;
+          from_provider_job_id?: string | null;
           idempotency_key: string;
           status?: Database["public"]["Tables"]["generations"]["Row"]["status"];
           provider_stage?: string | null;

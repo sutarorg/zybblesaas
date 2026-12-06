@@ -95,6 +95,50 @@ browser claiming an upload is not evidence of one.
 Starts a multipart upload for files large enough to need one. Returns the
 upload id and presigned part URLs; `completeMultipart` finishes it.
 
+### `POST /api/uploads/import`
+
+Records a video the processing service will fetch from a link. There are no
+bytes: nothing is uploaded, nothing is fetched here and nothing is charged —
+the job is a separate step with its own hold.
+
+```jsonc
+// request
+{
+  "url": "https://www.youtube.com/watch?v=…",
+  "projectId": "uuid",          // optional; a project is created if omitted
+  "projectName": "Episode 12"   // optional; defaults to the video's name
+}
+
+// 201
+{
+  "ok": true,
+  "data": {
+    "sourceVideoId": "uuid",
+    "projectId": "uuid",
+    "label": "YouTube video",
+    "kind": "platform",          // or "file", for a direct link to a video file
+    "platform": "YouTube"        // null for a direct file link
+  }
+}
+```
+
+The link is checked against ClipSDK's own list — fifteen platforms and
+direct MP4/MOV/WebM/MKV links — rather than sent to be refused: a page on a
+platform the provider does not accept comes back as a failed job the
+customer waited for, and a URL with a username and password in it would put
+the customer's credentials into a request to a third party.
+
+The record has no size, content type or storage key. `source_type` is `url`
+and `upload_status` is `complete`, because there is nothing left to wait
+for: what the provider makes of the link is the job's business, and a link
+it cannot fetch fails the job and charges nothing.
+
+| Status | Meaning |
+| --- | --- |
+| `400 invalid_request` | No URL, one longer than 4096 characters, or a malformed project id |
+| `400 unsupported_link` | Not a platform or file link the provider accepts, not HTTPS, or carries credentials |
+| `404 not_found` | The named project is not the caller's |
+
 ---
 
 ## Generations
@@ -105,21 +149,45 @@ upload id and presigned part URLs; `completeMultipart` finishes it.
 // request
 {
   "sourceVideoId": "uuid",
-  "clips": 8,
-  "minSeconds": 15,
-  "maxSeconds": 45,
-  "aspect": "9:16",
-  "reframe": "auto",
-  "captions": "bold",
-  "language": "en",
-  "prompt": "moments about pricing"
+  "params": {
+    "clips": 8,
+    "minSeconds": 15,
+    "maxSeconds": 45,
+    "aspect": "9:16",
+    "reframe": "auto",
+    "captions": true,
+    "captionPreset": "bold",
+    "captionStyle": { /* the preset's style; sent only once customised */ },
+    "captionsCustomised": false,
+    "bleep": false,
+    "hook": true,
+    "hookStyle": { /* the template's style */ },
+    "hookCustomised": false,
+    "quality": "standard",
+    "language": "en",
+    "prompt": "moments about pricing",
+    "firstSeconds": null
+  }
 }
 ```
 
-Validates every field against ClipSDK's documented ranges (`clips` 1–20,
-`min_seconds` 10–90, `max_seconds` 10–90 and at least 5 more than the
-minimum). Then preflights the source, estimates credits, **reserves them
-atomically**, and only then creates the job.
+`params` is validated by `generationParamsSchema` — the same schema the
+upload form uses — against ClipSDK's documented ranges (`clips` 1–20,
+`min_seconds` 10–85, `max_seconds` 15–90 and at least 5 more than the
+minimum, `first_seconds` 60–10800 and at least `min_seconds`). A crafted
+request cannot reach the provider with a value the form would have refused.
+`firstSeconds` is optional on the wire and defaults to `null`, the whole
+video; only the part asked for is transcribed and billed. Then the source is
+preflighted, credits are estimated, **reserved atomically**, and only then
+does the job exist.
+
+A source imported from a link (`source_type: "url"`) is priced differently,
+because nothing about it can be measured before the provider fetches it.
+The hold is the most a job can cost — up to three hours of source at the
+higher clip-minute rate, or the part `firstSeconds` asks for — and the
+`preflight` in the response says so rather than claiming a rate that may not
+be the one the provider applies. Settlement charges what was processed and
+releases the rest. The `409` and `422` rows below are about uploaded files.
 
 ```jsonc
 // 201
@@ -153,9 +221,62 @@ atomically**, and only then creates the job.
 The caller's jobs, newest first. `GET /api/generations/{id}` adds clips,
 assets and the settled cost.
 
+### `POST /api/generations/{id}/more`
+
+Starts a follow-up job: more clips from the video of a finished job. The
+processing service keeps a job's video for seven days and will clip it
+again, skipping the moments that job already clipped, so the video is not
+uploaded or sent again.
+
+```jsonc
+// request
+{ "clips": 3, "minSeconds": 20, "maxSeconds": 60 }
+
+// 201
+{
+  "ok": true,
+  "data": {
+    "generationId": "uuid",
+    "status": "pending",
+    "reservedCredits": 6,
+    "estimatedCredits": 5,
+    "fromGenerationId": "uuid"
+  }
+}
+```
+
+Only the three numbers that describe the new clips are taken from the
+request. Every other setting is the earlier job's — including the part of
+the video it used — and the merged result goes through
+`generationParamsSchema`, so a crafted request cannot reach the provider
+with a value the upload form would have refused.
+
+The provider job id is read from the earlier generation and never accepted
+from the request: a caller who could name any job id could have another
+account's video clipped, and billed to Zybble.
+
+The hold is priced from what the provider reported for the earlier job: its
+length, and whether it billed at the higher clip-minute rate. The file is
+not measured again, because it is not sent again.
+
+| Status | Meaning |
+| --- | --- |
+| `400 invalid_request` | A field is missing or not an integer |
+| `402 insufficient_credits` | The reservation was refused |
+| `404 not_found` | That job is not the caller's |
+| `409 not_available` | The job has not finished, its length is not on record, or the provider's seven days have passed |
+| `422 invalid_settings` | The merged settings are outside the provider's ranges |
+
+A follow-up the provider then refuses — the earlier job is past its week on
+the provider's own clock, or is not one it would clip again — ends as
+`FOLLOW_UP_REFUSED`: nothing ran, the hold is released, and the customer is
+told to start a new job from their own file. The earlier job is not
+affected.
+
 No cancellation or retry endpoints: ClipSDK documents neither, and this
 application does not pretend otherwise. Failure recovery is by starting a new
-generation.
+generation. A follow-up is not a retry — it cuts different moments from the
+same video — and is offered only for a finished job the provider still has.
 
 ---
 
@@ -231,10 +352,13 @@ answer `404`.
 | Endpoint | Returns |
 | --- | --- |
 | `GET /api/clips` | Clip metadata and asset copy status. **No URLs.** |
-| `GET /api/clips/{id}` | One clip. `?links=1` adds short-lived signed download URLs |
+| `GET /api/clips/{id}` | One clip. `?links=1` adds short-lived signed links |
 
 Permanent links to private media are permanent leaks, so URLs are issued per
-request after an ownership check and expire in ten minutes.
+request after an ownership check and expire: `downloads` (MP4, poster, SRT,
+VTT, saved under the clip's title) after ten minutes, and `playback` (the
+video and poster served inline for the player) after an hour. A file that has
+not finished copying is in neither.
 
 ---
 

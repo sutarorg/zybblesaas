@@ -15,6 +15,9 @@ import { currentUser } from "@/lib/authz";
 import { ensureAccount } from "@/lib/auth/account";
 import type { Database, Json } from "@/lib/supabase/database.types";
 import { normaliseParams } from "./clipsdk";
+import { messageForJobFailure } from "@/lib/clipsdk/client";
+import { elevatedFromPricingReason } from "@/lib/clipsdk/billing";
+import { followUpFor } from "@/lib/clipsdk/follow-up";
 
 /**
  * The data boundary for the authenticated application.
@@ -393,19 +396,29 @@ export const dashboardData = {
     );
   },
 
-  async generations(): Promise<Query<Generation[]>> {
+  /**
+   * The account's generations, newest first — or one project's, when
+   * `projectId` is given. A detail page that shows every job in the account
+   * under the heading "this project" is worse than an empty list.
+   */
+  async generations(
+    filter: { projectId?: string } = {},
+  ): Promise<Query<Generation[]>> {
     const user = await currentUser().catch(() => null);
     if (!user) return unavailable(NO_BACKEND);
 
     return run(
       async () => {
         const supabase = await createClient();
-        return supabase
+        const query = supabase
           .from("generations")
           .select("*, projects(name), source_videos(*)")
           .eq("user_id", user.id)
           .order("created_at", { ascending: false })
           .limit(50);
+        return filter.projectId
+          ? query.eq("project_id", filter.projectId)
+          : query;
       },
       (rows) => rows.length === 0,
     ).then((query) =>
@@ -438,18 +451,34 @@ export const dashboardData = {
     }
   },
 
-  async clips(): Promise<Query<Clip[]>> {
+  /**
+   * The account's clips, newest first — or one job's, or one project's, when
+   * a filter is given. Ownership is still enforced by row-level security;
+   * the filter only narrows what is shown.
+   */
+  async clips(
+    filter: { generationId?: string; projectId?: string } = {},
+  ): Promise<Query<Clip[]>> {
     const user = await currentUser().catch(() => null);
     if (!user) return unavailable(NO_BACKEND);
 
     try {
       const supabase = await createClient();
-      const { data, error } = await supabase
+      let query = supabase
         .from("clips")
         .select("*, clip_assets(*), generations(project_id), projects(name)")
         .eq("user_id", user.id)
         .order("created_at", { ascending: false })
         .limit(100);
+
+      if (filter.generationId) {
+        query = query.eq("generation_id", filter.generationId);
+      }
+      if (filter.projectId) {
+        query = query.eq("project_id", filter.projectId);
+      }
+
+      const { data, error } = await query;
 
       if (error) return failed<Clip[]>();
       if (!data || data.length === 0) return { state: "empty" };
@@ -531,6 +560,17 @@ type JoinedGeneration = Database["public"]["Tables"]["generations"]["Row"] & {
 
 function mapGeneration(row: JoinedGeneration): Generation {
   const source = row.source_videos;
+  const metadata = (row.provider_metadata ?? {}) as {
+    created_at?: unknown;
+    pricing?: { reason?: string | null } | null;
+  };
+  // The provider's own creation time is what its seven days are counted
+  // from; when an older row has none, the time we sent it is the next best.
+  const jobCreatedAt =
+    typeof metadata.created_at === "string"
+      ? metadata.created_at
+      : (row.submitted_at ?? row.created_at);
+
   return {
     id: row.id,
     projectId: row.project_id,
@@ -540,10 +580,10 @@ function mapGeneration(row: JoinedGeneration): Generation {
       projectId: row.project_id,
       filename: source?.original_filename ?? "source video",
       durationSeconds: source?.duration_seconds ?? null,
-      sizeBytes: source?.size_bytes ?? 0,
+      sizeBytes: source?.size_bytes ?? null,
       uploadedAt: source?.created_at ?? row.created_at,
       origin: source?.source_type ?? "upload",
-      sourceUrl: null,
+      sourceUrl: source?.source_url ?? null,
       posterUrl: null,
     },
     status: row.status,
@@ -556,32 +596,27 @@ function mapGeneration(row: JoinedGeneration): Generation {
     failure: row.provider_error_code
       ? {
           code: row.provider_error_code,
-          message: humanError(row.provider_error_code, row.provider_error_message),
-          retryable: row.provider_error_code === "TIMEOUT" || row.provider_error_code === "INTERNAL",
+          message: messageForJobFailure(
+            row.provider_error_code,
+            "This job did not complete. Nothing was charged.",
+          ),
+          retryable:
+            row.provider_error_code === "TIMEOUT" ||
+            row.provider_error_code === "INTERNAL",
         }
       : null,
     timeline: timelineFor(row),
+    fromGenerationId: row.from_generation_id,
+    followUp: followUpFor({
+      status: row.status,
+      providerJobId: row.provider_job_id,
+      jobCreatedAt,
+      sourceDurationSeconds: row.source_duration_seconds,
+      elevated: elevatedFromPricingReason(
+        metadata.pricing?.reason ?? row.pricing_reason,
+      ),
+    }),
   };
-}
-
-/**
- * Provider error codes become sentences a customer can act on.
- *
- * The raw message is written for an engineer and can name internal hosts.
- */
-function humanError(code: string, raw: string | null): string {
-  const map: Record<string, string> = {
-    INPUT_FETCH_FAILED:
-      "We couldn't download the video from that link. Check that it is public and still available.",
-    INPUT_UNSUPPORTED: "That file type isn't supported.",
-    INPUT_TOO_LONG: "That recording is longer than the processing limit.",
-    INPUT_TOO_SHORT: "That recording is too short to find moments in.",
-    INPUT_TOO_LARGE: "That file is larger than the size limit.",
-    NO_SPEECH: "No speech was found in this video, so there was nothing to cut.",
-    TIMEOUT: "Processing took too long and was stopped. Nothing was charged.",
-    INTERNAL: "Something broke on the processing side. Nothing was charged.",
-  };
-  return map[code] ?? raw ?? "This job did not complete.";
 }
 
 function timelineFor(

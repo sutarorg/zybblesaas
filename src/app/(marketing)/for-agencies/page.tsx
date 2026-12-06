@@ -31,7 +31,7 @@ export const metadata: Metadata = pageMetadata({
 const WORKFLOW = [
   {
     title: "Take the recording in whatever form the client has",
-    body: "A webinar export, a podcast video, a livestream replay, a Zoom recording. Zybble accepts MP4, MOV, WebM, MKV, M4V, AVI, MPG and MPEG up to 5 GB, and only the first three hours of anything longer are processed.",
+    body: "A webinar export, a podcast video, a livestream replay, a Zoom recording. Zybble accepts MP4, MOV, WebM and MKV up to 5 GB, and only the first three hours of anything longer are processed.",
   },
   {
     title: "Write the prompt with the client, once",

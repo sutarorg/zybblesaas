@@ -40,7 +40,15 @@ export type ProviderHookStyle = {
 };
 
 export type ProviderClipsRequest = {
-  video_url: string;
+  /** The video to clip. Left out only when `from_job` names an earlier job. */
+  video_url?: string;
+  /**
+   * An earlier clips job of this account, under 7 days old: clips its video
+   * again, skipping the moments it already clipped. The provider's schema
+   * requires `video_url` or `from_job`, never both — this module never
+   * builds a request with both.
+   */
+  from_job?: string;
   clips?: number;
   min_seconds?: number;
   max_seconds?: number;
@@ -52,13 +60,15 @@ export type ProviderClipsRequest = {
   quality?: "standard" | "high";
   language?: string;
   prompt?: string;
+  /** Clip only the opening of the video; only that part is billed. */
+  first_seconds?: number;
   webhook_url?: string;
 };
 
 /** The settings, with the source and the callback left to the caller. */
 export type ProviderClipsSettings = Omit<
   ProviderClipsRequest,
-  "video_url" | "webhook_url"
+  "video_url" | "from_job" | "webhook_url"
 >;
 
 /**
@@ -120,6 +130,9 @@ export function toProviderRequest(
     quality: params.quality,
     ...(params.language ? { language: params.language } : {}),
     ...(params.prompt.trim() ? { prompt: params.prompt.trim() } : {}),
+    ...(params.firstSeconds !== null
+      ? { first_seconds: params.firstSeconds }
+      : {}),
   };
 }
 

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { cn } from "@/lib/cn";
+import { startCheckout } from "@/lib/dashboard/checkout-client";
 import { Spinner } from "@/components/ui/Icons";
 
 /**
@@ -37,38 +38,14 @@ export function BuyPackButton({
     if (state.phase === "starting") return;
     setState({ phase: "starting" });
 
-    try {
-      const response = await fetch("/api/checkout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ pack }),
-      });
-
-      const payload = (await response.json().catch(() => null)) as
-        | { ok: true; data: { checkoutUrl: string } }
-        | { ok: false; error?: { message?: string } }
-        | null;
-
-      if (response.ok && payload?.ok && payload.data.checkoutUrl) {
-        // A full navigation: the checkout lives on the provider's domain,
-        // and the browser has to leave this page to reach it.
-        window.location.assign(payload.data.checkoutUrl);
-        return;
-      }
-
-      setState({
-        phase: "failed",
-        message:
-          (!payload?.ok && payload?.error?.message) ||
-          "Checkout could not be started. Nothing was charged.",
-      });
-    } catch {
-      setState({
-        phase: "failed",
-        message:
-          "Checkout could not be started. Check your connection — nothing was charged.",
-      });
+    const result = await startCheckout(pack);
+    if (result.ok) {
+      // A full navigation: the checkout lives on the provider's domain,
+      // and the browser has to leave this page to reach it.
+      window.location.assign(result.url);
+      return;
     }
+    setState({ phase: "failed", message: result.message });
   }
 
   return (
