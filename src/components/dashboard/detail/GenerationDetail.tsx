@@ -1,10 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
 import { cn } from "@/lib/cn";
+import { CLIPSDK, validateParams } from "@/lib/dashboard/clipsdk";
 import { describeParams } from "@/lib/dashboard/settings-summary";
 import { dashboardActions } from "@/lib/dashboard/actions";
+import { estimateJob } from "@/lib/clipsdk/billing";
 import {
   formatBytes,
   formatCredits,
@@ -26,6 +29,8 @@ import {
 import { QueryView } from "../QueryView";
 import { ClipCard } from "../Records";
 import { GenerationTimeline } from "./GenerationTimeline";
+import { ClipLength } from "../upload/GenerationConfigPanel";
+import { RangeField } from "../upload/controls";
 import {
   Alert,
   Clip as ClipIcon,
@@ -38,10 +43,13 @@ export function GenerationDetail({
   generationId,
   generation,
   clips,
+  availableCredits,
 }: {
   generationId: string;
   generation: Query<Generation>;
   clips: Query<Clip[]>;
+  /** The customer's balance, or null when it could not be read. */
+  availableCredits: number | null;
 }) {
   return (
     <>
@@ -77,7 +85,9 @@ export function GenerationDetail({
           />
         }
       >
-        {(data) => <Body data={data} clips={clips} />}
+        {(data) => (
+          <Body data={data} clips={clips} availableCredits={availableCredits} />
+        )}
       </QueryView>
     </>
   );
@@ -109,6 +119,7 @@ const ZYBBLE_FAILURE_CODES = new Set([
   "NOT_STARTED",
   "NOT_ACCEPTED",
   "PROVIDER_UNAVAILABLE",
+  "FOLLOW_UP_REFUSED",
 ]);
 
 /**
@@ -127,6 +138,8 @@ function adviceFor(failure: NonNullable<Generation["failure"]>): string | null {
       return "The processing service would not accept the settings this job was sent with. Starting it again with different settings is what changes the outcome.";
     case "PROVIDER_UNAVAILABLE":
       return "This is on our side, not yours: nothing was wrong with the video or the settings, and nothing was charged. Try again in a little while; support can see why if it keeps happening.";
+    case "FOLLOW_UP_REFUSED":
+      return "The processing service keeps a job's video for seven days. Past that, the earlier job cannot be clipped again — and a new job from your own file always works.";
     default:
       return failure.retryable
         ? null
@@ -134,7 +147,15 @@ function adviceFor(failure: NonNullable<Generation["failure"]>): string | null {
   }
 }
 
-function Body({ data, clips }: { data: Generation; clips: Query<Clip[]> }) {
+function Body({
+  data,
+  clips,
+  availableCredits,
+}: {
+  data: Generation;
+  clips: Query<Clip[]>;
+  availableCredits: number | null;
+}) {
   const [action, setAction] = useState<
     | { phase: "idle" }
     | { phase: "busy"; kind: "cancel" | "retry" }
@@ -213,6 +234,14 @@ function Body({ data, clips }: { data: Generation; clips: Query<Clip[]> }) {
                       )}
                       Run it again
                     </button>
+                  ) : null}
+                  {data.failure.code === "FOLLOW_UP_REFUSED" ? (
+                    <Link
+                      href="/dashboard/projects/new"
+                      className="inline-flex h-11 items-center justify-center rounded-control border border-line bg-white px-5 text-base font-medium text-ink transition-colors duration-150 hover:border-line-strong hover:bg-surface"
+                    >
+                      Start a new job
+                    </Link>
                   ) : null}
                   <Link
                     href="/contact"
@@ -316,6 +345,10 @@ function Body({ data, clips }: { data: Generation; clips: Query<Clip[]> }) {
             )}
           </QueryView>
         </Panel>
+
+        {data.followUp.available ? (
+          <MoreClips generation={data} availableCredits={availableCredits} />
+        ) : null}
       </div>
 
       {/* ---- facts ---- */}
@@ -326,9 +359,19 @@ function Body({ data, clips }: { data: Generation; clips: Query<Clip[]> }) {
             <Row label="File" value={data.sourceVideo.filename} mono />
             <Row
               label="Length"
-              value={formatLongDuration(data.sourceVideo.durationSeconds)}
+              value={formatLongDuration(
+                data.sourceVideo.durationSeconds ??
+                  data.followUp.sourceDurationSeconds,
+              )}
             />
-            <Row label="Size" value={formatBytes(data.sourceVideo.sizeBytes)} />
+            <Row
+              label="Size"
+              value={
+                data.sourceVideo.sizeBytes === null
+                  ? "Not known until it is fetched"
+                  : formatBytes(data.sourceVideo.sizeBytes)
+              }
+            />
             <Row
               label="Origin"
               value={
@@ -337,6 +380,16 @@ function Body({ data, clips }: { data: Generation; clips: Query<Clip[]> }) {
                   : "Uploaded file"
               }
             />
+            {data.sourceVideo.sourceUrl ? (
+              <Row label="Link" value={data.sourceVideo.sourceUrl} mono />
+            ) : null}
+            {data.fromGenerationId ? (
+              <Row
+                label="Video"
+                value="Re-used from an earlier job"
+                href={`/dashboard/generations/${data.fromGenerationId}`}
+              />
+            ) : null}
             <Row label="Project" value={data.projectName} />
           </dl>
           <Link
@@ -412,10 +465,13 @@ function Row({
   label,
   value,
   mono = false,
+  href,
 }: {
   label: string;
   value: string;
   mono?: boolean;
+  /** Turns the value into a link, for a value that names another record. */
+  href?: string;
 }) {
   return (
     <div className="flex items-baseline justify-between gap-4 py-2.5">
@@ -426,8 +482,196 @@ function Row({
           mono && "font-mono text-sm",
         )}
       >
-        {value}
+        {href ? (
+          <Link href={href} className="text-violet hover:text-violet-hover">
+            {value}
+          </Link>
+        ) : (
+          value
+        )}
       </dd>
     </div>
+  );
+}
+
+/* ----------------------------------------------------------- more clips */
+
+/**
+ * More clips from the video of a finished job.
+ *
+ * The processing service keeps a job's video for seven days and will clip it
+ * again, skipping the moments that job already clipped — so the video is not
+ * sent again and the new clips are new moments rather than the same ones a
+ * second time.
+ *
+ * Only the count and the lengths are asked for. Everything else is the
+ * earlier job's, and the figure shown comes from the same function the
+ * server reserves with, priced on what the provider reported for that job.
+ */
+function MoreClips({
+  generation,
+  availableCredits,
+}: {
+  generation: Generation;
+  availableCredits: number | null;
+}) {
+  const router = useRouter();
+  const [clips, setClips] = useState(generation.params.clips);
+  const [minSeconds, setMinSeconds] = useState(generation.params.minSeconds);
+  const [maxSeconds, setMaxSeconds] = useState(generation.params.maxSeconds);
+  const [state, setState] = useState<
+    | { phase: "idle" }
+    | { phase: "starting" }
+    | { phase: "failed"; message: string }
+  >({ phase: "idle" });
+
+  const params = useMemo(
+    () => ({ ...generation.params, clips, minSeconds, maxSeconds }),
+    [generation.params, clips, minSeconds, maxSeconds],
+  );
+  // The same schema the upload form uses. The controls cannot produce a
+  // value outside it, so this is a net rather than a gate.
+  const errors = useMemo(() => validateParams(params), [params]);
+  const firstError = Object.values(errors)[0] ?? null;
+
+  const estimate = useMemo(
+    () =>
+      estimateJob({
+        durationSeconds: generation.followUp.sourceDurationSeconds as number,
+        clipCount: clips,
+        clipLengthSeconds: maxSeconds,
+        elevated: generation.followUp.elevated,
+        quality: generation.params.quality,
+        firstSeconds: generation.params.firstSeconds,
+      }),
+    [generation, clips, maxSeconds],
+  );
+
+  const shortBy =
+    availableCredits !== null ? estimate.reservation - availableCredits : 0;
+  const starting = state.phase === "starting";
+
+  const start = async () => {
+    if (firstError || starting) return;
+    setState({ phase: "starting" });
+    const started = await dashboardActions.createMoreClips({
+      generationId: generation.id,
+      clips,
+      minSeconds,
+      maxSeconds,
+    });
+    if (started.status === "ok") {
+      router.push(`/dashboard/generations/${started.data.generationId}`);
+      return;
+    }
+    setState({ phase: "failed", message: started.message });
+  };
+
+  return (
+    <Panel>
+      <PanelHeading
+        title="Make more clips"
+        description="Cut new moments from the same video. The processing service still has it, and skips the moments this job already clipped."
+      />
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <RangeField
+          label="How many"
+          value={clips}
+          min={CLIPSDK.clips.min}
+          max={CLIPSDK.clips.max}
+          step={1}
+          onChange={setClips}
+          format={(value) => `Up to ${value}`}
+          minLabel={`${CLIPSDK.clips.min}`}
+          maxLabel={`${CLIPSDK.clips.max}`}
+          disabled={starting}
+        />
+        <ClipLength
+          min={minSeconds}
+          max={maxSeconds}
+          onChange={(min, max) => {
+            setMinSeconds(min);
+            setMaxSeconds(max);
+          }}
+          disabled={starting}
+          error={errors.minSeconds ?? errors.maxSeconds}
+        />
+      </div>
+
+      <p className="mt-5 text-sm leading-relaxed text-body">
+        Everything else — framing, captions, headline, quality, language and
+        focus — stays as it was
+        {generation.params.firstSeconds !== null
+          ? `, and so does the part of the video used: the first ${formatLongDuration(
+              generation.params.firstSeconds,
+            )}`
+          : ""}
+        .
+      </p>
+
+      <div className="mt-5 border-t border-line pt-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-base text-ink">
+              This job holds{" "}
+              <span className="font-medium tabular-nums">
+                {formatCredits(estimate.reservation)}
+              </span>{" "}
+              {estimate.reservation === 1 ? "credit" : "credits"}.
+            </p>
+            <p className="mt-0.5 text-sm leading-relaxed text-body">
+              {availableCredits === null
+                ? "You are charged only for what the provider processes; anything held above that is released."
+                : shortBy > 0
+                  ? `You have ${formatCredits(availableCredits)}. Top up ${formatCredits(shortBy)} more to start it.`
+                  : `You have ${formatCredits(availableCredits)}. You are charged only for what the provider processes.`}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={start}
+            disabled={Boolean(firstError) || starting || shortBy > 0}
+            className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-control bg-violet px-5 text-base font-medium text-white transition-colors duration-200 hover:bg-violet-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet disabled:pointer-events-none disabled:opacity-50"
+          >
+            {starting ? (
+              <Spinner
+                className="size-4 animate-spin motion-reduce:animate-none"
+                strokeWidth={2}
+              />
+            ) : null}
+            {starting ? "Starting…" : "Make more clips"}
+          </button>
+        </div>
+
+        {shortBy > 0 ? (
+          <Link
+            href="/dashboard/credits#top-up"
+            className="mt-3 inline-flex min-h-6 items-center text-sm font-medium text-violet hover:text-violet-hover"
+          >
+            Top up credits
+          </Link>
+        ) : null}
+
+        {firstError ? (
+          <p role="alert" className="mt-3 text-sm text-error-ink">
+            {firstError}
+          </p>
+        ) : null}
+
+        {state.phase === "failed" ? (
+          <p role="alert" className="mt-3 text-sm leading-relaxed text-error-ink">
+            {state.message}
+          </p>
+        ) : null}
+
+        {generation.followUp.until ? (
+          <p className="mt-3 text-sm text-muted">
+            Available until {formatDateTime(generation.followUp.until)}. A
+            failed job is free.
+          </p>
+        ) : null}
+      </div>
+    </Panel>
   );
 }

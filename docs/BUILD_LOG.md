@@ -1816,3 +1816,121 @@ resolved by deployment: the ten sample clips are unlicensed footage of
 identifiable people, the testimonial avatars are illustrations rather than
 photographs, the testimonials are unverified, and the brand names are
 unlicensed.
+
+---
+
+# Build Log — Phase 7
+
+Follow-up jobs and link import, on top of Phase 6's generation pipeline.
+
+## 1. Starting state
+
+Phase 6 left a pipeline that starts a job from an uploaded file, reserves
+credits, copies the clips and settles the charge. Three decisions were taken
+before this work and shape it:
+
+- **Clip limits stay at 1–20 clips of 10–90 s.** No banner, no lock. The
+  provider's wider range is a paid-account range (master spec §5, item 17).
+- **"Make more clips" on a finished job: yes.** A new job on the same video,
+  no re-upload, different moments, for jobs under seven days old.
+- **Link import: switched on.** Credits are held for the three-hour maximum
+  and the difference is released at settlement. Marketing it is still an
+  open owner decision (master spec §5, item 11).
+
+## 2. What was built
+
+### A follow-up job
+
+`from_job` is the provider's own way of asking for more clips from the video
+of an earlier job, skipping the moments it already clipped. The video is not
+sent again.
+
+- `lib/clipsdk/follow-up.ts` is the one place the rule lives: the job
+  finished, has a provider job id, was created by the provider within seven
+  days **minus an hour**, and has a length on record. The page that offers
+  the action and the endpoint that starts it both call it, so they cannot
+  disagree. The hour is unused on purpose: a job started a minute before the
+  limit could reach the provider after it.
+- `POST /api/generations/{id}/more` takes only the three numbers that
+  describe the new clips. Every other setting is the earlier job's,
+  including the part of the video it used, and the merged result goes
+  through the same schema as the upload form. The provider job id is read
+  from the earlier generation and never from the request.
+- The hold is priced from what the provider reported for the earlier job —
+  its length, and whether it billed at the higher clip-minute rate — because
+  the file is not measured again.
+- A follow-up the provider refuses (400, or `JOB_NOT_SUCCEEDED`) ends as
+  `FOLLOW_UP_REFUSED`: nothing ran, the hold is released, no reconciliation
+  flag, and the customer is told to start a new job from their own file.
+
+### Link import
+
+- `POST /api/uploads/import` records a link after checking it against the
+  provider's own list: fifteen platforms and direct MP4/MOV/WebM/MKV links,
+  HTTPS only, no credentials in the URL. Nothing is fetched here and nothing
+  is charged.
+- A linked source has no size, content type or storage key. Migration `0017`
+  makes those columns nullable and adds the checks that keep the two kinds of
+  source apart.
+- Because nothing can be measured before the provider fetches the video, the
+  hold is the most a job can cost: up to three hours of source at the higher
+  rate, or the part `firstSeconds` asks for. Settlement charges what was
+  processed and releases the rest.
+- The job sends the link itself as `video_url`, unchanged, so a retry replays
+  the same request under the same idempotency key.
+
+## 3. Issues found and fixed
+
+- **`LINKED_SOURCE_MAX_SECONDS` read a `const` declared further down the
+  module**, which is a ReferenceError at module load rather than a type
+  error. The provider's limits moved to the top of `billing.ts`.
+- **Making `size_bytes` nullable broke two readers** that assumed a number.
+  Any new reader of the source columns has to handle null.
+- **A dev server that had been running since before the change served an old
+  copy of `clipsdk.ts`** without `linkedSourceLabel`, so the import route
+  returned 500 for a link the form had accepted. Restarting the dev server
+  fixed it. A production build compiles from source and cannot hit this, but
+  it cost a QA run and is worth knowing when a dev server has outlived a
+  refactor.
+- **One 409 from `/more` on a job the page had just offered**, in the first
+  QA run of the follow-up flow. It did not reproduce in the six later runs,
+  and the cause is not known: it coincided with the route's first compile in
+  that dev server, and the response body was not captured. The script now
+  records the body of every `/more` response, so a recurrence will say why.
+- **The QA script's own mistake, twice.** A worker call claimed the previous
+  step's submit task, and a `waitForURL` matched the page it was already on.
+  Both made a working feature look broken; the script now drains first and
+  waits for the URL to change.
+
+## 4. Verification
+
+| Check | Result |
+| --- | --- |
+| `npx tsc --noEmit` | clean |
+| `npx eslint src tests` | clean |
+| `npm test` | **220/220** across 9 files |
+| `npm run build` | exit 0; both new routes in the output |
+| QA `01-baseline` … `05-clips` | 15/15, 8/8, 6/6, ok, 10/10, 8/8 |
+| QA `06-link-import` | 5/5 |
+| QA `07-more-clips` | 5/5, in two consecutive runs |
+
+Numbers worth keeping:
+
+- A whole linked video holds **185** credits. Choosing the first ten minutes
+  holds **16**; a job that processed ten minutes was charged **10**, and the
+  other 6 went back.
+- A follow-up of a 65-second job, two clips, held **3** and was charged
+  **2**.
+- A follow-up the provider refused released the whole hold and left the
+  earlier job untouched.
+
+The mocks enforce the provider's own rules for both features — a `from_job`
+that is unknown, older than seven days or not succeeded is refused, and
+`video_url` and `from_job` are never sent together — which is what the
+OpenAPI document says, not what the provider has been observed to do.
+
+## 5. What cannot be verified in this build
+
+- Migration `0017` has not been applied to a real Supabase project.
+- No job has been sent to the real ClipSDK with `from_job` or with a link.
+- Whether to market link import is still an owner decision.

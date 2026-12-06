@@ -170,6 +170,12 @@ export const JOB_FAILURE_MESSAGES: Record<string, string> = {
     "The job could not be sent to the processing service. Nothing was charged.",
   PROVIDER_UNAVAILABLE:
     "The processing service is not taking new jobs right now. Nothing was charged — try again in a little while.",
+  // Written by Zybble, for a follow-up job the provider would not take: it
+  // keeps a job's video for a week, and past that the earlier job cannot be
+  // clipped again. The customer's own file is still here, so a new job from
+  // it always works.
+  FOLLOW_UP_REFUSED:
+    "The processing service would not clip that earlier job's video again, so nothing ran and nothing was charged. Start a new job from your file instead.",
 };
 
 export function messageForJobFailure(code: string, fallback: string): string {

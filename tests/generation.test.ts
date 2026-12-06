@@ -172,6 +172,14 @@ const USER = "11111111-1111-4111-8111-111111111111";
 const PROJECT = "aaaaaaaa-1111-4111-8111-111111111111";
 const SOURCE = "bbbbbbbb-1111-4111-8111-111111111111";
 const GENERATION = "cccccccc-1111-4111-8111-111111111111";
+const EARLIER = "cccccccc-2222-4222-8222-222222222222";
+const EARLIER_JOB = "job_abcdefghijklmnopqrst";
+
+const ACCEPTED = {
+  kind: "accepted",
+  job: { id: "job_1", op: "clips", status: "queued", stage: null, created_at: "", poll_url: "" },
+  retryAfterSeconds: 5,
+};
 
 const PARAMS = {
   clips: 5,
@@ -319,6 +327,26 @@ describe("starting a generation", () => {
     );
   });
 
+  it("records which earlier job a follow-up re-uses", async () => {
+    const { startGeneration } = await import("@/lib/generation/orchestrator");
+
+    const started = await startGeneration({
+      userId: USER,
+      projectId: PROJECT,
+      sourceVideoId: SOURCE,
+      params: PARAMS,
+      estimatedDurationSeconds: 600,
+      estimatedCredits: 14,
+      from: { generationId: EARLIER, providerJobId: EARLIER_JOB },
+    });
+
+    expect(started.ok).toBe(true);
+    expect(db.tables.generations[0]).toMatchObject({
+      from_generation_id: EARLIER,
+      from_provider_job_id: EARLIER_JOB,
+    });
+  });
+
   it("removes the row when the balance will not cover it", async () => {
     const { startGeneration } = await import("@/lib/generation/orchestrator");
     reserveCredits.mockResolvedValue({
@@ -453,6 +481,86 @@ describe("sending a generation to the provider", () => {
     expect(createClips.mock.calls[0][1]).toBe(`gen:${GENERATION}`);
     expect(db.tables.generations[0].provider_job_id).toBe("job_1");
     expect(db.tables.generations[0].status).toBe("queued");
+  });
+
+  it("names the earlier job for a follow-up, and sends no video", async () => {
+    const { submitGeneration } = await import("@/lib/generation/orchestrator");
+    db.tables.generations[0].from_provider_job_id = EARLIER_JOB;
+    createClips.mockResolvedValue(ACCEPTED);
+
+    await submitGeneration(GENERATION);
+
+    const [request] = createClips.mock.calls[0];
+    expect(request.from_job).toBe(EARLIER_JOB);
+    expect(request).not.toHaveProperty("video_url");
+    // Nothing is signed, because nothing of ours is sent.
+    expect(presignProviderRead).not.toHaveBeenCalled();
+    expect(db.tables.generations[0].provider_job_id).toBe("job_1");
+  });
+
+  it("sends the link itself for a video imported from a link", async () => {
+    const { submitGeneration } = await import("@/lib/generation/orchestrator");
+    db.tables.source_videos[0] = {
+      id: SOURCE,
+      r2_object_key: null,
+      original_filename: "YouTube video",
+      source_type: "url",
+      source_url: "https://www.youtube.com/watch?v=abc",
+    };
+    createClips.mockRejectedValueOnce(
+      new ClipSdkError("INTERNAL", "Something broke.", 500),
+    );
+    createClips.mockResolvedValueOnce(ACCEPTED);
+
+    await expect(submitGeneration(GENERATION)).rejects.toThrow("Something broke.");
+    await submitGeneration(GENERATION);
+
+    expect(presignProviderRead).not.toHaveBeenCalled();
+    expect(createClips.mock.calls[0][0].video_url).toBe(
+      "https://www.youtube.com/watch?v=abc",
+    );
+    // The link is the same on every attempt, so the key returns the first job.
+    expect(createClips.mock.calls[0][0]).toEqual(createClips.mock.calls[1][0]);
+    expect(db.tables.generations[0].provider_job_id).toBe("job_1");
+  });
+
+  it("gives a follow-up the provider would not take its own reason", async () => {
+    const { submitGeneration } = await import("@/lib/generation/orchestrator");
+    db.tables.generations[0].from_provider_job_id = EARLIER_JOB;
+    createClips.mockRejectedValue(
+      new ClipSdkError("INVALID_REQUEST", "Unknown from_job.", 400),
+    );
+
+    await expect(submitGeneration(GENERATION)).rejects.toThrow(
+      "ClipSDK refused the job",
+    );
+
+    const generation = db.tables.generations[0];
+    // Not "the settings were wrong": the video is still in our storage, and
+    // a new job from the file is what works.
+    expect(generation.provider_error_code).toBe("FOLLOW_UP_REFUSED");
+    expect(generation.financially_settled).toBe(true);
+    expect(generation.needs_reconciliation).toBeFalsy();
+    expect(releaseCredits).toHaveBeenCalledWith(
+      expect.objectContaining({ generationId: GENERATION, amount: 14 }),
+    );
+  });
+
+  it("does not flag a follow-up refused because the earlier job has not finished", async () => {
+    const { submitGeneration } = await import("@/lib/generation/orchestrator");
+    db.tables.generations[0].from_provider_job_id = EARLIER_JOB;
+    createClips.mockRejectedValue(
+      new ClipSdkError("JOB_NOT_SUCCEEDED", "from_job is still running.", 409),
+    );
+
+    await expect(submitGeneration(GENERATION)).rejects.toThrow(
+      "ClipSDK refused the job",
+    );
+
+    const generation = db.tables.generations[0];
+    expect(generation.provider_error_code).toBe("FOLLOW_UP_REFUSED");
+    // Nothing ran, so there is no unmatched job for a person to look for.
+    expect(generation.needs_reconciliation).toBeFalsy();
   });
 
   it("does not send anything when the source URL could not be stored", async () => {
@@ -593,6 +701,15 @@ describe("abandoning a generation that could not be sent", () => {
     expect(releaseCredits).toHaveBeenCalledTimes(1);
   });
 
+  it("flags a follow-up, whose request is complete as soon as it is built", async () => {
+    const { abandonGeneration } = await import("@/lib/generation/orchestrator");
+    db.tables.generations[0].from_provider_job_id = EARLIER_JOB;
+
+    await abandonGeneration(GENERATION);
+
+    expect(db.tables.generations[0].needs_reconciliation).toBe(true);
+  });
+
   it("does not flag it when the provider was never called", async () => {
     const { abandonGeneration } = await import("@/lib/generation/orchestrator");
 
@@ -683,6 +800,22 @@ describe("recording a finished job", () => {
     const tasks = enqueue.mock.calls.map(([task]) => task.type);
     expect(tasks.filter((type) => type === "generation.copy_assets")).toHaveLength(9);
     expect(tasks.filter((type) => type === "generation.finish")).toHaveLength(1);
+  });
+
+  it("keeps what the submission recorded alongside the result", async () => {
+    const { recordProviderResult } = await import("@/lib/generation/orchestrator");
+    // The provider's own creation time is what a follow-up's seven days are
+    // counted from, so recording the result must not drop it.
+    db.tables.generations[0].provider_metadata = {
+      created_at: "2026-12-03T00:00:00Z",
+    };
+
+    await recordProviderResult("job_1", "succeeded", JOB);
+
+    expect(db.tables.generations[0].provider_metadata).toMatchObject({
+      created_at: "2026-12-03T00:00:00Z",
+      usage: { sourceMinutes: 10, clips: 3, outputSeconds: 90 },
+    });
   });
 
   it("records the same result once when it arrives twice", async () => {

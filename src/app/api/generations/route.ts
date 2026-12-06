@@ -12,8 +12,12 @@ import {
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   estimateJob,
+  estimateLinkedJob,
   preflight,
+  preflightLinkedSource,
   PROVIDER_MAX_DURATION_HOURS,
+  type JobEstimate,
+  type PreflightVerdict,
   type SourceCharacteristics,
 } from "@/lib/clipsdk/billing";
 import { startGeneration } from "@/lib/generation/orchestrator";
@@ -66,7 +70,7 @@ export async function POST(request: Request) {
     const { data: source, error: sourceError } = await db
       .from("source_videos")
       .select(
-        "id, user_id, project_id, upload_status, duration_seconds, size_bytes, original_filename",
+        "id, user_id, project_id, upload_status, duration_seconds, size_bytes, original_filename, source_type",
       )
       .eq("id", input.sourceVideoId)
       .maybeSingle();
@@ -83,50 +87,70 @@ export async function POST(request: Request) {
       );
     }
 
-    // Preflight. Reads the source's real characteristics rather than
-    // trusting a claim from the browser about them.
-    const characteristics = await readSourceCharacteristics(source.id);
-    const verdict = preflight(characteristics, source.duration_seconds);
+    const linked = source.source_type === "url";
+    const durationSeconds = linked ? null : source.duration_seconds;
 
-    if (verdict.exceedsProviderLimit) {
-      return fail(
-        422,
-        "source_too_long",
-        `That recording is longer than the ${PROVIDER_MAX_DURATION_HOURS}-hour processing limit.`,
-      );
+    let verdict: PreflightVerdict;
+    let estimate: JobEstimate;
+
+    if (linked) {
+      // Nothing about a linked video can be read before the provider fetches
+      // it: not its length, not its resolution, not its frame rate. So the
+      // hold is the most the job can cost, and settlement charges what was
+      // actually processed. The upload screen shows the same figure from the
+      // same function, so the number confirmed there is the number held.
+      verdict = preflightLinkedSource();
+      estimate = estimateLinkedJob({
+        clipCount: input.params.clips,
+        clipLengthSeconds: input.params.maxSeconds,
+        quality: input.params.quality,
+        firstSeconds: input.params.firstSeconds,
+      });
+    } else {
+      // Preflight. Reads the source's real characteristics rather than
+      // trusting a claim from the browser about them.
+      const characteristics = await readSourceCharacteristics(source.id);
+      verdict = preflight(characteristics, source.duration_seconds);
+
+      if (verdict.exceedsProviderLimit) {
+        return fail(
+          422,
+          "source_too_long",
+          `That recording is longer than the ${PROVIDER_MAX_DURATION_HOURS}-hour processing limit.`,
+        );
+      }
+
+      if (durationSeconds === null || durationSeconds <= 0) {
+        // Without a length there is no estimate, and a guess is not a price.
+        // The upload screen measures the file before it offers to start a
+        // job; reaching here means that measurement failed for this file.
+        return fail(
+          422,
+          "duration_unknown",
+          "The length of that file could not be read, so the cost cannot be estimated. Upload an MP4 or MOV and try again.",
+        );
+      }
+
+      // The estimate. Conservative by construction: when the source may bill
+      // at the elevated clip-minute rate, the estimate covers that rate
+      // rather than the standard one, so the reservation is never too small.
+      //
+      // `estimateJob` is the same function the upload screen calls, so the
+      // figure the customer confirmed is the figure that is held.
+      estimate = estimateJob({
+        durationSeconds,
+        clipCount: input.params.clips,
+        clipLengthSeconds: input.params.maxSeconds,
+        // Elevated unless the source was measured and found to be
+        // within the standard envelope. An unmeasured file is priced as
+        // though it were the expensive kind.
+        elevated: !characteristics.measured || !verdict.standardRate,
+        // `high` quality bills at 1.5×, so the reservation has to cover 1.5×.
+        quality: input.params.quality,
+        // Asking for only the opening of the video bills only that part.
+        firstSeconds: input.params.firstSeconds,
+      });
     }
-
-    // The estimate. Conservative by construction: when the source may bill
-    // at the elevated clip-minute rate, the estimate covers that rate rather
-    // than the standard one, so the reservation is never too small.
-    //
-    // `estimateJob` is the same function the upload screen calls, so the
-    // figure the customer confirmed is the figure that is held.
-    const durationSeconds = source.duration_seconds;
-    if (durationSeconds === null || durationSeconds <= 0) {
-      // Without a length there is no estimate, and a guess is not a price.
-      // The upload screen measures the file before it offers to start a job;
-      // reaching here means that measurement failed for this file.
-      return fail(
-        422,
-        "duration_unknown",
-        "The length of that file could not be read, so the cost cannot be estimated. Upload an MP4 or MOV and try again.",
-      );
-    }
-
-    const estimate = estimateJob({
-      durationSeconds,
-      clipCount: input.params.clips,
-      clipLengthSeconds: input.params.maxSeconds,
-      // Elevated unless the source was measured and found to be
-      // within the standard envelope. An unmeasured file is priced as
-      // though it were the expensive kind.
-      elevated: !characteristics.measured || !verdict.standardRate,
-      // `high` quality bills at 1.5×, so the reservation has to cover 1.5×.
-      quality: input.params.quality,
-      // Asking for only the opening of the video bills only that part.
-      firstSeconds: input.params.firstSeconds,
-    });
     const estimatedCredits = estimate.reservation;
 
     const started = await startGeneration({

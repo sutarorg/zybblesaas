@@ -16,6 +16,8 @@ import { ensureAccount } from "@/lib/auth/account";
 import type { Database, Json } from "@/lib/supabase/database.types";
 import { normaliseParams } from "./clipsdk";
 import { messageForJobFailure } from "@/lib/clipsdk/client";
+import { elevatedFromPricingReason } from "@/lib/clipsdk/billing";
+import { followUpFor } from "@/lib/clipsdk/follow-up";
 
 /**
  * The data boundary for the authenticated application.
@@ -558,6 +560,17 @@ type JoinedGeneration = Database["public"]["Tables"]["generations"]["Row"] & {
 
 function mapGeneration(row: JoinedGeneration): Generation {
   const source = row.source_videos;
+  const metadata = (row.provider_metadata ?? {}) as {
+    created_at?: unknown;
+    pricing?: { reason?: string | null } | null;
+  };
+  // The provider's own creation time is what its seven days are counted
+  // from; when an older row has none, the time we sent it is the next best.
+  const jobCreatedAt =
+    typeof metadata.created_at === "string"
+      ? metadata.created_at
+      : (row.submitted_at ?? row.created_at);
+
   return {
     id: row.id,
     projectId: row.project_id,
@@ -567,10 +580,10 @@ function mapGeneration(row: JoinedGeneration): Generation {
       projectId: row.project_id,
       filename: source?.original_filename ?? "source video",
       durationSeconds: source?.duration_seconds ?? null,
-      sizeBytes: source?.size_bytes ?? 0,
+      sizeBytes: source?.size_bytes ?? null,
       uploadedAt: source?.created_at ?? row.created_at,
       origin: source?.source_type ?? "upload",
-      sourceUrl: null,
+      sourceUrl: source?.source_url ?? null,
       posterUrl: null,
     },
     status: row.status,
@@ -593,6 +606,16 @@ function mapGeneration(row: JoinedGeneration): Generation {
         }
       : null,
     timeline: timelineFor(row),
+    fromGenerationId: row.from_generation_id,
+    followUp: followUpFor({
+      status: row.status,
+      providerJobId: row.provider_job_id,
+      jobCreatedAt,
+      sourceDurationSeconds: row.source_duration_seconds,
+      elevated: elevatedFromPricingReason(
+        metadata.pricing?.reason ?? row.pricing_reason,
+      ),
+    }),
   };
 }
 

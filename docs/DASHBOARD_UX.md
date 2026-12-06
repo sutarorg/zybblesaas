@@ -254,11 +254,22 @@ the provider's: MP4, MOV, WebM and MKV. The upload endpoint reads the same
 object, so what the browser offers and what the server will sign for cannot
 drift apart either.
 
-**Link.** The tab is shown but not offered. ClipSDK can fetch a video from
-a link, but its length is not known until it has been fetched, and Zybble
-never starts a job without a price. The tab says what would be accepted
-(`URL_IMPORT.platforms` — the fifteen platforms the provider names, or a
-direct link to an MP4, MOV, WebM or MKV file) and why it is off.
+**Link.** Paste a link the provider can fetch: one of the fifteen platforms
+it names (`URL_IMPORT.platforms`), or a direct link to an MP4, MOV, WebM or
+MKV file. **Use this link** posts it to `POST /api/uploads/import`, which
+checks it against that list on the server — HTTPS only, and no username and
+password in the URL, because that would put the customer's credentials into
+a request to a third party. Nothing is fetched at this point and nothing is
+charged. **Use a different link** starts over.
+
+The source panel then says the video "is fetched by the processing service
+when the job starts", and the cost panel shows a **Maximum** rather than a
+measurement — see *Cost*. A link the provider cannot fetch fails the job
+and charges nothing; there is no retry, because the same link would fail the
+same way.
+
+The tab carries the rights notice with it: a public link is not permission
+to use the recording.
 
 ### Settings
 
@@ -310,6 +321,20 @@ screen and in `POST /api/generations`, so the figure the customer confirms
 is the figure that is held. It is the larger of the source minutes and the
 clip budget at the rate for this file, and never less than 1 credit.
 
+**A linked video has no measurement.** `estimateLinkedJob()` prices it as
+the most a job can cost: up to three hours of source at the higher
+clip-minute rate, or the part `firstSeconds` asks for. The panel is labelled
+**Maximum**, the row is **Hold** rather than **Estimate**, and the sentence
+under the button reads "will be held; you are charged only for what is
+processed". Settlement charges what the provider reports it processed and
+releases the rest, so choosing the first ten minutes of a link holds 16
+credits and a job that processed ten minutes is charged 10.
+
+The whole of a linked video holds 185 credits, which is more than a typical
+balance. The panel says so before the button is pressed and offers a top-up,
+and choosing a part of the video lowers the hold. This is what holding the
+maximum means; it is not a bug to be hidden.
+
 **How this is calculated** is a closed disclosure next to the number: four
 sentences stating that the provider bills on source length rather than clip
 count, that starting a job holds rather than spends, that settlement uses
@@ -353,6 +378,23 @@ been reached and the timestamp each was reached at; unreached stages say
 "Not reached". A job that fails or is cancelled gets a terminal node instead
 of a false completion.
 
+### More clips
+
+A finished job the provider still has — created less than seven days ago,
+counted from the provider's own clock and with an hour left unused — shows
+a **Make more clips** panel: how many, and the clip length. Everything else
+stays as it was, including the part of the video the earlier job used.
+
+The panel states what the new job holds, priced from what the provider
+reported for the earlier job, and the date the offer ends. It sends
+`POST /api/generations/{id}/more`, which starts a separate job: the page
+moves to it and the earlier job is untouched.
+
+The video is not uploaded or sent again. The provider clips it again and
+skips the moments the earlier job already clipped, so the new clips are new
+moments rather than the same ones twice. A follow-up is itself a finished
+job when it completes, and can be followed up in turn.
+
 ### Failure
 
 The failure block is the first thing on the page, above the timeline:
@@ -361,6 +403,9 @@ The failure block is the first thing on the page, above the timeline:
 - the provider code, shown as reference
 - confirmation that the reservation was released and nothing was charged
 - **Run it again** when `failure.retryable`, **Contact support** always
+- **Start a new job** when the code is `FOLLOW_UP_REFUSED` — a follow-up the
+  provider would not take, where the customer's own file is still the way
+  to get clips
 - when it is not retryable, a sentence explaining that re-running would fail
   identically and what would actually change the outcome
 

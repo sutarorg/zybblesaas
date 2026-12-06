@@ -288,11 +288,13 @@ export function sourceFormatLabel(): string {
  * its subdomains, for platforms that hand out links from regional or
  * per-account hosts (a Zoom recording lives on `us02web.zoom.us`).
  *
- * NOTE FOR THE OWNER: importing from a third-party platform relies on
- * ClipSDK's arrangement with that platform, not Zybble's. The separate
- * question of whether Zybble should *market* a YouTube workflow is still
- * open — no marketing page advertises link import until the owner decides,
- * and the upload screen shows the tab without offering it.
+ * Importing from a third-party platform relies on ClipSDK's arrangement with
+ * that platform, not Zybble's.
+ *
+ * NOTE FOR THE OWNER: the upload screen accepts these links. Whether Zybble
+ * should *market* a YouTube workflow is a separate decision that is still
+ * open (docs/ZYBBLE_MASTER_SPEC.md §5, item 11) — no marketing page
+ * advertises link import until it is made.
  */
 export const URL_IMPORT = {
   enabled: true,
@@ -382,6 +384,31 @@ export function validateSourceUrl(raw: string): UrlImportResult {
     ok: false,
     reason: `Only ${named} links and direct links to a video file are accepted. Upload the file instead if it's hosted somewhere else.`,
   };
+}
+
+/**
+ * The name a linked video is given in the customer's lists.
+ *
+ * A platform link has no filename, so it is named for the platform it came
+ * from. A direct file link is named for its last path segment, which is what
+ * the customer would have called the file. Either way the result fits the
+ * 255-character column and is never empty.
+ */
+export function linkedSourceLabel(
+  result: { kind: "platform"; platform: string } | { kind: "file" },
+  url: string,
+): string {
+  if (result.kind === "platform") return `${result.platform} video`;
+
+  let segment = "";
+  try {
+    segment = decodeURIComponent(new URL(url).pathname.split("/").pop() ?? "");
+  } catch {
+    // A malformed escape sequence is not worth failing an import over.
+    segment = "";
+  }
+  const name = segment.replace(/\s+/g, " ").trim();
+  return [...name].slice(0, 255).join("") || "Linked video file";
 }
 
 /* ---------------------------------------------------- parameter validation */

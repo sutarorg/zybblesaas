@@ -1,5 +1,6 @@
 import type { CreditTransactionKind } from "./credits";
 import type { GenerationParams } from "./clipsdk";
+import type { FollowUp } from "@/lib/clipsdk/follow-up";
 
 /**
  * Domain types for the authenticated application.
@@ -75,7 +76,8 @@ export type SourceVideo = {
   filename: string;
   /** Null until the provider or the browser reports it. */
   durationSeconds: number | null;
-  sizeBytes: number;
+  /** Null for a linked source, whose size is not known until it is fetched. */
+  sizeBytes: number | null;
   uploadedAt: string;
   origin: "upload" | "url";
   sourceUrl: string | null;
@@ -126,6 +128,15 @@ export type Generation = {
   /** Populated only on failure. Never shown raw — mapped to a message. */
   failure: { code: string; message: string; retryable: boolean } | null;
   timeline: GenerationStage[];
+  /** The earlier job whose video this one re-clipped, for a follow-up job. */
+  fromGenerationId: string | null;
+  /**
+   * Whether the provider will clip this job's video again, and what a
+   * follow-up would be priced from. The rule itself is in
+   * `lib/clipsdk/follow-up.ts`, so the page and the endpoint cannot
+   * disagree about it.
+   */
+  followUp: FollowUp;
 };
 
 /* ------------------------------------------------------------------ clips */

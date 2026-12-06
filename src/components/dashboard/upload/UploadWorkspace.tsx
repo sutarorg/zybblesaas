@@ -16,7 +16,9 @@ import {
 import { dashboardActions } from "@/lib/dashboard/actions";
 import {
   estimateJob,
+  estimateLinkedJob,
   preflight,
+  preflightLinkedSource,
   RESERVATION_BUFFER,
   type SourceCharacteristics,
 } from "@/lib/clipsdk/billing";
@@ -42,7 +44,6 @@ import {
   Check,
   ChevronDown,
   Close,
-  Lock,
   Spinner,
   Upload,
 } from "@/components/ui/Icons";
@@ -94,6 +95,20 @@ type Measured = {
   codec: string | null;
 };
 
+/** A video the processing service will fetch from a link. */
+type LinkedSource = {
+  sourceVideoId: string;
+  /** What the video is called in the customer's lists. */
+  label: string;
+  kind: "platform" | "file";
+  platform: string | null;
+};
+
+type LinkState =
+  | { phase: "idle" }
+  | { phase: "importing" }
+  | { phase: "failed"; message: string };
+
 type SubmitState =
   | { phase: "idle" }
   | { phase: "submitting" }
@@ -124,6 +139,8 @@ export function UploadWorkspace({
   const [projectName, setProjectName] = useState("");
   const [params, setParams] = useState<GenerationParams>(DEFAULT_PARAMS);
   const [videoUrl, setVideoUrl] = useState("");
+  const [linked, setLinked] = useState<LinkedSource | null>(null);
+  const [link, setLink] = useState<LinkState>({ phase: "idle" });
 
   const [upload, setUpload] = useState<UploadState>(
     forcedUploadPhase ? previewUploadState(forcedUploadPhase) : { phase: "idle" },
@@ -143,6 +160,10 @@ export function UploadWorkspace({
     upload.phase === "preparing" ||
     upload.phase === "uploading" ||
     upload.phase === "confirming";
+
+  /** True once the source of the open tab is ready for a job. */
+  const sourceReady = mode === "url" ? linked !== null : measured !== null;
+  const hasSource = mode === "url" ? linked !== null : source !== null;
 
   /* ------------------------------------------------------------ the cost */
 
@@ -185,30 +206,43 @@ export function UploadWorkspace({
     [characteristics, durationSeconds],
   );
 
-  const estimate = useMemo(
-    () =>
-      durationSeconds && durationSeconds > 0
-        ? estimateJob({
-            durationSeconds,
+  const estimate = useMemo(() => {
+    if (mode === "url") {
+      // A linked video is not measured before it is fetched, so the figure
+      // is the most the job can cost. `estimateLinkedJob` is what the
+      // server calls too, so the number shown is the number held.
+      return linked
+        ? estimateLinkedJob({
             clipCount: params.clips,
             clipLengthSeconds: params.maxSeconds,
-            elevated: !verdict.standardRate,
-            // `high` quality bills at 1.5×, and the figure shown has to be
-            // the figure the server will reserve.
             quality: params.quality,
-            // Asking for only the opening of the video bills only that part.
             firstSeconds: params.firstSeconds,
           })
-        : null,
-    [
-      durationSeconds,
-      params.clips,
-      params.maxSeconds,
-      params.quality,
-      params.firstSeconds,
-      verdict.standardRate,
-    ],
-  );
+        : null;
+    }
+    return durationSeconds && durationSeconds > 0
+      ? estimateJob({
+          durationSeconds,
+          clipCount: params.clips,
+          clipLengthSeconds: params.maxSeconds,
+          elevated: !verdict.standardRate,
+          // `high` quality bills at 1.5×, and the figure shown has to be
+          // the figure the server will reserve.
+          quality: params.quality,
+          // Asking for only the opening of the video bills only that part.
+          firstSeconds: params.firstSeconds,
+        })
+      : null;
+  }, [
+    mode,
+    linked,
+    durationSeconds,
+    params.clips,
+    params.maxSeconds,
+    params.quality,
+    params.firstSeconds,
+    verdict.standardRate,
+  ]);
 
   const shortBy =
     availableCredits !== null && estimate
@@ -228,6 +262,41 @@ export function UploadWorkspace({
     setSubmit({ phase: "idle" });
     // The control is not shown for a short file, so a window chosen for the
     // last one must not travel with this one.
+    updateParams({ firstSeconds: null });
+  };
+
+  /** Forgets the link that was added, keeping what was typed to edit. */
+  const resetLink = () => {
+    setLinked(null);
+    setLink({ phase: "idle" });
+    setSubmit({ phase: "idle" });
+    updateParams({ firstSeconds: null });
+  };
+
+  /**
+   * Asks the server to record the link.
+   *
+   * The server re-checks it against the provider's list. This call only
+   * saves a round trip when the link is obviously not one of them.
+   */
+  const useLink = async () => {
+    const check = validateSourceUrl(videoUrl);
+    if (!check.ok || link.phase === "importing") return;
+    setLink({ phase: "importing" });
+
+    const imported = await dashboardActions.importLink({
+      url: videoUrl.trim(),
+      projectName: projectName.trim() || undefined,
+    });
+
+    if (imported.status !== "ok") {
+      setLink({ phase: "failed", message: imported.message });
+      return;
+    }
+
+    setLinked(imported.data);
+    setLink({ phase: "idle" });
+    // A window chosen for the last video says nothing about this one.
     updateParams({ firstSeconds: null });
   };
 
@@ -335,11 +404,15 @@ export function UploadWorkspace({
   /* ------------------------------------------------------- the generation */
 
   const startGeneration = async () => {
-    if (!measured || hasErrors || submit.phase === "submitting") return;
+    const sourceVideoId =
+      mode === "url" ? linked?.sourceVideoId : destination?.sourceVideoId;
+    if (!sourceReady || !sourceVideoId || hasErrors || submit.phase === "submitting") {
+      return;
+    }
     setSubmit({ phase: "submitting" });
 
     const started = await dashboardActions.createGeneration({
-      sourceVideoId: destination?.sourceVideoId ?? "",
+      sourceVideoId,
       params,
     });
 
@@ -353,7 +426,11 @@ export function UploadWorkspace({
 
   const projectLabel =
     projectName.trim() ||
-    (source ? source.file.name.replace(/\.[^.]+$/, "") : "");
+    (mode === "url"
+      ? (linked?.label ?? "")
+      : source
+        ? source.file.name.replace(/\.[^.]+$/, "")
+        : "");
 
   return (
     <div className="grid gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
@@ -444,7 +521,17 @@ export function UploadWorkspace({
                 </>
               )
             ) : (
-              <UrlImport value={videoUrl} onChange={setVideoUrl} />
+              <UrlImport
+                value={videoUrl}
+                onChange={(next) => {
+                  setVideoUrl(next);
+                  setLink({ phase: "idle" });
+                }}
+                linked={linked}
+                state={link}
+                onUse={useLink}
+                onStartOver={resetLink}
+              />
             )}
           </div>
         </Panel>
@@ -456,17 +543,19 @@ export function UploadWorkspace({
               Project name
             </label>
             <p className="mt-1 text-sm leading-snug text-body">
-              {measured
-                ? "The project was created when the video was uploaded."
-                : "Optional. Leave it blank and the filename is used."}
+              {sourceReady
+                ? mode === "url"
+                  ? "The project was created when the link was added."
+                  : "The project was created when the video was uploaded."
+                : "Optional. Leave it blank and the video is named for you."}
             </p>
           </div>
           <input
             id="project-name"
             type="text"
-            value={measured ? projectLabel : projectName}
+            value={sourceReady ? projectLabel : projectName}
             maxLength={120}
-            disabled={Boolean(measured)}
+            disabled={sourceReady}
             onChange={(event) => setProjectName(event.target.value)}
             placeholder="Season 4 — Episode 12"
             className="h-11 w-full rounded-control bg-white px-3.5 text-base text-ink ring-1 ring-inset ring-line transition-colors duration-150 placeholder:text-muted focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet disabled:bg-surface-2 disabled:text-body"
@@ -531,8 +620,11 @@ export function UploadWorkspace({
             </div>
 
             {/* Only worth offering for a recording long enough to have a
-                part worth leaving out. */}
-            {durationSeconds !== null && durationSeconds > 600 ? (
+                part worth leaving out — and always for a link, whose length
+                is not known until it is fetched. */}
+            {(mode === "url"
+              ? linked !== null
+              : durationSeconds !== null && durationSeconds > 600) ? (
               <div className="sm:max-w-[20rem]">
                 <label
                   htmlFor="first-seconds"
@@ -559,7 +651,9 @@ export function UploadWorkspace({
                       key={option.value ?? "all"}
                       value={option.value ?? ""}
                     >
-                      {option.label}
+                      {option.value === null && mode === "url"
+                        ? "The whole video (up to 3 hours)"
+                        : option.label}
                     </option>
                   ))}
                 </select>
@@ -567,10 +661,13 @@ export function UploadWorkspace({
                   id="first-seconds-help"
                   className="mt-1.5 text-sm leading-relaxed text-body"
                 >
-                  {params.firstSeconds !== null &&
-                  params.firstSeconds >= durationSeconds
-                    ? "This video is shorter than that, so the whole video is used."
-                    : "Only that part is transcribed and billed. A shorter run costs less."}
+                  {mode === "url"
+                    ? "We cannot know how long a linked video is until it is fetched, so the hold is measured on the part you choose here. Anything not used is released."
+                    : params.firstSeconds !== null &&
+                        durationSeconds !== null &&
+                        params.firstSeconds >= durationSeconds
+                      ? "This video is shorter than that, so the whole video is used."
+                      : "Only that part is transcribed and billed. A shorter run costs less."}
                 </p>
                 {errors.firstSeconds ? (
                   <p role="alert" className="mt-1.5 text-sm text-error-ink">
@@ -642,17 +739,24 @@ export function UploadWorkspace({
       <div className="xl:sticky xl:top-24 xl:self-start">
         <SampleClipPanel
           params={params}
-          sourceName={source?.file.name ?? null}
+          mode={mode}
+          sourceName={mode === "url" ? (linked?.label ?? null) : (source?.file.name ?? null)}
           estimate={estimate}
-          verdict={verdict.explanation}
-          measured={Boolean(measured?.measured)}
-          hasSource={source !== null}
-          durationKnown={durationSeconds !== null}
-          uploaded={measured !== null}
+          verdict={
+            mode === "url"
+              ? preflightLinkedSource().explanation
+              : verdict.explanation
+          }
+          linked={mode === "url" && linked !== null}
+          measured={mode === "upload" && Boolean(measured?.measured)}
+          hasSource={hasSource}
+          durationKnown={mode === "url" || durationSeconds !== null}
+          sourceReady={sourceReady}
           windowed={
             params.firstSeconds !== null &&
-            durationSeconds !== null &&
-            params.firstSeconds < durationSeconds
+            (mode === "url" ||
+              (durationSeconds !== null &&
+                params.firstSeconds < durationSeconds))
           }
           availableCredits={availableCredits}
           shortBy={shortBy}
@@ -917,21 +1021,62 @@ function Fact({ label, value }: { label: string; value: string }) {
 /**
  * Link import.
  *
- * The processing service can fetch a video from a link, and this page shows
- * what would be accepted. It is not switched on: the length of a linked video
- * is not known until it has been fetched, and a job is never started without
- * a price. So the tab says so before a link is typed, rather than accepting
- * one and failing later.
+ * The processing service fetches the video itself, so nothing is uploaded
+ * and nothing can be measured here. What this tab does is check the link
+ * against the provider's own list, have the server record it, and say
+ * plainly what the hold will be when a job starts.
  */
 function UrlImport({
   value,
   onChange,
+  linked,
+  state,
+  onUse,
+  onStartOver,
 }: {
   value: string;
   onChange: (next: string) => void;
+  linked: LinkedSource | null;
+  state: LinkState;
+  onUse: () => void;
+  onStartOver: () => void;
 }) {
   const check = value.trim() ? validateSourceUrl(value) : null;
   const platforms = URL_IMPORT.platforms.map((platform) => platform.label).join(", ");
+  const importing = state.phase === "importing";
+
+  if (linked) {
+    return (
+      <div className="rounded-tile bg-surface p-4 sm:p-5">
+        <div className="flex items-start gap-3">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-pill bg-success-soft text-success-ink">
+            <Check className="size-4" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-base font-medium text-ink">
+              Ready.{" "}
+              <span className="font-normal text-body">
+                {linked.label} is fetched by the processing service when the
+                job starts.
+              </span>
+            </p>
+            <p className="mt-2 text-sm leading-relaxed text-muted">
+              Its length, resolution and frame rate are not known until then,
+              so the hold covers the most a job can cost. You are charged only
+              for what is processed.
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={onStartOver}
+          className="mt-4 inline-flex h-9 items-center rounded-control border border-line bg-white px-3.5 text-sm font-medium text-ink transition-colors duration-150 hover:border-line-strong hover:bg-surface"
+        >
+          Use a different link
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div>
@@ -945,11 +1090,12 @@ function UrlImport({
         autoComplete="off"
         spellCheck={false}
         value={value}
+        disabled={importing}
         onChange={(event) => onChange(event.target.value)}
         placeholder="https://www.youtube.com/watch?v=…"
         aria-describedby="video-url-help"
         aria-invalid={check && !check.ok ? true : undefined}
-        className="mt-1.5 h-11 w-full rounded-control bg-white px-3.5 text-base text-ink ring-1 ring-inset ring-line transition-colors duration-150 placeholder:text-muted focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
+        className="mt-1.5 h-11 w-full rounded-control bg-white px-3.5 text-base text-ink ring-1 ring-inset ring-line transition-colors duration-150 placeholder:text-muted focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet disabled:bg-surface-2 disabled:text-body"
       />
 
       {check && !check.ok ? (
@@ -964,17 +1110,41 @@ function UrlImport({
       )}
 
       <div className="mt-4 flex items-start gap-2 rounded-tile bg-surface p-3 text-sm leading-relaxed text-body">
-        <Lock className="mt-0.5 size-3.5 shrink-0 text-muted" />
+        <Alert className="mt-0.5 size-3.5 shrink-0 text-muted" />
         <p>
           <span className="font-medium text-ink">
-            Link import isn&apos;t switched on yet.
+            You need the right to use the recording.
           </span>{" "}
-          A linked video is only fetched on the provider&apos;s servers, so its
-          length is not known until it has been fetched — and a job is never
-          started without a price. Upload the file for now. You need the right
-          to use the recording; a public link is not permission.
+          A public link is not permission. The processing service fetches the
+          video from the link; if it cannot, the job fails and nothing is
+          charged.
         </p>
       </div>
+
+      {state.phase === "failed" ? (
+        <p role="alert" className="mt-3 text-sm leading-relaxed text-error-ink">
+          {state.message}
+        </p>
+      ) : null}
+
+      <button
+        type="button"
+        onClick={onUse}
+        disabled={!check?.ok || importing}
+        className="mt-4 inline-flex h-11 items-center gap-2 rounded-control bg-violet px-5 text-base font-medium text-white transition-colors duration-200 hover:bg-violet-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet disabled:pointer-events-none disabled:opacity-50"
+      >
+        {importing ? (
+          <>
+            <Spinner
+              className="size-4 animate-spin motion-reduce:animate-none"
+              strokeWidth={2}
+            />
+            Adding the link…
+          </>
+        ) : (
+          "Use this link"
+        )}
+      </button>
     </div>
   );
 }
@@ -983,13 +1153,15 @@ function UrlImport({
 
 function SampleClipPanel({
   params,
+  mode,
   sourceName,
   estimate,
   verdict,
+  linked,
   measured,
   hasSource,
   durationKnown,
-  uploaded,
+  sourceReady,
   windowed,
   availableCredits,
   shortBy,
@@ -1001,14 +1173,19 @@ function SampleClipPanel({
   onCancel,
 }: {
   params: GenerationParams;
+  /** Which tab is open: the rail shows the action for that source. */
+  mode: Mode;
   /** The chosen file's name, or null when nothing has been chosen. */
   sourceName: string | null;
   estimate: ReturnType<typeof estimateJob> | null;
   verdict: string;
+  /** True when the source is a link, whose cost is a maximum rather than an estimate. */
+  linked: boolean;
   measured: boolean;
   hasSource: boolean;
   durationKnown: boolean;
-  uploaded: boolean;
+  /** True once there is a source a job can start from. */
+  sourceReady: boolean;
   /** True when only the opening of the video is being asked for. */
   windowed: boolean;
   availableCredits: number | null;
@@ -1026,13 +1203,13 @@ function SampleClipPanel({
     upload.phase === "confirming" ||
     submit.phase === "submitting";
 
-  const needsCredits = uploaded && shortBy > 0;
+  const needsCredits = sourceReady && shortBy > 0;
   // The same shortfall said earlier: before the upload the figure is an
   // estimate, so this only warns — but it saves sending a large file that
   // cannot be turned into clips.
-  const shortBeforeUpload = !uploaded && shortBy > 0;
-  const canUpload = hasSource && !uploaded && !busy;
-  const canGenerate = uploaded && !hasErrors && !busy && !needsCredits;
+  const shortBeforeUpload = !sourceReady && shortBy > 0;
+  const canUpload = hasSource && !sourceReady && !busy;
+  const canGenerate = sourceReady && !hasErrors && !busy && !needsCredits;
 
   const quality = CLIPSDK.qualities.find((entry) => entry.value === params.quality);
   const rate = creditsPerMinute(params.quality);
@@ -1053,7 +1230,7 @@ function SampleClipPanel({
                   : "bg-white/8 text-rail-muted",
               )}
             >
-              {measured ? "Measured" : "Estimated"}
+              {linked ? "Maximum" : measured ? "Measured" : "Estimated"}
             </span>
           ) : null}
         </div>
@@ -1085,7 +1262,7 @@ function SampleClipPanel({
               }`}
             />
             <Row
-              label="Estimate"
+              label={linked ? "Hold" : "Estimate"}
               value={
                 estimate
                   ? `${formatCredits(estimate.reservation)} ${pluralise(
@@ -1100,7 +1277,7 @@ function SampleClipPanel({
         </div>
 
         <p className="mt-4 text-sm leading-relaxed text-rail-muted">
-          {uploaded
+          {sourceReady
             ? verdict
             : !hasSource
               ? "The cost comes from the length of the video, so it appears once you choose one."
@@ -1154,6 +1331,13 @@ function SampleClipPanel({
             />
           </summary>
           <ul className="mt-2 flex flex-col gap-1.5 text-sm leading-relaxed text-rail-muted">
+            {linked ? (
+              <li>
+                A linked video cannot be measured before it is fetched, so the
+                hold is the most the job can cost: three hours at the higher
+                rate, or the part you choose.
+              </li>
+            ) : null}
             <li>
               One credit per started minute of source video, or the clip budget
               at the rate for this file if that is more. Requesting{" "}
@@ -1191,7 +1375,7 @@ function SampleClipPanel({
           </div>
         ) : null}
 
-        {upload.phase === "failed" && uploaded ? (
+        {upload.phase === "failed" && sourceReady ? (
           <div
             role="alert"
             className="mt-4 rounded-tile bg-white/10 p-3 text-sm leading-relaxed text-rail-text"
@@ -1204,7 +1388,7 @@ function SampleClipPanel({
 
       {/* One action, so there is never a question about what happens next. */}
       <div className="border-t border-rail-line bg-rail-raised p-5">
-        {uploaded ? (
+        {sourceReady ? (
           <button
             type="button"
             onClick={onGenerate}
@@ -1232,7 +1416,7 @@ function SampleClipPanel({
             <Close className="size-4" />
             Cancel upload
           </button>
-        ) : (
+        ) : mode === "url" ? null : (
           <button
             type="button"
             onClick={onUpload}
@@ -1258,15 +1442,19 @@ function SampleClipPanel({
 
         <p className="mt-2.5 text-center text-sm text-rail-muted">
           {!hasSource
-            ? "Choose a video to continue."
-            : !uploaded
+            ? mode === "url"
+              ? "Add a link to continue."
+              : "Choose a video to continue."
+            : !sourceReady
               ? "Uploading costs nothing. You see the measured cost before anything is generated."
               : needsCredits
                 ? "You need more credits to start this job."
-                : !durationKnown
-                  ? "The length of this file could not be read, so it cannot be priced."
-                  : estimate
-                    ? `${formatCredits(estimate.reservation)} credits will be held when the job starts.`
+                : estimate
+                  ? linked
+                    ? `${formatCredits(estimate.reservation)} credits will be held; you are charged only for what is processed.`
+                    : `${formatCredits(estimate.reservation)} credits will be held when the job starts.`
+                  : !durationKnown
+                    ? "The length of this file could not be read, so it cannot be priced."
                     : "Fix the highlighted settings to continue."}
         </p>
         <p className="mt-1 text-center text-sm text-rail-muted">

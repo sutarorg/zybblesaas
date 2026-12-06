@@ -10,9 +10,10 @@ import {
   parseBody,
   toResponse,
 } from "@/lib/api/respond";
-import { logServerError, logServerWarning } from "@/lib/api/log";
+import { logServerError } from "@/lib/api/log";
 import { classifyStoreError } from "@/lib/storage/errors";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { discardProject, projectForSource } from "@/lib/uploads/project";
 import { presignUpload, privateKey } from "@/lib/storage/r2";
 import { PROVIDER_MAX_BYTES } from "@/lib/clipsdk/billing";
 import { CLIPSDK, sourceFormatLabel } from "@/lib/dashboard/clipsdk";
@@ -136,48 +137,16 @@ export async function POST(request: Request) {
     });
 
     // A project is created on demand so the customer does not have to make
-    // one before uploading their first video.
-    let resolvedProjectId = projectId ?? null;
-    let createdProjectId: string | null = null;
-    if (!resolvedProjectId) {
-      const { data: project, error: projectError } = await db
-        .from("projects")
-        .insert({
-          user_id: user.id,
-          name: projectName ?? projectNameFrom(filename),
-        })
-        .select("id")
-        .maybeSingle();
-
-      if (projectError || !project) {
-        const failure = classifyStoreError(projectError, "project");
-        const reference = logServerError(
-          "api/uploads/presign",
-          projectError ?? new Error("The project insert returned no row."),
-          { userId: user.id, stage: "projects.insert" },
-        );
-        return failWithReference(
-          failure.status,
-          failure.code,
-          failure.message,
-          reference,
-        );
-      }
-      resolvedProjectId = project.id;
-      createdProjectId = project.id;
-    } else {
-      // Ownership of the named project must be confirmed, not assumed.
-      const { data: owned } = await db
-        .from("projects")
-        .select("id")
-        .eq("id", resolvedProjectId)
-        .eq("user_id", user.id)
-        .maybeSingle();
-
-      if (!owned) {
-        return fail(404, "not_found", "That project does not exist.");
-      }
-    }
+    // one before uploading their first video. The same rule applies to a
+    // linked import, so it lives in one place.
+    const project = await projectForSource({
+      userId: user.id,
+      projectId,
+      name: projectName ?? projectNameFrom(filename),
+      scope: "api/uploads/presign",
+    });
+    if (!project.ok) return project.response;
+    const resolvedProjectId = project.projectId;
 
     const { error: insertError } = await db.from("source_videos").insert({
       id: sourceId,
@@ -207,23 +176,12 @@ export async function POST(request: Request) {
 
       // A project made for this upload and nothing else would sit in the
       // customer's list, empty, so it is removed again.
-      if (createdProjectId) {
-        const { error: cleanupError } = await db
-          .from("projects")
-          .delete()
-          .eq("id", createdProjectId)
-          .eq("user_id", user.id);
-        if (cleanupError) {
-          logServerWarning(
-            "api/uploads/presign",
-            cleanupError,
-            {
-              userId: user.id,
-              projectId: createdProjectId,
-              stage: "projects.cleanup",
-            },
-          );
-        }
+      if (project.created) {
+        await discardProject({
+          userId: user.id,
+          projectId: resolvedProjectId,
+          scope: "api/uploads/presign",
+        });
       }
       return failWithReference(
         failure.status,

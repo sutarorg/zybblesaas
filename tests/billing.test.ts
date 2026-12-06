@@ -4,8 +4,11 @@ import {
   clipMinutes,
   clipMinuteRate,
   costToCredits,
+  elevatedFromPricingReason,
   estimateJob,
+  estimateLinkedJob,
   preflight,
+  preflightLinkedSource,
   providerCost,
   qualityMultiplier,
   type JobUsage,
@@ -434,5 +437,50 @@ describe("the provider's free first job", () => {
       },
     });
     expect(cost.costUsd).toBe(0);
+  });
+});
+
+describe("a video imported from a link", () => {
+  it("is priced as the most a job can cost, because nothing can be measured", () => {
+    const estimate = estimateLinkedJob({ clipCount: 5, clipLengthSeconds: 60 });
+    // Three hours of source, at one credit a started minute.
+    expect(estimate.billableSourceSeconds).toBe(3 * 3600);
+    expect(estimate.sourceCredits).toBe(180);
+    // Not measured, so it is priced as though it were the expensive kind.
+    expect(estimate.elevated).toBe(true);
+    expect(estimate.reservation).toBe(185);
+  });
+
+  it("is priced on the part asked for, when a part is asked for", () => {
+    const estimate = estimateLinkedJob({
+      clipCount: 5,
+      clipLengthSeconds: 60,
+      firstSeconds: 600,
+    });
+    expect(estimate.billableSourceSeconds).toBe(600);
+    // Ten source minutes, or five clip minutes at the higher rate — whichever
+    // is greater — plus the buffer.
+    expect(estimate.clipCredits).toBeGreaterThan(estimate.sourceCredits);
+    expect(estimate.reservation).toBe(16);
+  });
+
+  it("says the hold is a maximum rather than claiming a rate", () => {
+    const verdict = preflightLinkedSource();
+    expect(verdict.standardRate).toBe(false);
+    expect(verdict.exceedsProviderLimit).toBe(false);
+    expect(verdict.explanation).toMatch(/cannot be measured/i);
+    expect(verdict.explanation).toMatch(/charged only for what is processed/i);
+  });
+});
+
+describe("pricing a follow-up from a finished job", () => {
+  it("reads the higher rate off the reason the provider gave", () => {
+    expect(elevatedFromPricingReason("above_1080p")).toBe(true);
+    expect(elevatedFromPricingReason("above_60fps")).toBe(true);
+    expect(elevatedFromPricingReason("high_bitrate")).toBe(true);
+    // About the monthly volume, not about the source.
+    expect(elevatedFromPricingReason("volume_floor")).toBe(false);
+    expect(elevatedFromPricingReason("free_video")).toBe(false);
+    expect(elevatedFromPricingReason(null)).toBe(false);
   });
 });

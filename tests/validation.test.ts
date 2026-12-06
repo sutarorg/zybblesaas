@@ -8,6 +8,7 @@ import {
   HOOK_TEMPLATE_STYLES,
   isCaptionStyleCustomised,
   isHookStyleCustomised,
+  linkedSourceLabel,
   normaliseParams,
   validateParams,
   validateSourceFile,
@@ -86,6 +87,38 @@ describe("source URL validation", () => {
   it("rejects an empty string", () => {
     expect(validateSourceUrl("").ok).toBe(false);
     expect(validateSourceUrl("   ").ok).toBe(false);
+  });
+});
+
+describe("naming a linked video", () => {
+  it("names a platform link for the platform it came from", () => {
+    expect(
+      linkedSourceLabel(
+        { kind: "platform", platform: "YouTube" },
+        "https://www.youtube.com/watch?v=abc",
+      ),
+    ).toBe("YouTube video");
+  });
+
+  it("names a direct file link for its last path segment", () => {
+    expect(
+      linkedSourceLabel({ kind: "file" }, "https://cdn.example.com/talks/episode%2012.mp4"),
+    ).toBe("episode 12.mp4");
+  });
+
+  it("never returns an empty name or one longer than the column", () => {
+    expect(linkedSourceLabel({ kind: "file" }, "https://cdn.example.com/.mp4")).toBe(
+      ".mp4",
+    );
+    const long = linkedSourceLabel(
+      { kind: "file" },
+      `https://cdn.example.com/${"a".repeat(400)}.mp4`,
+    );
+    expect(long.length).toBeLessThanOrEqual(255);
+    // A malformed escape sequence must not fail an import.
+    expect(linkedSourceLabel({ kind: "file" }, "https://cdn.example.com/%E0%A4%A.mp4")).toBe(
+      "Linked video file",
+    );
   });
 });
 

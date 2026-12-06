@@ -88,6 +88,13 @@ export type StartGenerationArgs = {
   estimatedDurationSeconds: number | null;
   /** Conservative cost in credits when the source may bill at a higher rate. */
   estimatedCredits: number;
+  /**
+   * Set when this job re-clips the video of an earlier job of the same
+   * account. The provider keeps a job's video for seven days and skips the
+   * moments it already clipped, so the video is not sent again — and the id
+   * is read from the earlier generation rather than from a request.
+   */
+  from?: { generationId: string; providerJobId: string };
 };
 
 export type StartGenerationResult =
@@ -124,6 +131,12 @@ export async function startGeneration(
     status: "pending",
     params: args.params,
     credits_reserved: args.estimatedCredits,
+    ...(args.from
+      ? {
+          from_generation_id: args.from.generationId,
+          from_provider_job_id: args.from.providerJobId,
+        }
+      : {}),
   });
 
   if (error) {
@@ -262,7 +275,7 @@ export async function submitGeneration(generationId: string): Promise<void> {
   const { data: generation, error } = await db
     .from("generations")
     .select(
-      "id, user_id, source_video_id, params, provider_job_id, idempotency_key, credits_reserved, provider_metadata",
+      "id, user_id, source_video_id, params, provider_job_id, from_provider_job_id, idempotency_key, credits_reserved, provider_metadata",
     )
     .eq("id", generationId)
     .maybeSingle();
@@ -277,7 +290,7 @@ export async function submitGeneration(generationId: string): Promise<void> {
 
   const { data: source, error: sourceError } = await db
     .from("source_videos")
-    .select("r2_object_key, original_filename")
+    .select("r2_object_key, original_filename, source_type, source_url")
     .eq("id", generation.source_video_id)
     .maybeSingle();
 
@@ -289,7 +302,13 @@ export async function submitGeneration(generationId: string): Promise<void> {
   const params = generation.params as GenerationParams;
 
   const request = {
-    video_url: await providerSourceUrl(generation, source.r2_object_key),
+    // Exactly one source, always. A follow-up job names the earlier job; a
+    // linked source is given as its own link; an uploaded file is given a
+    // short-lived signed URL that is stored first so a retry re-sends the
+    // very same one.
+    ...(generation.from_provider_job_id
+      ? { from_job: generation.from_provider_job_id }
+      : { video_url: await providerVideoUrl(generation, source) }),
     ...toProviderRequest(params),
     webhook_url: `${env.APP_BASE_URL.replace(/\/$/, "")}/api/webhooks/clipsdk`,
   };
@@ -368,6 +387,33 @@ export async function submitGeneration(generationId: string): Promise<void> {
     runAt: new Date(Date.now() + 30 * 60_000),
     maxAttempts: 3,
   });
+}
+
+/**
+ * The video the provider is told to clip, for a job that is not a follow-up.
+ *
+ * A linked source is given as the link itself. That is the same on every
+ * attempt, which is what the idempotency key needs, and nothing of ours is
+ * signed into it.
+ */
+async function providerVideoUrl(
+  generation: { id: string; provider_metadata: unknown },
+  source: {
+    source_type: string;
+    source_url: string | null;
+    r2_object_key: string | null;
+  },
+): Promise<string> {
+  if (source.source_type === "url") {
+    if (!source.source_url) {
+      throw new Error(`Source video for ${generation.id} has no link.`);
+    }
+    return source.source_url;
+  }
+  if (!source.r2_object_key) {
+    throw new Error(`Source video for ${generation.id} has no stored file.`);
+  }
+  return providerSourceUrl(generation, source.r2_object_key);
 }
 
 /**
@@ -468,6 +514,7 @@ async function endWithoutProviderJob(
     idempotency_key: string;
     credits_reserved: number;
     source_video_id: string;
+    from_provider_job_id: string | null;
   },
   error: ClipSdkError,
 ): Promise<void> {
@@ -488,23 +535,34 @@ async function endWithoutProviderJob(
     },
   );
 
+  const earlierJobRefused =
+    Boolean(generation.from_provider_job_id) &&
+    (error.status === 400 || error.code === "JOB_NOT_SUCCEEDED");
+
   await handleFailure(generation, {
     // 400 is the provider rejecting the settings themselves, which is a
     // different thing to tell the customer than "we could not send it".
     // 402 is neither: the video and the settings are fine, and it is our
     // processing account that cannot take the job, so the customer is told
     // to try again later rather than to change anything.
+    //
+    // A follow-up job refused with a 400, or because the earlier job is not
+    // one the provider will clip again, is its own case: the video is still
+    // in our storage, and a new job from the file is what works.
     code:
-      error.status === 400
-        ? "NOT_ACCEPTED"
-        : error.status === 402
-          ? "PROVIDER_UNAVAILABLE"
-          : "NOT_STARTED",
+      error.status === 402
+        ? "PROVIDER_UNAVAILABLE"
+        : earlierJobRefused
+          ? "FOLLOW_UP_REFUSED"
+          : error.status === 400
+            ? "NOT_ACCEPTED"
+            : "NOT_STARTED",
     message: null,
     key: `${generation.idempotency_key}:rejected`,
     // A conflict means the key was already used with another body, so a job
     // under that key may exist at the provider even though we never got it.
-    needsReconciliation: error.status === 409,
+    // "The earlier job has not succeeded" is not that: nothing ran.
+    needsReconciliation: error.status === 409 && !earlierJobRefused,
   });
 }
 
@@ -523,7 +581,7 @@ export async function abandonGeneration(generationId: string): Promise<void> {
   const { data: generation, error } = await db
     .from("generations")
     .select(
-      "id, user_id, idempotency_key, credits_reserved, source_video_id, provider_job_id, status, provider_metadata",
+      "id, user_id, idempotency_key, credits_reserved, source_video_id, provider_job_id, from_provider_job_id, status, provider_metadata",
     )
     .eq("id", generationId)
     .maybeSingle();
@@ -544,9 +602,13 @@ export async function abandonGeneration(generationId: string): Promise<void> {
     code: "NOT_STARTED",
     message: null,
     key: `${generation.idempotency_key}:abandoned`,
-    needsReconciliation: Boolean(
-      (generation.provider_metadata as { submit?: unknown } | null)?.submit,
-    ),
+    needsReconciliation:
+      Boolean(
+        (generation.provider_metadata as { submit?: unknown } | null)?.submit,
+      ) ||
+      // A follow-up request is complete as soon as it is built, so it too
+      // may have reached the provider.
+      Boolean(generation.from_provider_job_id),
   });
 }
 
@@ -568,7 +630,7 @@ export async function recordProviderResult(
   const { data: generation, error } = await db
     .from("generations")
     .select(
-      "id, user_id, idempotency_key, credits_reserved, source_video_id, status, params",
+      "id, user_id, idempotency_key, credits_reserved, source_video_id, status, params, provider_metadata",
     )
     .eq("provider_job_id", jobId)
     .maybeSingle();
@@ -625,6 +687,10 @@ export async function recordProviderResult(
       clip_count: job.result?.clips?.length ?? 0,
       source_duration_seconds: job.result?.source.duration_s ?? null,
       provider_metadata: {
+        // What the submission recorded — the provider's own creation time
+        // above all, which is what a follow-up job's seven days are counted
+        // from — is kept alongside what the result reports.
+        ...((generation.provider_metadata ?? {}) as Record<string, unknown>),
         ...(job.pricing ? { pricing: job.pricing } : {}),
         usage,
         ...(locked ? { locked } : {}),
