@@ -14,9 +14,22 @@
 -- clipped. The id sent to the provider is read from the earlier generation
 -- and stored here, so the record says which video the job re-used and the
 -- value can never come from a request.
+--
+-- Every statement is safe to run again. The first attempt at this migration
+-- failed at the `add constraint` below — `5 * 1024 * 1024 * 1024` is
+-- multiplied as 32-bit integers and does not fit in one — and depending on
+-- how it was run, the statements before it may or may not have been kept.
 
--- The inline `size_bytes > 0` check has a PostgreSQL-generated name, so it
--- is found by what it constrains rather than by what it is called.
+-- The size checks 0003 created are dropped by what they constrain rather
+-- than by what they are called: the inline `size_bytes > 0` check has a
+-- PostgreSQL-generated name.
+--
+-- One of them is dropped because it cannot be evaluated at all. 0003 wrote
+-- the limit as `5 * 1024 * 1024 * 1024`. PostgreSQL reads that as integer
+-- arithmetic, the product does not fit in an integer, and the constraint
+-- is created and then fails every insert with
+-- `22003 integer out of range`. The replacement below carries the same
+-- limit as a bigint.
 do $$
 declare
   constraint_name text;
@@ -42,6 +55,12 @@ alter table public.source_videos
   alter column r2_object_key drop not null,
   alter column r2_bucket drop not null;
 
+-- Named here so that a second run replaces them rather than colliding.
+alter table public.source_videos
+  drop constraint if exists source_videos_object_matches_origin,
+  drop constraint if exists source_videos_bucket_matches_origin,
+  drop constraint if exists source_videos_upload_has_size;
+
 alter table public.source_videos
   add constraint source_videos_object_matches_origin
     check ((source_type = 'url') = (r2_object_key is null)),
@@ -53,7 +72,9 @@ alter table public.source_videos
       or (
         size_bytes is not null
         and size_bytes > 0
-        and size_bytes <= 5 * 1024 * 1024 * 1024  -- 5 GB, ClipSDK's limit
+        -- The cast is what makes this constraint creatable: without it the
+        -- product is an integer that overflows.
+        and size_bytes <= 5::bigint * 1024 * 1024 * 1024  -- 5 GB, ClipSDK's limit
       )
     );
 
@@ -65,13 +86,16 @@ comment on column public.source_videos.r2_object_key is
 -- ── follow-up jobs ──────────────────────────────────────────────────────
 
 alter table public.generations
-  add column from_generation_id uuid references public.generations (id) on delete set null,
-  add column from_provider_job_id text;
+  add column if not exists from_generation_id uuid references public.generations (id) on delete set null,
+  add column if not exists from_provider_job_id text;
 
 comment on column public.generations.from_generation_id is
   'The earlier job whose video this one re-clips, when it was started as a follow-up. Null for every other job.';
 comment on column public.generations.from_provider_job_id is
   'The provider job id sent as from_job. Read from the earlier generation, never from a request.';
+
+alter table public.generations
+  drop constraint if exists generations_from_job_format;
 
 alter table public.generations
   add constraint generations_from_job_format
@@ -80,6 +104,6 @@ alter table public.generations
       or from_provider_job_id ~ '^job_[a-z0-9]{20}$'
     );
 
-create index generations_follow_up_idx
+create index if not exists generations_follow_up_idx
   on public.generations (from_generation_id)
   where from_generation_id is not null;
