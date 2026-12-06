@@ -9,13 +9,16 @@ import { Close, Messages } from "@/components/ui/Icons";
 /**
  * The support launcher in the corner of the application.
  *
- * It is a message box, not a live chat, and it says so: nothing here
- * pretends to be an agent typing back. A message goes to `POST /api/support`,
- * which records it against the account and emails it to the team; the reply
- * arrives by email at the address on the account, or at one typed here.
+ * It is a message box rather than a live chat, and the header says where the
+ * answer comes from: a message goes to `POST /api/support`, which records it
+ * against the account and emails it to the team, and the reply arrives by
+ * email at the address on the account or at one typed here. Nothing here
+ * pretends to be an agent typing back.
  *
  * The panel is a dialog: Escape closes it, focus moves into the message box
- * when it opens, and the launcher reports its state.
+ * when it opens, and the launcher reports its state. It is bounded by the
+ * viewport and scrolls inside itself, so the send button stays reachable on
+ * a short window.
  */
 
 const MAX_MESSAGE = 2000;
@@ -133,7 +136,7 @@ export function ChatWidget({
         <div
           role="dialog"
           aria-label="Message Zybble support"
-          className="mb-3 flex w-[min(22rem,calc(100vw-2.5rem))] flex-col overflow-hidden rounded-panel border border-line bg-white shadow-float"
+          className="mb-3 flex max-h-[calc(100dvh-7rem)] w-[min(22rem,calc(100vw-2.5rem))] flex-col overflow-hidden rounded-panel border border-line bg-white shadow-float"
         >
           <div className="flex items-start justify-between gap-3 bg-violet-deep px-4 py-3.5 text-white">
             <div>
@@ -141,7 +144,7 @@ export function ChatWidget({
                 How can we help you today?
               </p>
               <p className="mt-0.5 text-sm text-white/75">
-                We reply by email. There is no live chat.
+                Send us a message and we&apos;ll reply by email.
               </p>
             </div>
             <button
@@ -155,7 +158,7 @@ export function ChatWidget({
           </div>
 
           {status === "sent" && sent ? (
-            <div className="p-4">
+            <div className="min-h-0 flex-1 overflow-y-auto p-4">
               <p className="text-base font-medium text-ink">Message sent</p>
               <p className="mt-1 text-sm leading-relaxed text-body">
                 {sent.message} We will reply to {replyTo.trim()}.
@@ -178,7 +181,11 @@ export function ChatWidget({
               </button>
             </div>
           ) : (
-            <form onSubmit={send} noValidate className="flex flex-col gap-3 p-4">
+            <form
+              onSubmit={send}
+              noValidate
+              className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4"
+            >
               <div>
                 <label
                   htmlFor="chat-reply-to"
@@ -207,12 +214,12 @@ export function ChatWidget({
                 <textarea
                   id="chat-message"
                   ref={textarea}
-                  rows={4}
+                  rows={3}
                   maxLength={MAX_MESSAGE}
                   value={message}
                   onChange={(event) => setMessage(event.target.value)}
                   placeholder="What happened, and what did you expect?"
-                  className="mt-1.5 w-full resize-y rounded-control bg-surface p-3 text-sm leading-relaxed text-ink placeholder:text-muted focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
+                  className="mt-1.5 w-full resize-none rounded-control bg-surface p-3 text-sm leading-relaxed text-ink placeholder:text-muted focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
                 />
                 <p className="mt-1 text-right text-xs tabular-nums text-muted">
                   {message.length} / {MAX_MESSAGE}
