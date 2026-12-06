@@ -1881,6 +1881,18 @@ sent again.
 
 ## 3. Issues found and fixed
 
+- **The 5 GB limit was an integer that does not exist.** 0003 wrote it as
+  `5 * 1024 * 1024 * 1024`. PostgreSQL multiplies integer literals as 32-bit
+  values, the product does not fit in one, and a CHECK constraint that uses
+  it is *created* — `CREATE TABLE` does not evaluate it — and then fails
+  every insert with `22003 integer out of range`. So on a database migrated
+  with 0003 as written, no row could ever be inserted into `source_videos`.
+  It was not caught locally because the QA mocks do not run SQL. It surfaced
+  when 0017 added the same expression in an
+  `ALTER TABLE … ADD CONSTRAINT`, which does evaluate it, and the real
+  project answered `ERROR: 22003: integer out of range`. The fix is one
+  cast, in both files, and 0017 is now safe to run over a half-applied
+  attempt.
 - **`LINKED_SOURCE_MAX_SECONDS` read a `const` declared further down the
   module**, which is a ReferenceError at module load rather than a type
   error. The provider's limits moved to the top of `billing.ts`.
@@ -1931,6 +1943,10 @@ OpenAPI document says, not what the provider has been observed to do.
 
 ## 5. What cannot be verified in this build
 
-- Migration `0017` has not been applied to a real Supabase project.
+- Migration `0017` failed on the real project for the reason above and has
+  been corrected. The corrected file has been run against a real PostgreSQL
+  engine (PGlite) from 0001 upwards, over a database that already has the
+  broken 0003 constraint, and over a half-applied 0017 — but not yet on the
+  project itself.
 - No job has been sent to the real ClipSDK with `from_job` or with a link.
 - Whether to market link import is still an owner decision.

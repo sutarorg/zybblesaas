@@ -48,7 +48,10 @@ create table public.source_videos (
   updated_at        timestamptz not null default now(),
 
   constraint source_videos_size_reasonable
-    check (size_bytes <= 5 * 1024 * 1024 * 1024),  -- 5 GB, ClipSDK's limit
+    -- The cast is load-bearing. `5 * 1024 * 1024 * 1024` is multiplied as
+    -- 32-bit integers, the product does not fit in one, and the constraint
+    -- then fails every insert with `22003 integer out of range`.
+    check (size_bytes <= 5::bigint * 1024 * 1024 * 1024),  -- 5 GB, ClipSDK's limit
   constraint source_videos_url_needs_origin
     check ((source_type = 'url') = (source_url is not null))
 );
