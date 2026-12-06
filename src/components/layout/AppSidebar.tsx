@@ -191,7 +191,11 @@ export function AppSidebar({
           collapsed ? APP_RAIL.collapsed : APP_RAIL.expanded,
         )}
       >
-        <div className="thin-scrollbar flex h-full flex-col overflow-y-auto">
+        {/* The rail itself never scrolls. Brand, search and the pinned footer
+            stay where they are and only the section list moves, so the
+            account controls at the bottom cannot be pushed off-screen by a
+            long navigation on a short window. */}
+        <div className="flex h-full flex-col overflow-hidden">
           {/* ---- brand + controls ----
                Collapsed, the rail is too narrow for the wordmark and the
                toggle to share a row, so the toggle moves to its own centred
@@ -306,7 +310,10 @@ export function AppSidebar({
           </div>
 
           {/* ---- groups ---- */}
-          <nav aria-label={navLabel} className="min-h-0 flex-1 px-3 pb-4">
+          <nav
+            aria-label={navLabel}
+            className="thin-scrollbar min-h-0 flex-1 overflow-y-auto px-3 pb-4"
+          >
             {groups.map((group) => (
               <div key={group.id} className="mt-4 first:mt-2">
                 {group.label && !collapsed ? (

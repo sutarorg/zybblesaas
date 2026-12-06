@@ -6,6 +6,7 @@ import { DASHBOARD_NAV } from "@/content/dashboard-nav";
 import { formatCredits } from "@/lib/dashboard/format";
 import type { Account, CreditBalance } from "@/lib/dashboard/types";
 import { AppSidebar, type AppNavGroup } from "@/components/layout/AppSidebar";
+import { useTopUp } from "./TopUpModal";
 import {
   Film,
   Folder,
@@ -62,6 +63,8 @@ export function Sidebar({
   balance: CreditBalance | null;
   account: Account | null;
 }) {
+  const { openTopUp } = useTopUp();
+
   return (
     <AppSidebar
       id="dashboard-sidebar"
@@ -83,6 +86,7 @@ export function Sidebar({
             balance={balance}
             collapsed={isCollapsed}
             onNavigate={close}
+            onTopUp={() => openTopUp()}
           />
 
           <Link
@@ -102,14 +106,21 @@ export function Sidebar({
             )}
           </Link>
 
-          <div className="mt-2 border-t border-rail-line pt-2">
+          <div
+            className={cn(
+              "mt-2 border-t border-rail-line pt-2",
+              isCollapsed
+                ? "flex flex-col items-center gap-1"
+                : "flex items-center gap-1",
+            )}
+          >
             <Link
               href="/dashboard/settings/profile"
               onClick={close}
               title={isCollapsed ? "Your profile" : undefined}
               className={cn(
-                "flex h-12 items-center gap-2.5 rounded-control px-2 transition-colors duration-150 hover:bg-white/8",
-                isCollapsed && "justify-center px-0",
+                "flex h-12 min-w-0 items-center gap-2.5 rounded-control px-2 transition-colors duration-150 hover:bg-white/8",
+                isCollapsed ? "w-full justify-center px-0" : "flex-1",
               )}
             >
               <span className="flex size-8 shrink-0 items-center justify-center rounded-pill bg-rail-raised text-xs font-semibold text-rail-text">
@@ -135,21 +146,14 @@ export function Sidebar({
               )}
             </Link>
 
-            <form method="post" action="/api/auth/signout" className="mt-0.5">
+            <form method="post" action="/api/auth/signout">
               <button
                 type="submit"
-                title={isCollapsed ? "Sign out" : undefined}
-                className={cn(
-                  "flex h-10 w-full items-center gap-2.5 rounded-control px-2.5 text-base text-rail-muted transition-colors duration-150 hover:bg-white/8 hover:text-rail-text",
-                  isCollapsed && "justify-center px-0",
-                )}
+                aria-label="Sign out"
+                title="Sign out"
+                className="flex size-9 shrink-0 items-center justify-center rounded-control text-rail-muted transition-colors duration-150 hover:bg-white/8 hover:text-rail-text"
               >
-                <LogOut className="size-[1.125rem] shrink-0 text-rail-muted" />
-                {!isCollapsed ? (
-                  <span>Sign out</span>
-                ) : (
-                  <span className="sr-only">Sign out</span>
-                )}
+                <LogOut className="size-[1.125rem]" />
               </button>
             </form>
           </div>
@@ -163,7 +167,9 @@ export function Sidebar({
  * The balance card pinned above the account links.
  *
  * It answers the two questions a customer has between jobs — "what have I
- * got left" and "where do I get more" — without opening a page. Credits are
+ * got left" and "where do I get more" — without leaving the page they are
+ * on: "Top up" opens the top-up dialog rather than navigating to the credits
+ * page. Credits are
  * spent at one per started minute of source video, so the balance is also
  * shown as the amount of recording it covers; that is a fact about the
  * pricing, not a forecast.
@@ -175,10 +181,14 @@ function BalanceCard({
   balance,
   collapsed,
   onNavigate,
+  onTopUp,
 }: {
   balance: CreditBalance | null;
   collapsed: boolean;
+  /** Closes the mobile drawer. */
   onNavigate: () => void;
+  /** Opens the top-up dialog. */
+  onTopUp: () => void;
 }) {
   const available = balance?.available ?? null;
   const minutes = available ?? 0;
@@ -191,19 +201,26 @@ function BalanceCard({
 
   if (collapsed) {
     return (
-      <Link
-        href="/dashboard/credits#top-up"
-        onClick={onNavigate}
-        title={available === null ? "Credits" : `${formatCredits(available)} credits`}
-        className="mb-2 flex h-10 items-center justify-center rounded-control bg-rail-raised text-sm font-semibold tabular-nums text-rail-text transition-colors duration-150 hover:bg-white/12"
+      <button
+        type="button"
+        onClick={() => {
+          onNavigate();
+          onTopUp();
+        }}
+        title={
+          available === null ? "Credits" : `${formatCredits(available)} credits`
+        }
+        className="mb-2 flex h-10 w-full items-center justify-center rounded-control bg-rail-raised text-sm font-semibold tabular-nums text-rail-text transition-colors duration-150 hover:bg-white/12"
       >
-        <span aria-hidden="true">{available === null ? "—" : formatCredits(available)}</span>
+        <span aria-hidden="true">
+          {available === null ? "—" : formatCredits(available)}
+        </span>
         <span className="sr-only">
           {available === null
-            ? "Credit balance unavailable"
+            ? "Credit balance unavailable. Top up."
             : `${formatCredits(available)} credits available. Top up.`}
         </span>
-      </Link>
+      </button>
     );
   }
 
@@ -226,14 +243,17 @@ function BalanceCard({
           {formatCredits(balance.reserved)} held by running jobs
         </p>
       ) : null}
-      <Link
-        href="/dashboard/credits#top-up"
-        onClick={onNavigate}
+      <button
+        type="button"
+        onClick={() => {
+          onNavigate();
+          onTopUp();
+        }}
         className="mt-3 flex h-9 w-full items-center justify-center gap-1.5 rounded-control bg-violet text-sm font-medium text-white transition-colors duration-150 hover:bg-violet-hover"
       >
         <Plus className="size-3.5" />
         Top up
-      </Link>
+      </button>
     </div>
   );
 }

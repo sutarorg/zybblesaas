@@ -11,6 +11,7 @@ import type { Account, CreditBalance } from "@/lib/dashboard/types";
 import { Sidebar } from "./Sidebar";
 import { CommandSearch } from "./CommandSearch";
 import { ChatWidget } from "./ChatWidget";
+import { TopUpProvider } from "./TopUpModal";
 import {
   Alert,
   ChevronRight,
@@ -124,7 +125,7 @@ export function DashboardShell({
     };
   }, [mobileOpen]);
 
-  return (
+  const shell = (
     // `relative` is load-bearing. Visually hidden controls (`sr-only`) are
     // absolutely positioned, and without a positioned ancestor here their
     // containing block would be the page itself: they would escape this
@@ -235,6 +236,10 @@ export function DashboardShell({
       <ChatWidget email={account?.email} />
     </div>
   );
+
+  // The dialog is mounted once, here, so the rail's balance card and any page
+  // that is short of credits can open it without leaving what they are doing.
+  return <TopUpProvider balance={balance}>{shell}</TopUpProvider>;
 }
 
 /**
@@ -260,8 +265,8 @@ function BackendNotice() {
           </strong>{" "}
           <span className="text-body">
             {pending} are wired in the backend phase. Every screen below is the
-            real interface showing its genuine empty state; no example
-            projects, clips, jobs, payments or balances have been invented.
+            real interface showing its genuine empty state; no example projects,
+            clips, jobs, payments or balances have been invented.
           </span>
         </p>
       </div>

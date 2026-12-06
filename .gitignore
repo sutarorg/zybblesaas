@@ -44,3 +44,6 @@ next-env.d.ts
 
 # local QA scratch (Playwright harness, screenshots) — never committed
 /.cache/
+
+# QA connector downloads (reference screenshots) — never committed
+/google_drive/
