@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import type { CSSProperties, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import type {
@@ -17,9 +18,11 @@ import type {
  * colour, case, words per line — and is labelled as a preview wherever it
  * appears. It is never presented as the finished clip.
  *
- * No footage is used. The frame is an empty studio gradient, because a
- * picture of a person behind a caption would suggest a result this page
- * cannot promise.
+ * No footage is used by the preset tiles: their frame is an empty studio
+ * gradient, because a picture of a person behind a caption would suggest a
+ * result this page cannot promise. The one place a picture does appear is
+ * the "Sample clip" panel, which shows a generated still that belongs to
+ * nobody — labelled as a sample, never as a finished clip.
  */
 
 const WORDS = ["The", "best", "part?", "Nobody", "saw", "it", "coming."];
@@ -29,13 +32,22 @@ const HOOK_TEXT = "Wait for it";
 
 const GRADIENT = "linear-gradient(90deg, #FACC15 0%, #EC4899 55%, #22D3EE 100%)";
 
-/** The empty frame every preview is drawn on. */
+/** The frame every preview is drawn on. */
 export function PreviewFrame({
   aspect,
+  backdrop,
+  backdropAlt = "",
   children,
   className,
 }: {
   aspect: string;
+  /**
+   * A picture to draw behind the text. Only the sample clip supplies one;
+   * without it the frame is the empty studio gradient.
+   */
+  backdrop?: string;
+  /** What the picture shows. Decorative frames pass an empty string. */
+  backdropAlt?: string;
   children?: ReactNode;
   className?: string;
 }) {
@@ -55,11 +67,30 @@ export function PreviewFrame({
         className,
       )}
     >
-      {/* A soft key light, so the frame reads as a picture rather than a box. */}
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-1/4 left-1/2 h-2/3 w-4/5 -translate-x-1/2 rounded-pill bg-white/8 blur-2xl"
-      />
+      {backdrop ? (
+        <>
+          <Image
+            src={backdrop}
+            alt={backdropAlt}
+            fill
+            sizes="(min-width: 1280px) 30rem, 100vw"
+            className="object-cover"
+          />
+          {/* A scrim, so a headline or caption stays readable over any part
+              of the picture — the same thing a clip editor does before
+              burning text over footage. */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/40 via-black/10 to-black/35"
+          />
+        </>
+      ) : (
+        /* A soft key light, so the frame reads as a picture rather than a box. */
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-1/4 left-1/2 h-2/3 w-4/5 -translate-x-1/2 rounded-pill bg-white/8 blur-2xl"
+        />
+      )}
       {children}
     </div>
   );
@@ -334,6 +365,8 @@ const POSITION_CLASS = {
  */
 export function ClipPreview({
   aspect,
+  backdrop,
+  backdropAlt,
   caption,
   captionPreset,
   captionStyle,
@@ -342,6 +375,9 @@ export function ClipPreview({
   className,
 }: {
   aspect: string;
+  /** A picture to draw behind the text; see `PreviewFrame`. */
+  backdrop?: string;
+  backdropAlt?: string;
   caption: boolean;
   captionPreset: CaptionPreset;
   captionStyle: CaptionStyle;
@@ -350,7 +386,12 @@ export function ClipPreview({
   className?: string;
 }) {
   return (
-    <PreviewFrame aspect={aspect} className={className}>
+    <PreviewFrame
+      aspect={aspect}
+      backdrop={backdrop}
+      backdropAlt={backdropAlt}
+      className={className}
+    >
       {hook ? (
         <div
           className={cn(

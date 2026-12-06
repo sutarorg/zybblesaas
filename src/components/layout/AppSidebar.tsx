@@ -118,6 +118,7 @@ export function AppSidebar({
   onCloseMobile,
   onOpenSearch,
   tone = "light",
+  navigationScrollbar = "thin",
 }: {
   id: string;
   /** Accessible name of the rail, e.g. "Dashboard". */
@@ -140,6 +141,13 @@ export function AppSidebar({
   onCloseMobile: () => void;
   onOpenSearch: () => void;
   tone?: AppSidebarTone;
+  /**
+   * Whether the section list shows a scrollbar when it is taller than the
+   * rail. `hidden` leaves it scrollable — by wheel, trackpad and keyboard —
+   * but draws no bar, for a rail whose sections are short enough that a bar
+   * is noise rather than information.
+   */
+  navigationScrollbar?: "thin" | "hidden";
 }) {
   const pathname = usePathname();
   const t = TONES[tone];
@@ -194,8 +202,11 @@ export function AppSidebar({
         {/* The rail itself never scrolls. Brand, search and the pinned footer
             stay where they are and only the section list moves, so the
             account controls at the bottom cannot be pushed off-screen by a
-            long navigation on a short window. */}
-        <div className="flex h-full flex-col overflow-hidden">
+            long navigation on a short window. `overflow-clip` rather than
+            `overflow-hidden`: a hidden box is still a scroll container and
+            the browser would scroll it to reveal a focused link further
+            down the list, which slid the brand and the footer out of view. */}
+        <div className="flex h-full flex-col overflow-clip">
           {/* ---- brand + controls ----
                Collapsed, the rail is too narrow for the wordmark and the
                toggle to share a row, so the toggle moves to its own centred
@@ -312,7 +323,12 @@ export function AppSidebar({
           {/* ---- groups ---- */}
           <nav
             aria-label={navLabel}
-            className="thin-scrollbar min-h-0 flex-1 overflow-y-auto px-3 pb-4"
+            className={cn(
+              navigationScrollbar === "hidden"
+                ? "no-scrollbar"
+                : "thin-scrollbar",
+              "min-h-0 flex-1 overflow-y-auto px-3 pb-4",
+            )}
           >
             {groups.map((group) => (
               <div key={group.id} className="mt-4 first:mt-2">

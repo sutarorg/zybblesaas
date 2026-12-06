@@ -12,7 +12,6 @@ import {
   Folder,
   Home,
   Layers,
-  LifeBuoy,
   LogOut,
   Plus,
   Receipt,
@@ -80,6 +79,7 @@ export function Sidebar({
       mobileOpen={mobileOpen}
       onCloseMobile={onCloseMobile}
       onOpenSearch={onOpenSearch}
+      navigationScrollbar="hidden"
       footer={({ collapsed: isCollapsed, onCloseMobile: close }) => (
         <>
           <BalanceCard
@@ -89,22 +89,9 @@ export function Sidebar({
             onTopUp={() => openTopUp()}
           />
 
-          <Link
-            href="/help-center"
-            onClick={close}
-            title={isCollapsed ? "Help & Support" : undefined}
-            className={cn(
-              "flex h-10 items-center gap-2.5 rounded-control px-2.5 text-base text-rail-muted transition-colors duration-150 hover:bg-white/8 hover:text-rail-text",
-              isCollapsed && "justify-center px-0",
-            )}
-          >
-            <LifeBuoy className="size-[1.125rem] shrink-0 text-rail-muted" />
-            {!isCollapsed ? (
-              <span>Help &amp; Support</span>
-            ) : (
-              <span className="sr-only">Help and Support</span>
-            )}
-          </Link>
+          {/* No help link here. Support is reached from the message box in
+              the corner of every screen, so a second way into it in the rail
+              only took a row away from the account controls. */}
 
           <div
             className={cn(

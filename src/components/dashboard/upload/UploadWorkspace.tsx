@@ -1151,6 +1151,19 @@ function UrlImport({
 
 /* --------------------------------------------------------- the right rail */
 
+/**
+ * The picture the "Sample clip" panel draws the chosen styles on.
+ *
+ * A generated still of a podcast recording: it belongs to nobody, it is not
+ * a customer's footage and it is not a clip the service produced, which is
+ * why the panel says so underneath. It is 16:9 — the shape of the source
+ * video a clip is cut from.
+ */
+const SAMPLE_FRAME = {
+  src: "/images/sample-clip.jpg",
+  alt: "A sample frame from a podcast recording",
+} as const;
+
 function SampleClipPanel({
   params,
   mode,
@@ -1235,46 +1248,51 @@ function SampleClipPanel({
           ) : null}
         </div>
 
-        <div className="mt-4 flex gap-4">
-          <ClipPreview
-            aspect={params.aspect}
-            caption={params.captions}
-            captionPreset={params.captionPreset}
-            captionStyle={params.captionStyle}
-            hook={params.hook}
-            hookStyle={params.hookStyle}
-            className="w-28 shrink-0"
+        <ClipPreview
+          aspect="16:9"
+          backdrop={SAMPLE_FRAME.src}
+          backdropAlt={SAMPLE_FRAME.alt}
+          caption={params.captions}
+          captionPreset={params.captionPreset}
+          captionStyle={params.captionStyle}
+          hook={params.hook}
+          hookStyle={params.hookStyle}
+          className="mt-4 w-full"
+        />
+        <p className="mt-2 text-xs leading-snug text-rail-muted">
+          A sample frame with your styles on it, not your finished clip. Your
+          clips are cut to {params.aspect}.
+        </p>
+
+        <dl className="mt-4 flex flex-col gap-3">
+          <Row
+            label="Video"
+            value={sourceName ?? "Not chosen yet"}
+            title={sourceName}
           />
-          <dl className="flex min-w-0 flex-1 flex-col justify-center gap-3">
-            <Row
-              label="Video"
-              value={sourceName ?? "Not chosen yet"}
-              title={sourceName}
-            />
-            <Row
-              label="Length"
-              value={`${params.minSeconds}–${params.maxSeconds} s`}
-            />
-            <Row
-              label="Rate"
-              value={`${formatCredits(rate)}/min${
-                quality?.value === "high" ? " · High" : ""
-              }`}
-            />
-            <Row
-              label={linked ? "Hold" : "Estimate"}
-              value={
-                estimate
-                  ? `${formatCredits(estimate.reservation)} ${pluralise(
-                      estimate.reservation,
-                      "credit",
-                    )}`
-                  : "—"
-              }
-              strong
-            />
-          </dl>
-        </div>
+          <Row
+            label="Length"
+            value={`${params.minSeconds}–${params.maxSeconds} s`}
+          />
+          <Row
+            label="Rate"
+            value={`${formatCredits(rate)}/min${
+              quality?.value === "high" ? " · High" : ""
+            }`}
+          />
+          <Row
+            label={linked ? "Hold" : "Estimate"}
+            value={
+              estimate
+                ? `${formatCredits(estimate.reservation)} ${pluralise(
+                    estimate.reservation,
+                    "credit",
+                  )}`
+                : "—"
+            }
+            strong
+          />
+        </dl>
 
         <p className="mt-4 text-sm leading-relaxed text-rail-muted">
           {sourceReady
