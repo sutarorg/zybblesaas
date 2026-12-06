@@ -132,7 +132,16 @@ export function DashboardShell({
     // frame's clipping and stretch the document to wherever the last one
     // sits, so the whole shell would scroll behind the column that is meant
     // to be the only thing that moves.
-    <div className="relative h-[100dvh] overflow-hidden bg-canvas">
+    //
+    // `overflow-clip` rather than `overflow-hidden` is load-bearing for the
+    // same reason. A control far down the column has a layout position past
+    // the bottom of this frame, and when the browser reveals a focused
+    // control it walks the scroll containers from the outside in. With
+    // `overflow-hidden` this frame is one — an `overflow: hidden` box still
+    // scrolls when something asks it to — so focusing a clip setting slid
+    // the whole column up and left the rest of the page blank white. `clip`
+    // is not a scroll container, so nothing can move this frame.
+    <div className="relative h-[100dvh] overflow-clip bg-canvas">
       <Sidebar
         collapsed={collapsed}
         onToggleCollapse={toggleCollapse}
