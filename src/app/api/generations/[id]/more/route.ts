@@ -109,7 +109,6 @@ export async function POST(
       clipCount: merged.data.clips,
       clipLengthSeconds: merged.data.maxSeconds,
       elevated: followUp.elevated,
-      quality: merged.data.quality,
       // The earlier job's window is carried forward, so a follow-up cannot
       // silently process and bill a longer part of the video than the job
       // it follows.

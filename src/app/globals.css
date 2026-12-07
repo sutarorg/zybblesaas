@@ -486,6 +486,224 @@
 }
 
 /* ==========================================================================
+   Caption preview — a page of words at a time
+   ==========================================================================
+
+   The caption renderer (`components/dashboard/upload/preview.tsx`) sets five
+   custom properties on each word: when it appears (`--zy-cap-in-at`), when
+   its page leaves (`--zy-cap-out-at`), the transform it arrives from
+   (`--zy-cap-from`), the transform it leaves by (`--zy-cap-to`) and, where
+   the preset picks out the word being spoken, the colours for that
+   (`--zy-cap-active`, `--zy-cap-base`, `--zy-cap-box`). The timeline itself
+   is here, once, for every preset and for both places a caption is drawn.
+
+   Two animations per word, each one loop long. The first reveals the word at
+   its own moment and holds it; the second clears the page at the page's
+   moment. The second is listed after the first, so while it is in effect it
+   wins, and it is filled `forwards` only, so before its delay it does not
+   exist and the first animation's value stands.
+
+   The arithmetic, from CAPTION_TIMING in that file — the test suite
+   recomputes it and fails if the two disagree. One loop is 7s:
+
+     enter         0.16 / 7  =  2.3%
+     exit          0.15 / 7  =  2.1%
+     flicker on    0.06 / 7  =  0.9%
+     flicker dip   0.09 / 7  =  1.3%
+     word current  0.32 / 7  =  4.6%   settles at 0.37s  =  5.3%
+     one-word page 0.75 / 7  = 10.7%   settles at 0.80s  = 11.4%
+
+   The last two rows are the highlight: a word is the current word for one
+   `step`, except on a page of a single word, where it is the current word
+   until the page leaves (7 words → 1s a page → 0.75s visible).
+
+   Without motion the caption is the whole sentence, a page per line, and
+   nothing below applies. */
+.zy-cap {
+  display: grid;
+  grid-template-columns: auto;
+  justify-items: center;
+  align-items: center;
+  text-align: center;
+  line-height: 1.15;
+}
+
+.zy-cap-word--box {
+  position: relative;
+  z-index: 0;
+  padding: 0 0.22em;
+  border-radius: 0.2em;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Every page in the same cell: one page on screen at a time. */
+  .zy-cap {
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .zy-cap-page {
+    grid-area: 1 / 1;
+  }
+
+  .zy-cap-word {
+    animation-name: zy-cap-in, zy-cap-out;
+    animation-duration: var(--zy-cap-cycle, 7s);
+    animation-timing-function: var(--ease-out-soft), linear;
+    animation-iteration-count: infinite;
+    animation-fill-mode: both, forwards;
+    animation-delay: var(--zy-cap-in-at, 0s), var(--zy-cap-out-at, 0s);
+  }
+
+  /* A neon tube catching: on, a blink, then steady. */
+  .zy-cap-word--flicker {
+    animation-name: zy-cap-flicker, zy-cap-out;
+  }
+
+  /* The word being spoken, in the highlight colour; then the caption colour. */
+  .zy-cap-word--active {
+    animation-name: zy-cap-in, zy-cap-out, zy-cap-active;
+    animation-fill-mode: both, forwards, both;
+    animation-delay: var(--zy-cap-in-at, 0s), var(--zy-cap-out-at, 0s),
+      var(--zy-cap-in-at, 0s);
+  }
+
+  .zy-cap-word--flicker.zy-cap-word--active {
+    animation-name: zy-cap-flicker, zy-cap-out, zy-cap-active;
+  }
+
+  .zy-cap-word--one.zy-cap-word--active {
+    animation-name: zy-cap-in, zy-cap-out, zy-cap-active-one;
+  }
+
+  .zy-cap-word--flicker.zy-cap-word--one.zy-cap-word--active {
+    animation-name: zy-cap-flicker, zy-cap-out, zy-cap-active-one;
+  }
+
+  /* The box behind the word being spoken, drawn under the text. */
+  .zy-cap-word--box::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    animation: zy-cap-active-box var(--zy-cap-cycle, 7s) linear infinite both;
+    animation-delay: var(--zy-cap-in-at, 0s);
+  }
+
+  .zy-cap-word--box.zy-cap-word--one::before {
+    animation-name: zy-cap-active-box-one;
+  }
+}
+
+@keyframes zy-cap-in {
+  0% {
+    opacity: 0;
+    transform: var(--zy-cap-from, none);
+  }
+  2.3% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes zy-cap-out {
+  0% {
+    opacity: 1;
+    transform: none;
+  }
+  2.1% {
+    opacity: 0;
+    transform: var(--zy-cap-to, none);
+  }
+  100% {
+    opacity: 0;
+    transform: var(--zy-cap-to, none);
+  }
+}
+
+@keyframes zy-cap-flicker {
+  0% {
+    opacity: 0;
+  }
+  0.9% {
+    opacity: 1;
+  }
+  1.3% {
+    opacity: 0.2;
+  }
+  2.3% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes zy-cap-active {
+  0% {
+    color: var(--zy-cap-active);
+  }
+  4.6% {
+    color: var(--zy-cap-active);
+  }
+  5.3% {
+    color: var(--zy-cap-base);
+  }
+  100% {
+    color: var(--zy-cap-base);
+  }
+}
+
+@keyframes zy-cap-active-one {
+  0% {
+    color: var(--zy-cap-active);
+  }
+  10.7% {
+    color: var(--zy-cap-active);
+  }
+  11.4% {
+    color: var(--zy-cap-base);
+  }
+  100% {
+    color: var(--zy-cap-base);
+  }
+}
+
+@keyframes zy-cap-active-box {
+  0% {
+    background-color: var(--zy-cap-box);
+  }
+  4.6% {
+    background-color: var(--zy-cap-box);
+  }
+  5.3% {
+    background-color: transparent;
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+@keyframes zy-cap-active-box-one {
+  0% {
+    background-color: var(--zy-cap-box);
+  }
+  10.7% {
+    background-color: var(--zy-cap-box);
+  }
+  11.4% {
+    background-color: transparent;
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+/* ==========================================================================
    Motion — every non-essential transition is opt-out aware
    ========================================================================== */
 

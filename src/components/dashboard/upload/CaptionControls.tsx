@@ -19,7 +19,8 @@ import {
   Segmented,
   Toggle,
 } from "./controls";
-import { CaptionPreview, PreviewFrame } from "./preview";
+import { CaptionStage, PreviewFrame } from "./preview";
+import { SAMPLE_FRAME } from "./sample";
 
 /**
  * Burned-in captions: on or off, a preset, and the styling that goes with it.
@@ -89,17 +90,19 @@ export function CaptionControls({
                   className="[&>label]:p-1.5"
                 >
                   <div className="relative mb-2 w-full">
+                    {/* The same picture, the same renderer and the same
+                        motion as the "Sample clip" panel: a tile is that
+                        panel with one preset chosen. */}
                     <PreviewFrame
                       aspect="9:16"
+                      backdrop={SAMPLE_FRAME.src}
+                      backdropAlt=""
                       className="w-full rounded-[0.5rem]"
                     >
-                      <div className="absolute inset-0 flex items-center justify-center px-[8%] [container-type:inline-size]">
-                        <CaptionPreview
-                          preset={preset.value}
-                          style={CAPTION_PRESET_STYLES[preset.value]}
-                          className="text-[0.6875rem]"
-                        />
-                      </div>
+                      <CaptionStage
+                        preset={preset.value}
+                        style={CAPTION_PRESET_STYLES[preset.value]}
+                      />
                     </PreviewFrame>
                     {checked ? (
                       <span
@@ -126,8 +129,8 @@ export function CaptionControls({
                   disabled={disabled}
                 />
                 <p className="mt-1.5 text-xs leading-snug text-muted">
-                  The provider renders these fonts. This page shows the names
-                  in its own typeface.
+                  These are the typefaces the provider burns into the clip,
+                  and the preview above is set in the one you pick.
                 </p>
               </Field>
 

@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useId } from "react";
 import { authClient } from "@/lib/auth/client";
 import { loginSchema, type LoginValues } from "@/lib/auth/schemas";
+import { safeNext } from "@/lib/auth/safe-next";
 import { useAuthForm } from "@/lib/auth/useAuthForm";
 import { Field } from "../Field";
 import { FormStatus } from "../FormStatus";
@@ -17,27 +18,17 @@ const LABELS: Record<string, string> = {
   password: "Password",
 };
 
-/**
- * Email and password. Two fields and one action.
- *
- * Validation is the shared Zod schema; the request goes through `authClient`,
- * which returns the same outcome for an unknown address and a wrong password
- * — the form never learns which, so it cannot leak it.
- *
- * On success the router is both pushed and refreshed: without the refresh,
- * Server Components that were rendered for a signed-out visitor stay on
- * screen until the next full load.
- */
 export function LoginForm() {
   const id = useId();
   const router = useRouter();
+  const searchParams = useSearchParams();
 
   const form = useAuthForm({
     schema: loginSchema,
     initialValues: { email: "", password: "" } satisfies LoginValues,
     onSubmit: (values) => authRequest(() => authClient.signIn(values)),
     onSuccess: () => {
-      router.push("/dashboard");
+      router.push(safeNext(searchParams.get("next")));
       router.refresh();
     },
   });

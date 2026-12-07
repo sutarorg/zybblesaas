@@ -1,18 +1,21 @@
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { logServerError } from "@/lib/api/log";
+import { can } from "@/lib/admin/permissions";
+import type { AdminRole } from "@/lib/admin/types";
 
 /**
  * Request authorization.
  *
  * Every route handler and every server action goes through one of these
- * before it touches data. The proxy refreshes sessions and redirects
- * unauthenticated visitors away from private pages — but as Next.js
- * documents, and as CVE-2025-29927 made expensive, **the proxy is a
- * redirect for convenience, not an authorization boundary.** A matcher that
- * stops covering a path, or a Server Action that moves to a different
- * route, silently removes that coverage. So the check lives here too, and
- * here is the one that matters.
+ * before it touches data. There is no proxy in front of the application:
+ * the dashboard and the administration panel are gated in their layouts,
+ * which call the functions below. That is deliberate — as Next.js
+ * documents, and as CVE-2025-29927 made expensive, **a proxy is a redirect
+ * for convenience, not an authorization boundary.** A matcher that stops
+ * covering a path, or a Server Action that moves to a different route,
+ * silently removes that coverage. So the check lives here, and here is the
+ * one that matters.
  *
  * The three things it refuses to trust:
  *
@@ -143,15 +146,48 @@ export async function requireActiveUser(): Promise<AuthenticatedUser> {
 }
 
 export type AdminIdentity = AuthenticatedUser & {
-  /** The privilege tier. Decides whether the panel is reachable at all. */
-  role: "user" | "admin" | "super_admin";
+  /**
+   * The privilege tier. Decides whether the panel is reachable at all, so
+   * an identity that exists here is never a plain `user`: the query that
+   * produces it only reads `admin` and `super_admin` grants.
+   */
+  role: "admin" | "super_admin";
   /**
    * The administrator's job function. This is what `lib/admin/permissions.ts`
    * evaluates against — the tier says they may enter, this says what they may
    * do once inside.
    */
-  operationalRole: string | null;
+  operationalRole: AdminRole;
 };
+
+/** The job functions an `admin_roles.operational_role` may hold. */
+const OPERATIONAL_ROLES: AdminRole[] = [
+  "owner",
+  "finance",
+  "support",
+  "content",
+  "auditor",
+];
+
+/**
+ * Maps an `admin_roles` row onto the job function the permission model is
+ * written against.
+ *
+ * A `super_admin` holds every permission, so `owner` describes them
+ * accurately whatever the column says. An `admin` is taken at their word;
+ * the database requires the column to be set for anyone who is not a plain
+ * user (0013), and a value outside the five roles is treated as the
+ * least-privileged one rather than trusted.
+ */
+export function operationalRoleFor(row: {
+  role: string;
+  operational_role: string | null;
+}): AdminRole {
+  if (row.role === "super_admin") return "owner";
+  return OPERATIONAL_ROLES.includes(row.operational_role as AdminRole)
+    ? (row.operational_role as AdminRole)
+    : "auditor";
+}
 
 /**
  * Resolves the caller and their administrative role.
@@ -160,9 +196,32 @@ export type AdminIdentity = AuthenticatedUser & {
  * It is not read from the profile, not from a request header and not from
  * anything the browser can set — which is the entire point of keeping it in
  * a separate table.
+ *
+ * A person may hold more than one active grant — the unique index is on
+ * (user, role), not on user — so the rows are read as a list and the
+ * highest tier wins. Asking for "the" row with `maybeSingle()` turns two
+ * grants into a 503 for someone who is, if anything, over-qualified.
  */
-export async function requireAdmin(): Promise<AdminIdentity> {
-  const user = await requireUser();
+/**
+ * The outcome of asking whether the visitor may see the administration
+ * panel, without throwing.
+ *
+ * The panel's layout has to tell three visitors apart — nobody signed in,
+ * somebody signed in without a grant, and an administrator — and render a
+ * different page for each. `requireAdmin` answers with an exception, which
+ * is right for a route handler and wrong for a layout that wants to draw
+ * something. Both read the same rows; neither trusts the browser.
+ */
+export type AdminAccess =
+  | { state: "signed_out" }
+  | { state: "forbidden" }
+  | { state: "unavailable" }
+  | { state: "admin"; identity: AdminIdentity };
+
+export async function resolveAdmin(): Promise<AdminAccess> {
+  const user = await currentUser();
+  if (!user) return { state: "signed_out" };
+
   const supabase = createAdminClient();
 
   const { data, error } = await supabase
@@ -170,27 +229,48 @@ export async function requireAdmin(): Promise<AdminIdentity> {
     .select("role, operational_role")
     .eq("user_id", user.id)
     .eq("is_active", true)
-    .maybeSingle();
+    .in("role", ["admin", "super_admin"])
+    .limit(2);
 
-  if (error) {
-    throw new AuthError(
-      "unavailable",
-      "Could not verify administrative access. Try again.",
-    );
-  }
+  if (error) return { state: "unavailable" };
 
-  if (!data || (data.role !== "admin" && data.role !== "super_admin")) {
-    throw new AuthError(
-      "forbidden",
-      "This action is restricted to administrators.",
-    );
-  }
+  const grants = data ?? [];
+  const grant =
+    grants.find((row) => row.role === "super_admin") ?? grants[0] ?? null;
+
+  if (!grant) return { state: "forbidden" };
 
   return {
-    ...user,
-    role: data.role as AdminIdentity["role"],
-    operationalRole: data.operational_role,
+    state: "admin",
+    identity: {
+      ...user,
+      role: grant.role as AdminIdentity["role"],
+      operationalRole: operationalRoleFor(grant),
+    },
   };
+}
+
+export async function requireAdmin(): Promise<AdminIdentity> {
+  const access = await resolveAdmin();
+  switch (access.state) {
+    case "admin":
+      return access.identity;
+    case "signed_out":
+      throw new AuthError(
+        "unauthenticated",
+        "You need to be signed in to do that.",
+      );
+    case "forbidden":
+      throw new AuthError(
+        "forbidden",
+        "This action is restricted to administrators.",
+      );
+    case "unavailable":
+      throw new AuthError(
+        "unavailable",
+        "Could not verify administrative access. Try again.",
+      );
+  }
 }
 
 export async function requireSuperAdmin(): Promise<AdminIdentity> {
@@ -199,6 +279,31 @@ export async function requireSuperAdmin(): Promise<AdminIdentity> {
     throw new AuthError(
       "forbidden",
       "This action is restricted to the owner.",
+    );
+  }
+  return identity;
+}
+
+/**
+ * Resolves the caller and confirms their role holds a permission.
+ *
+ * The panel has always described itself as role-based; this is where that
+ * becomes true. Every administrative route names the permission it needs,
+ * so a support agent cannot move money and a finance operator cannot
+ * suspend an account by calling the endpoint directly — the same answer
+ * the interface gives them, enforced where it matters.
+ *
+ * A permission id that does not exist is refused rather than allowed: a
+ * typo in a route must fail closed.
+ */
+export async function requirePermission(
+  permissionId: string,
+): Promise<AdminIdentity> {
+  const identity = await requireAdmin();
+  if (!can(identity.operationalRole, permissionId)) {
+    throw new AuthError(
+      "forbidden",
+      "Your role does not allow that action.",
     );
   }
   return identity;

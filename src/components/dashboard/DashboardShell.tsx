@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { cn } from "@/lib/cn";
 import { resolveRoute } from "@/content/dashboard-nav";
-import { DASHBOARD_BACKEND } from "@/lib/dashboard/capabilities";
+import type { BackendStatus } from "@/lib/dashboard/capabilities";
 import { formatCredits } from "@/lib/dashboard/format";
 import type { Account, CreditBalance } from "@/lib/dashboard/types";
 import { Sidebar } from "./Sidebar";
@@ -76,12 +76,15 @@ const collapseStore = {
 export function DashboardShell({
   balance,
   account,
+  backend,
   children,
 }: {
   /** The customer's credit balance, or null when it could not be read. */
   balance: CreditBalance | null;
   /** The signed-in customer, or null when there is no session. */
   account: Account | null;
+  /** What is configured, as the server read its own environment. */
+  backend: BackendStatus;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -235,7 +238,7 @@ export function DashboardShell({
         </header>
 
         {/* ---- build notice ---- */}
-        {!DASHBOARD_BACKEND.ready ? <BackendNotice /> : null}
+        {!backend.ready ? <BackendNotice backend={backend} /> : null}
 
         <div className="flex-1 px-4 py-6 pb-24 sm:px-6 lg:px-8 lg:py-8">
           <div className="mx-auto w-full max-w-[92rem]">{children}</div>
@@ -258,8 +261,8 @@ export function DashboardShell({
  * the truth is "there is no account". One honest notice is better than
  * thirteen hedged pages.
  */
-function BackendNotice() {
-  const pending = Object.values(DASHBOARD_BACKEND.services)
+function BackendNotice({ backend }: { backend: BackendStatus }) {
+  const pending = Object.values(backend.services)
     .filter((service) => !service.connected)
     .map((service) => service.name)
     .join(", ");
@@ -273,9 +276,10 @@ function BackendNotice() {
             Interface preview — no account is connected.
           </strong>{" "}
           <span className="text-body">
-            {pending} are wired in the backend phase. Every screen below is the
-            real interface showing its genuine empty state; no example projects,
-            clips, jobs, payments or balances have been invented.
+            {pending} {pending.length === 1 ? "is" : "are"} not configured, so
+            every screen below is the real interface showing its genuine empty
+            state; no example projects, clips, jobs, payments or balances have
+            been invented.
           </span>
         </p>
       </div>

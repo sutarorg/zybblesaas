@@ -186,6 +186,15 @@ export async function grantCredits(args: {
   description: string;
   checkoutOrderId?: string;
   metadata?: Json;
+  /**
+   * Who made the movement and why. The ledger requires both on a
+   * promotional grant — `grant_credits` refuses one without them — and
+   * stores them on a refund reversal when they are given. A purchase is a
+   * system entry and carries neither.
+   */
+  reason?: string;
+  actorId?: string;
+  actorRole?: string;
 }): Promise<LedgerResult<{ granted: number }>> {
   const supabase = createAdminClient();
   const { data, error } = await supabase.rpc("grant_credits", {
@@ -196,6 +205,9 @@ export async function grantCredits(args: {
     p_description: args.description,
     p_checkout_order_id: args.checkoutOrderId ?? null,
     p_metadata: args.metadata ?? {},
+    p_reason: args.reason ?? null,
+    p_actor_id: args.actorId ?? null,
+    p_actor_role: args.actorRole ?? null,
   });
 
   if (error) {

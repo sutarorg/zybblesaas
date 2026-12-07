@@ -117,7 +117,7 @@ export const CLIPSDK = {
     { value: "Poppins", label: "Poppins" },
   ],
 
-  /** `caption_style.position` and `hook.position`. */
+  /** `caption_style.position`. */
   positions: [
     { value: "top", label: "Top" },
     { value: "middle", label: "Middle" },
@@ -125,7 +125,7 @@ export const CLIPSDK = {
     { value: "bottom", label: "Bottom" },
   ],
 
-  /** `caption_style.size` and `hook.size`, as a multiple of the default. */
+  /** `caption_style.size`, as a multiple of the default. */
   size: { min: 0.5, max: 2, step: 0.05, default: 1 },
 
   /** `caption_style.max_words` — words on one caption line. */
@@ -146,7 +146,15 @@ export const CLIPSDK = {
     { value: "gradient", label: "Gradient" },
   ],
 
-  /** `hook.template` — the starting look of the on-screen headline. */
+  /* ------------------------------------------------------------- legacy
+     The headline (`hook`) and the encoding-quality controls were removed
+     from the upload screen: a new job never carries either. They are kept
+     here, and only here, so a job stored while they existed can still be
+     read and labelled — a historical record must not be rewritten or shown
+     as `undefined`. Nothing in the form, the schema for a new job or the
+     provider request reads these. */
+
+  /** `hook.template` on a job stored before the headline control was removed. */
   hookTemplates: [
     { value: "classic", label: "Classic" },
     { value: "outline", label: "Outline" },
@@ -154,22 +162,12 @@ export const CLIPSDK = {
     { value: "banner", label: "Banner" },
     { value: "pill", label: "Pill" },
   ],
-  defaultHookTemplate: "classic",
 
-  /** `hook.seconds` — how long the headline stays up. Null is the whole clip. */
-  hookSeconds: [
-    { value: 3, label: "3 s" },
-    { value: 5, label: "5 s" },
-    { value: 10, label: "10 s" },
-    { value: null, label: "Whole clip" },
-  ],
-
-  /** `quality` — `high` bills at 1.5× the job's price. */
+  /** `quality` on a job stored before the quality control was removed. */
   qualities: [
     { value: "standard", label: "Standard" },
     { value: "high", label: "High" },
   ],
-  defaultQuality: "standard",
 
   /** The provider's own colour pattern: hex (3 or 6 digits) or a name. */
   colorPattern: "^(#?[0-9a-fA-F]{3}|#?[0-9a-fA-F]{6}|[a-zA-Z]+)$",
@@ -430,7 +428,11 @@ export type CaptionStyle = {
   popIn: boolean;
 };
 
-/** The on-screen headline. Every field maps to one `hook` key. */
+/**
+ * The on-screen headline, as stored on a job from before the headline
+ * control was removed. Every field maps to one `hook` key. Read-only: a new
+ * job is always sent with `hook: false`.
+ */
 export type HookStyle = {
   template: HookTemplate;
   font: FontValue;
@@ -443,6 +445,7 @@ export type HookStyle = {
   seconds: number | null;
 };
 
+/** The settings a job is started with. */
 export type GenerationParams = {
   clips: number;
   minSeconds: number;
@@ -461,12 +464,6 @@ export type GenerationParams = {
   captionsCustomised: boolean;
   /** Bleep swear words in the audio and star them out on screen. */
   bleep: boolean;
-  /** Burn each clip's title in as a headline. */
-  hook: boolean;
-  hookStyle: HookStyle;
-  /** True once a customer has changed a headline control. */
-  hookCustomised: boolean;
-  quality: QualityValue;
   language: string;
   prompt: string;
   /**
@@ -474,6 +471,25 @@ export type GenerationParams = {
    * Only that part is transcribed and billed.
    */
   firstSeconds: number | null;
+};
+
+/**
+ * The settings as they are stored on a generation row.
+ *
+ * `generations.params` is written once, by whatever version of the form was
+ * current when the job started, and is never rewritten. A job from before
+ * the headline and quality controls were removed carries `hook`,
+ * `hookStyle`, `hookCustomised` and `quality`; a job started today carries
+ * none of them. Both read through this type, so a historical job shows what
+ * it was actually run with instead of being flattened onto today's defaults.
+ */
+export type StoredGenerationParams = GenerationParams & {
+  /** Burn each clip's title in as a headline. Absent on a job started today. */
+  hook?: boolean;
+  hookStyle?: HookStyle;
+  hookCustomised?: boolean;
+  /** `high` billed at 1.5× the job's price. Absent on a job started today. */
+  quality?: QualityValue;
 };
 
 /**
@@ -583,63 +599,6 @@ export const CAPTION_PRESET_STYLES: Record<CaptionPreset, CaptionStyle> = {
   },
 };
 
-/**
- * The style each headline template starts from.
- *
- * As with the caption presets, the provider owns the real defaults; these are
- * what the form shows and what is sent when the customer picks a template.
- * They follow how each template is drawn in the provider's own interface:
- * classic is black on a white box, outline has no box at all, sticky note is
- * black on yellow, banner is white on red and pill is white on black.
- */
-export const HOOK_TEMPLATE_STYLES: Record<HookTemplate, HookStyle> = {
-  classic: {
-    template: "classic",
-    font: "Montserrat",
-    position: "top",
-    textColor: "#000000",
-    backgroundColor: "#FFFFFF",
-    size: 1,
-    seconds: 5,
-  },
-  outline: {
-    template: "outline",
-    font: "Montserrat",
-    position: "top",
-    textColor: "#FFFFFF",
-    backgroundColor: null,
-    size: 1,
-    seconds: 5,
-  },
-  sticky: {
-    template: "sticky",
-    font: "Montserrat",
-    position: "top",
-    textColor: "#000000",
-    backgroundColor: "#FFE14D",
-    size: 1,
-    seconds: 5,
-  },
-  banner: {
-    template: "banner",
-    font: "Anton",
-    position: "top",
-    textColor: "#FFFFFF",
-    backgroundColor: "#EF4444",
-    size: 1,
-    seconds: 5,
-  },
-  pill: {
-    template: "pill",
-    font: "Poppins",
-    position: "top",
-    textColor: "#FFFFFF",
-    backgroundColor: "#000000",
-    size: 1,
-    seconds: 5,
-  },
-};
-
 export const DEFAULT_PARAMS: GenerationParams = {
   clips: CLIPSDK.clips.default,
   minSeconds: CLIPSDK.minSeconds.default,
@@ -651,10 +610,6 @@ export const DEFAULT_PARAMS: GenerationParams = {
   captionStyle: CAPTION_PRESET_STYLES[CLIPSDK.defaultCaptionPreset],
   captionsCustomised: false,
   bleep: false,
-  hook: true,
-  hookStyle: HOOK_TEMPLATE_STYLES[CLIPSDK.defaultHookTemplate],
-  hookCustomised: false,
-  quality: CLIPSDK.defaultQuality,
   language: "",
   prompt: "",
   firstSeconds: null,
@@ -706,84 +661,78 @@ const nullableColor = (label: string) => color(label).nullable();
  * `POST /api/generations` validates with the same schema before anything is
  * reserved — so the two cannot drift and a crafted request cannot reach the
  * provider with values the form would have refused.
+ *
+ * It is strict: a key the form does not produce is refused rather than
+ * ignored. That is what keeps the removed controls removed — a request
+ * carrying `quality: "high"` or `hook: true` is rejected at the edge, so
+ * the 1.5× multiplier and the headline cannot come back through a crafted
+ * body. Stored rows are read with `storedParamsSchema` instead.
  */
+const paramsShape = {
+  clips: z
+    .number()
+    .int()
+    .min(CLIPSDK.clips.min)
+    .max(CLIPSDK.clips.max),
+  minSeconds: z
+    .number()
+    .int()
+    .min(CLIPSDK.minSeconds.min)
+    .max(CLIPSDK.minSeconds.max),
+  maxSeconds: z
+    .number()
+    .int()
+    .min(CLIPSDK.maxSeconds.min)
+    .max(CLIPSDK.maxSeconds.max),
+  aspect: z.enum(aspectValues),
+  reframe: z.enum(reframeValues),
+  captions: z.boolean(),
+  captionPreset: z.enum(presetValues),
+  captionStyle: z.object({
+    font: z.enum(fontValues),
+    position: z.enum(positionValues),
+    maxWords: z
+      .number()
+      .int()
+      .min(CLIPSDK.maxWords.min)
+      .max(CLIPSDK.maxWords.max),
+    uppercase: z.boolean(),
+    textColor: color("Text colour"),
+    highlightColor: color("Highlight colour"),
+    outlineColor: color("Outline colour"),
+    size: z
+      .number()
+      .min(CLIPSDK.size.min)
+      .max(CLIPSDK.size.max),
+    keywordColor: nullableColor("Key word colour"),
+    popIn: z.boolean(),
+  }),
+  captionsCustomised: z.boolean(),
+  bleep: z.boolean(),
+  language: z
+    .string()
+    .refine(
+      (value) =>
+        value === "" ||
+        CLIPSDK.languages.some((entry) => entry.value === value),
+      "Choose a supported language, or detect automatically.",
+    ),
+  prompt: z.string().max(CLIPSDK.promptMaxLength),
+  // Optional on the wire and null in the type: a job stored before this
+  // setting existed has no value for it, and must still read back exactly
+  // as it was sent.
+  firstSeconds: z
+    .number()
+    .int()
+    .min(CLIPSDK.firstSeconds.min)
+    .max(CLIPSDK.firstSeconds.max)
+    .nullable()
+    .default(null),
+};
+
+/** What a job may be started with. Strict — see above. */
 export const generationParamsSchema = z
-  .object({
-    clips: z
-      .number()
-      .int()
-      .min(CLIPSDK.clips.min)
-      .max(CLIPSDK.clips.max),
-    minSeconds: z
-      .number()
-      .int()
-      .min(CLIPSDK.minSeconds.min)
-      .max(CLIPSDK.minSeconds.max),
-    maxSeconds: z
-      .number()
-      .int()
-      .min(CLIPSDK.maxSeconds.min)
-      .max(CLIPSDK.maxSeconds.max),
-    aspect: z.enum(aspectValues),
-    reframe: z.enum(reframeValues),
-    captions: z.boolean(),
-    captionPreset: z.enum(presetValues),
-    captionStyle: z.object({
-      font: z.enum(fontValues),
-      position: z.enum(positionValues),
-      maxWords: z
-        .number()
-        .int()
-        .min(CLIPSDK.maxWords.min)
-        .max(CLIPSDK.maxWords.max),
-      uppercase: z.boolean(),
-      textColor: color("Text colour"),
-      highlightColor: color("Highlight colour"),
-      outlineColor: color("Outline colour"),
-      size: z
-        .number()
-        .min(CLIPSDK.size.min)
-        .max(CLIPSDK.size.max),
-      keywordColor: nullableColor("Key word colour"),
-      popIn: z.boolean(),
-    }),
-    captionsCustomised: z.boolean(),
-    bleep: z.boolean(),
-    hook: z.boolean(),
-    hookCustomised: z.boolean(),
-    hookStyle: z.object({
-      template: z.enum(templateValues),
-      font: z.enum(fontValues),
-      position: z.enum(positionValues),
-      textColor: color("Headline text colour"),
-      backgroundColor: nullableColor("Headline background colour"),
-      size: z
-        .number()
-        .min(CLIPSDK.size.min)
-        .max(CLIPSDK.size.max),
-      seconds: z.number().int().min(1).max(90).nullable(),
-    }),
-    quality: z.enum(qualityValues),
-    language: z
-      .string()
-      .refine(
-        (value) =>
-          value === "" ||
-          CLIPSDK.languages.some((entry) => entry.value === value),
-        "Choose a supported language, or detect automatically.",
-      ),
-    prompt: z.string().max(CLIPSDK.promptMaxLength),
-    // Optional on the wire and null in the type: a job stored before this
-    // setting existed has no value for it, and must still read back exactly
-    // as it was sent.
-    firstSeconds: z
-      .number()
-      .int()
-      .min(CLIPSDK.firstSeconds.min)
-      .max(CLIPSDK.firstSeconds.max)
-      .nullable()
-      .default(null),
-  })
+  .strictObject(paramsShape)
   .refine((value) => value.maxSeconds >= value.minSeconds + CLIPSDK.durationGap, {
     message: `Longest must be at least ${CLIPSDK.durationGap} seconds more than shortest.`,
     path: ["maxSeconds"],
@@ -794,6 +743,48 @@ export const generationParamsSchema = z
     {
       // The provider refuses a window shorter than the shortest clip asked
       // for: it could not produce one.
+      message: "The part of the video to use must be at least as long as the shortest clip.",
+      path: ["firstSeconds"],
+    },
+  );
+
+/**
+ * What a stored `generations.params` value may contain.
+ *
+ * The current shape plus the four keys a job from before the headline and
+ * quality controls were removed carries. Optional, so a row written today
+ * reads back unchanged; validated, so a row written then is not trusted
+ * blindly either.
+ */
+export const storedParamsSchema = z
+  .object({
+    ...paramsShape,
+    hook: z.boolean().optional(),
+    hookCustomised: z.boolean().optional(),
+    hookStyle: z
+      .object({
+        template: z.enum(templateValues),
+        font: z.enum(fontValues),
+        position: z.enum(positionValues),
+        textColor: color("Headline text colour"),
+        backgroundColor: nullableColor("Headline background colour"),
+        size: z
+          .number()
+          .min(CLIPSDK.size.min)
+          .max(CLIPSDK.size.max),
+        seconds: z.number().int().min(1).max(90).nullable(),
+      })
+      .optional(),
+    quality: z.enum(qualityValues).optional(),
+  })
+  .refine((value) => value.maxSeconds >= value.minSeconds + CLIPSDK.durationGap, {
+    message: `Longest must be at least ${CLIPSDK.durationGap} seconds more than shortest.`,
+    path: ["maxSeconds"],
+  })
+  .refine(
+    (value) =>
+      value.firstSeconds === null || value.firstSeconds >= value.minSeconds,
+    {
       message: "The part of the video to use must be at least as long as the shortest clip.",
       path: ["firstSeconds"],
     },
@@ -829,14 +820,6 @@ export function isCaptionStyleCustomised(
   );
 }
 
-/** True when the headline style has been changed away from its template. */
-export function isHookStyleCustomised(style: HookStyle): boolean {
-  const base = HOOK_TEMPLATE_STYLES[style.template];
-  return (Object.keys(base) as Array<keyof HookStyle>).some(
-    (key) => base[key] !== style[key],
-  );
-}
-
 /**
  * Coerces a stored `params` value into the current shape.
  *
@@ -847,9 +830,25 @@ export function isHookStyleCustomised(style: HookStyle): boolean {
  * older shape is mapped onto the fields it corresponds to. Anything that
  * still does not validate falls back to the defaults rather than being
  * shown as `undefined`.
+ *
+ * The result is what a new job may be started with, so the keys that only a
+ * historical row carries are dropped — a follow-up job reuses the earlier
+ * job's settings, and the headline and the quality multiplier are not
+ * settings any more.
  */
 export function normaliseParams(raw: unknown): GenerationParams {
-  const parsed = generationParamsSchema.safeParse(raw);
+  return currentParams(readStoredParams(raw));
+}
+
+/**
+ * The stored settings of a job, including the keys only a historical row
+ * carries.
+ *
+ * Used wherever a job is displayed, so a job run with a headline or at high
+ * quality says so rather than pretending those controls never existed.
+ */
+export function readStoredParams(raw: unknown): StoredGenerationParams {
+  const parsed = storedParamsSchema.safeParse(raw);
   if (parsed.success) return parsed.data;
 
   const stored = (typeof raw === "object" && raw !== null ? raw : {}) as Record<
@@ -864,7 +863,7 @@ export function normaliseParams(raw: unknown): GenerationParams {
   const legacyCaptions = text(stored.captions);
   const preset = presetValues.find((value) => value === legacyCaptions);
 
-  const candidate: GenerationParams = {
+  const candidate: StoredGenerationParams = {
     ...DEFAULT_PARAMS,
     clips: number(stored.clips, DEFAULT_PARAMS.clips),
     minSeconds: number(stored.minSeconds, DEFAULT_PARAMS.minSeconds),
@@ -880,8 +879,20 @@ export function normaliseParams(raw: unknown): GenerationParams {
     firstSeconds: null,
   };
 
-  const merged = generationParamsSchema.safeParse(candidate);
+  const merged = storedParamsSchema.safeParse(candidate);
   return merged.success ? merged.data : DEFAULT_PARAMS;
+}
+
+/** The current settings of a stored job, without the historical keys. */
+export function currentParams(stored: StoredGenerationParams): GenerationParams {
+  const {
+    hook: _hook,
+    hookStyle: _hookStyle,
+    hookCustomised: _hookCustomised,
+    quality: _quality,
+    ...current
+  } = stored;
+  return current;
 }
 
 /** Checks a chosen file against the provider's documented source limits. */

@@ -1,5 +1,5 @@
 import type { CreditTransactionKind } from "./credits";
-import type { GenerationParams } from "./clipsdk";
+import type { StoredGenerationParams } from "./clipsdk";
 import type { FollowUp } from "@/lib/clipsdk/follow-up";
 
 /**
@@ -120,7 +120,7 @@ export type Generation = {
   completedAt: string | null;
   /** Parameters exactly as sent to the provider. */
   /** The settings the job was submitted with, in the current shape. */
-  params: GenerationParams;
+  params: StoredGenerationParams;
   clipCount: number;
   creditsReserved: number;
   /** Null until the job settles. */

@@ -1,0 +1,53 @@
+# The reconciliation sweep.
+#
+# `/api/internal/reconcile` looks for the things that stop working when
+# nobody is watching: a generation whose webhook never arrived, an upload
+# that was never completed, a task left locked by a worker that died, an
+# order with no checkout session. It grants no credits and moves no money;
+# it arranges for the work that would have done so to run again.
+#
+# It runs every fifteen minutes rather than every five because everything it
+# looks at is already measured in minutes: a stale task is one that has been
+# locked for fifteen, and a generation is stale after thirty.
+#
+# `CRON_SECRET` must exist as a repository secret — Settings → Secrets and
+# variables → Actions → New repository secret — with the same value as the
+# Vercel variable of that name. Without it every run fails with 401.
+
+name: Reconciliation sweep
+
+on:
+  schedule:
+    # Every fifteen minutes, UTC.
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: reconciliation-sweep
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Call the reconciliation sweep
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${CRON_SECRET}" ]; then
+            echo "::error::CRON_SECRET is not set as a repository secret."
+            exit 1
+          fi
+
+          curl --silent --show-error --fail-with-body \
+            --max-time 290 \
+            --request POST \
+            --header "Authorization: Bearer ${CRON_SECRET}" \
+            --header "Accept: application/json" \
+            "https://zybble.com/api/internal/reconcile"

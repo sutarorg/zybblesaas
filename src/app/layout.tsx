@@ -24,6 +24,51 @@ const Figtree = localFont({
 });
 
 /**
+ * The four typefaces the processing provider burns into captions
+ * (`caption_style.font`): Montserrat, Anton, Bebas Neue and Poppins.
+ *
+ * Self-hosted from ./fonts for the same two reasons as Figtree — the build
+ * never reaches Google and neither does the browser — and because the
+ * caption previews are drawings in CSS: a preview set in the wrong typeface
+ * describes a clip that does not exist. Loaded here, once, and exposed as
+ * CSS variables that the caption renderer reads by the provider's own font
+ * name, so the Font control and the preview cannot disagree.
+ */
+const Montserrat = localFont({
+  src: [
+    { path: "./fonts/montserrat-latin-700-normal.woff2", weight: "700", style: "normal" },
+    { path: "./fonts/montserrat-latin-800-normal.woff2", weight: "800", style: "normal" },
+    { path: "./fonts/montserrat-latin-900-normal.woff2", weight: "900", style: "normal" },
+  ],
+  variable: "--font-montserrat",
+  display: "swap",
+});
+
+const Anton = localFont({
+  src: "./fonts/anton-latin-400-normal.woff2",
+  weight: "400",
+  variable: "--font-anton",
+  display: "swap",
+});
+
+const BebasNeue = localFont({
+  src: "./fonts/bebas-neue-latin-400-normal.woff2",
+  weight: "400",
+  variable: "--font-bebas-neue",
+  display: "swap",
+});
+
+const Poppins = localFont({
+  src: [
+    { path: "./fonts/poppins-latin-500-normal.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/poppins-latin-600-normal.woff2", weight: "600", style: "normal" },
+    { path: "./fonts/poppins-latin-700-normal.woff2", weight: "700", style: "normal" },
+  ],
+  variable: "--font-poppins",
+  display: "swap",
+});
+
+/**
  * Root layout: document shell only.
  *
  * The site header and footer live in `(marketing)/layout.tsx` rather than
@@ -61,7 +106,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${Figtree.variable} ${GeistMono.variable} h-full`}
+      className={`${Figtree.variable} ${GeistMono.variable} ${Montserrat.variable} ${Anton.variable} ${BebasNeue.variable} ${Poppins.variable} h-full`}
       // globals.css sets `scroll-behavior: smooth` on the root; this tells
       // the router to switch it off while it moves between pages.
       data-scroll-behavior="smooth"

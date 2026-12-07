@@ -114,6 +114,13 @@ message, so a call site cannot read `.message` without narrowing. The
 The dialog states this to the operator, so it has to be true: log first, then
 act. If the action fails after the log, that is correct and visible.
 
+"Before the effect" is not "before the checks". A route reads the record and
+confirms the action is possible first, so the log carries no attempt that was
+refused before it began — `not_found`, `not_retryable`, `already_refunded`,
+`not_refundable`. An attempt that was logged and then failed is followed by a
+second entry whose action ends in `_failed` (or `_incomplete`), so the log
+never reads as a change that happened when it did not.
+
 ---
 
 ## 4. The metric definitions

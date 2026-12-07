@@ -3,7 +3,8 @@ import { Suspense } from "react";
 import { BRANDS } from "@/content/brands";
 import { SAMPLE_CLIPS } from "@/content/clips";
 import { TESTIMONIALS } from "@/content/testimonials";
-import { ADMIN_BACKEND, adminData, applyPreview, previewFrom } from "@/lib/admin/data";
+import { adminData, applyPreview, previewFrom } from "@/lib/admin/data";
+import { adminBackendStatus } from "@/lib/dashboard/capabilities.server";
 import { BUSINESS_METRICS, MARGIN_CAVEAT, METRIC_SOURCE } from "@/lib/admin/metrics";
 import { SENSITIVE_PERMISSIONS } from "@/lib/admin/permissions";
 import {
@@ -306,7 +307,7 @@ function NeedsAttention() {
 /* --------------------------------------------------------- service status */
 
 function ServiceStatus() {
-  const services = Object.entries(ADMIN_BACKEND.services);
+  const services = Object.entries(adminBackendStatus().services);
 
   return (
     <Panel>

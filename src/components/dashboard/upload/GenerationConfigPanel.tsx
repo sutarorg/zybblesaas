@@ -1,20 +1,14 @@
 "use client";
 
+import Image from "next/image";
 import { useId } from "react";
 import { cn } from "@/lib/cn";
-import {
-  CLIPSDK,
-  type GenerationParams,
-  type QualityValue,
-} from "@/lib/dashboard/clipsdk";
-import {
-  RATE_TABLE,
-  qualityMultiplier,
-} from "@/lib/clipsdk/billing";
+import { CLIPSDK, type GenerationParams } from "@/lib/dashboard/clipsdk";
+import { RATE_TABLE } from "@/lib/clipsdk/billing";
 import { pluralise } from "@/lib/dashboard/format";
-import { Field, OptionCard, RangeField, Segmented, Toggle } from "./controls";
+import { Field, OptionCard, RangeField, Toggle } from "./controls";
 import { CaptionControls } from "./CaptionControls";
-import { HookControls } from "./HookControls";
+import { aspectRatioCss, SAMPLE_FRAME } from "./sample";
 
 /**
  * The settings a job is submitted with.
@@ -132,50 +126,22 @@ export function GenerationConfigPanel({
         onChange={(bleep) => onChange({ bleep })}
         disabled={disabled}
       />
-
-      <HookControls
-        params={params}
-        errors={errors}
-        onChange={onChange}
-        disabled={disabled}
-      />
-
-      <hr className="border-line" />
-
-      {/* ---- quality ---- */}
-      <Field
-        label="Quality"
-        hint={`High is a sharper encode for big screens, at ${RATE_TABLE.highQualityMultiplier}× the rate.`}
-        error={errors.quality}
-        asGroup
-      >
-        <Segmented
-          label="Encoding quality"
-          options={CLIPSDK.qualities.map((option) => ({
-            value: option.value,
-            label: option.label,
-            sub: rateLabel(option.value),
-          }))}
-          value={params.quality}
-          onChange={(quality) => onChange({ quality })}
-          disabled={disabled}
-          className="sm:max-w-[26rem]"
-        />
-      </Field>
     </div>
   );
 }
 
-/** Credits per source minute at a quality, from the rate table — not typed in. */
-export function creditsPerMinute(quality: QualityValue): number {
-  return (
-    (RATE_TABLE.sourceMinuteUsd * qualityMultiplier(quality)) /
-    RATE_TABLE.usdPerCredit
-  );
+/**
+ * Credits per source minute, from the rate table — not typed in.
+ *
+ * One rate. The high-quality tier was removed with its control, so a job
+ * started from this screen always bills at the standard rate.
+ */
+export function creditsPerMinute(): number {
+  return RATE_TABLE.sourceMinuteUsd / RATE_TABLE.usdPerCredit;
 }
 
-export function rateLabel(quality: QualityValue): string {
-  const credits = creditsPerMinute(quality);
+export function rateLabel(): string {
+  const credits = creditsPerMinute();
   return `${credits} ${pluralise(credits, "credit")}/min`;
 }
 
@@ -285,32 +251,37 @@ export function ClipLength({
 }
 
 /**
- * The crop a ratio makes, drawn inside the frame it is cut from.
+ * The frame a ratio cuts, shown on the same picture for every option.
  *
- * A 9:16 clip is a tall slice out of a wide picture; 16:9 keeps the whole
- * thing. Showing the slice inside the source frame says that without a word.
+ * A 9:16 clip is a tall slice out of a wide recording; 16:9 keeps the whole
+ * thing. Each tile draws the identical sample frame, cropped to the ratio it
+ * offers, so the four options differ in nothing but the shape of the crop —
+ * which is the only thing choosing one changes.
  */
 function AspectGraphic({ aspect }: { aspect: string }) {
-  const ratio =
-    aspect === "16:9"
-      ? "16 / 9"
-      : aspect === "1:1"
-        ? "1 / 1"
-        : aspect === "4:5"
-          ? "4 / 5"
-          : "9 / 16";
+  const wide = aspect === "16:9";
   return (
     <div
       aria-hidden="true"
-      className="mb-2 flex aspect-video w-full items-center justify-center overflow-hidden rounded-[0.5rem] bg-[linear-gradient(165deg,#2b3140_0%,#171b26_52%,#0b0d13_100%)]"
+      className="mb-2 flex h-28 w-full items-center justify-center overflow-hidden rounded-[0.5rem] bg-surface-2"
     >
       <span
-        style={{ aspectRatio: ratio }}
+        style={{ aspectRatio: aspectRatioCss(aspect) }}
         className={cn(
-          "block h-full bg-white/20 ring-2 ring-white/90",
-          aspect === "16:9" && "w-full",
+          "relative block overflow-hidden rounded-[0.25rem] ring-1 ring-black/10",
+          // 16:9 is limited by the tile's width, the tall ratios by its
+          // height, so every crop is as large as it can be in the space.
+          wide ? "w-full" : "h-full",
         )}
-      />
+      >
+        <Image
+          src={SAMPLE_FRAME.src}
+          alt=""
+          fill
+          sizes="(min-width: 640px) 12rem, 45vw"
+          className="object-cover object-center"
+        />
+      </span>
     </div>
   );
 }

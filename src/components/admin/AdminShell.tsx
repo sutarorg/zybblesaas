@@ -11,7 +11,8 @@ import {
 } from "react";
 import { cn } from "@/lib/cn";
 import { resolveAdminRoute } from "@/content/admin-nav";
-import { ADMIN_BACKEND } from "@/lib/dashboard/capabilities";
+import type { BackendStatus } from "@/lib/dashboard/capabilities";
+import type { AdminRole } from "@/lib/admin/types";
 import { AdminSidebar } from "./AdminSidebar";
 import { AdminCommandSearch } from "./AdminCommandSearch";
 import {
@@ -21,12 +22,26 @@ import {
   LogOut,
   Menu,
   Search,
-  ShieldAlert,
   ShieldCheck,
   User,
 } from "@/components/ui/Icons";
 
 const COLLAPSE_KEY = "zybble.admin-sidebar-collapsed";
+
+/** Who the panel is being shown to, as the layout resolved them. */
+export type AdminIdentitySummary = {
+  email: string;
+  role: "admin" | "super_admin";
+  operationalRole: AdminRole;
+};
+
+const ROLE_LABELS: Record<AdminRole, string> = {
+  owner: "Owner",
+  finance: "Finance operator",
+  support: "Support agent",
+  content: "Content manager",
+  auditor: "Auditor",
+};
 
 const collapseStore = {
   listeners: new Set<() => void>(),
@@ -70,7 +85,15 @@ const collapseStore = {
  * into each other. The tokens, icons and type scale are the same; the frame
  * and the navigation are not.
  */
-export function AdminShell({ children }: { children: React.ReactNode }) {
+export function AdminShell({
+  children,
+  identity,
+  backend,
+}: {
+  children: React.ReactNode;
+  identity: AdminIdentitySummary;
+  backend: BackendStatus;
+}) {
   const pathname = usePathname();
   const route = resolveAdminRoute(pathname);
 
@@ -177,13 +200,14 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           </button>
 
           <ProfileMenu
+            identity={identity}
             open={profileOpen}
             onToggle={() => setProfileOpen((current) => !current)}
             onClose={() => setProfileOpen(false)}
           />
         </header>
 
-        <AuthorizationNotice />
+        <PanelNotice identity={identity} backend={backend} />
 
         <div className="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           <div className="mx-auto w-full max-w-[92rem]">{children}</div>
@@ -196,10 +220,12 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 /* --------------------------------------------------------------- identity */
 
 function ProfileMenu({
+  identity,
   open,
   onToggle,
   onClose,
 }: {
+  identity: AdminIdentitySummary;
   open: boolean;
   onToggle: () => void;
   onClose: () => void;
@@ -241,13 +267,14 @@ function ProfileMenu({
           className="absolute right-0 top-12 w-[19rem] overflow-hidden rounded-tile bg-white shadow-float"
         >
           <div className="border-b border-line px-4 py-3">
-            <p className="text-base font-medium text-ink">
-              {ADMIN_BACKEND.ready ? "Administrator" : "Not signed in"}
+            <p className="truncate text-base font-medium text-ink">
+              {identity.email}
             </p>
             <p className="mt-0.5 text-sm leading-relaxed text-muted">
-              {ADMIN_BACKEND.ready
-                ? "Role and grant provenance load with the session."
-                : "No administrator session exists in this build, so there is no identity to show and no role to check."}
+              {ROLE_LABELS[identity.operationalRole]} ·{" "}
+              {identity.role === "super_admin"
+                ? "Super administrator"
+                : "Administrator"}
             </p>
           </div>
 
@@ -263,14 +290,18 @@ function ProfileMenu({
               </Link>
             </li>
             <li>
-              <Link
-                href="/login"
-                role="menuitem"
-                className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-body transition-colors duration-150 hover:bg-surface hover:text-ink"
-              >
-                <LogOut className="size-4 text-muted" />
-                Logout
-              </Link>
+              {/* A link to /login does not end the session; this posts to the
+                  sign-out route, which clears the cookies and redirects. */}
+              <form method="post" action="/api/auth/signout">
+                <button
+                  type="submit"
+                  role="menuitem"
+                  className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-sm text-body transition-colors duration-150 hover:bg-surface hover:text-ink"
+                >
+                  <LogOut className="size-4 text-muted" />
+                  Log out
+                </button>
+              </form>
             </li>
           </ul>
         </div>
@@ -282,14 +313,24 @@ function ProfileMenu({
 /* ---------------------------------------------------------------- notices */
 
 /**
- * Two facts an administrator needs before they trust anything on the page,
- * and both are things the interface could otherwise imply are settled.
+ * What an administrator should know before they read anything below, said
+ * once, above the content.
  *
- * Stated once, above the content, rather than hedged into every panel: the
- * reason is structural and applies to everything below at once.
+ * The first paragraph used to say that nothing was access-controlled. That
+ * stopped being true when the layout began requiring a grant and the routes
+ * began requiring a permission; leaving it would have told an administrator
+ * to distrust a panel that is now checking them. The second paragraph is
+ * still true and stays: the operational reads are not implemented, and a
+ * panel that shows invented rows is worse than one that shows none.
  */
-function AuthorizationNotice() {
-  const unconnected = Object.values(ADMIN_BACKEND.services)
+function PanelNotice({
+  identity,
+  backend,
+}: {
+  identity: AdminIdentitySummary;
+  backend: BackendStatus;
+}) {
+  const unconfigured = Object.values(backend.services)
     .filter((service) => !service.connected)
     .map((service) => service.name);
 
@@ -297,30 +338,39 @@ function AuthorizationNotice() {
     <div className="border-b border-warning/30 bg-warning-soft px-4 py-3 sm:px-6 lg:px-8">
       <div className="mx-auto flex w-full max-w-[92rem] flex-col gap-2.5">
         <p className="flex items-start gap-2.5 text-base leading-relaxed text-ink">
-          <ShieldAlert className="mt-0.5 size-4 shrink-0 text-warning-ink" />
+          <ShieldCheck className="mt-0.5 size-4 shrink-0 text-success-ink" />
           <span>
-            <strong className="font-medium">
-              Frontend only — nothing is access-controlled.
-            </strong>{" "}
+            <strong className="font-medium">Access is enforced.</strong>{" "}
             <span className="text-body">
-              Server-side authorization, role verification and row-level
-              security are not connected in this build. Hiding a control is
-              ergonomics, not access control, so treat every action you see
-              here as if it were already available to everyone.
+              Every page here requires an administrator grant, and every
+              action is checked against the permissions of the{" "}
+              {ROLE_LABELS[identity.operationalRole].toLowerCase()} role.
             </span>
           </span>
         </p>
+
+        {unconfigured.length > 0 ? (
+          <p className="flex items-start gap-2.5 text-base leading-relaxed text-ink">
+            <Alert className="mt-0.5 size-4 shrink-0 text-warning-ink" />
+            <span>
+              <strong className="font-medium">Not configured:</strong>{" "}
+              <span className="text-body">
+                {unconfigured.join(", ")}. Anything that depends on them
+                will fail until their environment variables are set.
+              </span>
+            </span>
+          </p>
+        ) : null}
 
         <p className="flex items-start gap-2.5 text-base leading-relaxed text-ink">
           <Alert className="mt-0.5 size-4 shrink-0 text-warning-ink" />
           <span>
             <strong className="font-medium">
-              No operational records are connected.
+              Operational records are not implemented.
             </strong>{" "}
             <span className="text-body">
-              {unconnected.join(", ")} are wired in the backend phase, so
-              users, payments, generations, jobs and webhooks have no rows to
-              show. Content inventory is read from the real files in this
+              Users, payments, generations, jobs and webhooks have no rows to
+              show yet. Content inventory is read from the real files in this
               repository. No revenue, user counts or records have been
               invented.
             </span>

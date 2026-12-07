@@ -4,7 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { cn } from "@/lib/cn";
-import { CLIPSDK, validateParams } from "@/lib/dashboard/clipsdk";
+import {
+  CLIPSDK,
+  currentParams,
+  validateParams,
+} from "@/lib/dashboard/clipsdk";
 import { describeParams } from "@/lib/dashboard/settings-summary";
 import { dashboardActions } from "@/lib/dashboard/actions";
 import { estimateJob } from "@/lib/clipsdk/billing";
@@ -525,8 +529,11 @@ function MoreClips({
     | { phase: "failed"; message: string }
   >({ phase: "idle" });
 
+  // The current settings only: a job stored before the headline and quality
+  // controls were removed carries those keys, and the schema for a new job
+  // refuses them.
   const params = useMemo(
-    () => ({ ...generation.params, clips, minSeconds, maxSeconds }),
+    () => ({ ...currentParams(generation.params), clips, minSeconds, maxSeconds }),
     [generation.params, clips, minSeconds, maxSeconds],
   );
   // The same schema the upload form uses. The controls cannot produce a
@@ -541,7 +548,6 @@ function MoreClips({
         clipCount: clips,
         clipLengthSeconds: maxSeconds,
         elevated: generation.followUp.elevated,
-        quality: generation.params.quality,
         firstSeconds: generation.params.firstSeconds,
       }),
     [generation, clips, maxSeconds],
@@ -600,8 +606,8 @@ function MoreClips({
       </div>
 
       <p className="mt-5 text-sm leading-relaxed text-body">
-        Everything else — framing, captions, headline, quality, language and
-        focus — stays as it was
+        Everything else — framing, captions, language and focus — stays as it
+        was
         {generation.params.firstSeconds !== null
           ? `, and so does the part of the video used: the first ${formatLongDuration(
               generation.params.firstSeconds,

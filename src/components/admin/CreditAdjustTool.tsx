@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { adminActions } from "@/lib/admin/actions";
-import { ADMIN_BACKEND } from "@/lib/dashboard/capabilities";
+import { SUPABASE_CONFIGURED } from "@/lib/dashboard/capabilities";
 import type { AdminUser, Page, Query } from "@/lib/admin/types";
 import { formatCredits, formatDate } from "@/lib/dashboard/format";
 import { ConfirmAction } from "./ConfirmAction";
@@ -445,10 +445,14 @@ export function CreditAdjustTool() {
                 {
                   label: "Available credits",
                   from: formatCredits(selected.availableCredits),
+                  // A customer with no credit account has no balance to
+                  // project from, and the ledger will refuse the post.
                   to: formatCredits(
-                    mode === "grant"
-                      ? selected.availableCredits + parsed
-                      : selected.availableCredits - parsed,
+                    selected.availableCredits === null
+                      ? null
+                      : mode === "grant"
+                        ? selected.availableCredits + parsed
+                        : selected.availableCredits - parsed,
                   ),
                 },
               ]
@@ -490,7 +494,7 @@ function useCustomerLookup(search: string): Query<Page<AdminUser>> {
   } | null>(null);
 
   useEffect(() => {
-    if (!ADMIN_BACKEND.ready) return;
+    if (!SUPABASE_CONFIGURED) return;
     let cancelled = false;
 
     // Phase 6 must debounce this before pointing it at a live endpoint — a
@@ -526,7 +530,7 @@ function useCustomerLookup(search: string): Query<Page<AdminUser>> {
     };
   }, [search]);
 
-  if (!ADMIN_BACKEND.ready) {
+  if (!SUPABASE_CONFIGURED) {
     return {
       state: "unavailable",
       reason:

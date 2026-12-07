@@ -1,8 +1,9 @@
 import { connection } from "next/server";
 import { z } from "zod";
-import { requireAdmin } from "@/lib/authz";
+import { requirePermission } from "@/lib/authz";
 import { fail, ok, parseBody, toResponse } from "@/lib/api/respond";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { logServerError } from "@/lib/api/log";
 import { recordAudit, describeChange } from "@/lib/admin/audit";
 
 
@@ -29,18 +30,34 @@ export async function POST(
   // segment config. These authenticate and write; none of it belongs at build.
   await connection();
   try {
-    const actor = await requireAdmin();
+    const actor = await requirePermission("users:suspend");
     const { userId } = await params;
     const parsed = await parseBody(request, reasonSchema);
     if (!parsed.ok) return parsed.response;
 
+    // An administrator locking themselves out is never the intent, and the
+    // last owner doing it would leave nobody able to undo it.
+    if (userId === actor.id) {
+      return fail(409, "self_target", "You cannot change the status of your own account.");
+    }
+
     const db = createAdminClient();
-    const { data: before } = await db
+    const { data: before, error: lookupError } = await db
       .from("profiles")
       .select("email, status")
       .eq("id", userId)
       .maybeSingle();
 
+    // A read that failed is not a record that is missing: reporting it as
+    // "does not exist" would tell the administrator something untrue, and
+    // what follows is a write.
+    if (lookupError) {
+      logServerError("api/admin.users.[userId].reactivate", lookupError, {
+        userId,
+        stage: "lookup",
+      });
+      return fail(503, "unavailable", "That account could not be loaded. Nothing was changed.");
+    }
     if (!before) return fail(404, "not_found", "That account does not exist.");
 
     const change = describeChange(
@@ -67,11 +84,26 @@ export async function POST(
       );
     }
 
-  const { error } = await db
-    .from("profiles")
-    .update({ status: "active" })
-    .eq("id", userId);
-  if (error) return fail(500, "internal_error", "The account could not be reactivated.");
+    const { error } = await db
+      .from("profiles")
+      .update({ status: "active" })
+      .eq("id", userId);
+    if (error) {
+      // The entry above records an attempt. If the attempt failed, the log
+      // has to say so, or it reads as a change that happened.
+      await recordAudit({
+        actor,
+        action: "reactivate_user_failed",
+        resourceType: "profile",
+        resourceId: userId,
+        resourceLabel: before.email,
+        previousValue: change.previous,
+        newValue: change.previous,
+        reason: `Failed: ${parsed.data.reason}`,
+        request,
+      });
+      return fail(500, "internal_error", "The account could not be reactivated.");
+    }
 
     return ok({ userId, status: change.next });
   } catch (error) {

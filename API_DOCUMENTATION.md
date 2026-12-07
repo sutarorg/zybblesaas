@@ -503,7 +503,10 @@ money** — it only arranges for the work that would to run again.
 
 ## Administration
 
-All under `/api/admin/*`, all gated by `requireAdmin()`.
+All under `/api/admin/*`. Each route names the permission it needs and calls
+`requirePermission`, which resolves the caller's grant from `admin_roles` and
+refuses anything the role does not hold. The permission ids are in
+`lib/admin/permissions.ts`.
 
 | Endpoint | Action | Audit entry |
 | --- | --- | --- |
@@ -524,6 +527,15 @@ the audit entry is written before the action takes effect. If the audit write
 fails, the action is refused — an unrecorded administrative change is worse
 than one that did not happen.
 
+The entry comes after the checks that can refuse the action and before the
+action itself, so a refusal is not logged as an attempt. An attempt that was
+logged and then failed is followed by a second entry whose action ends in
+`_failed` (`record_refund_incomplete` where part of the refund did land).
+
+A read that fails is reported as `503 unavailable`, never as `404 not_found`:
+a database error must not tell an administrator that a customer, a payment or
+a job does not exist.
+
 Manual credit operations create ledger rows. There is no endpoint anywhere
 that edits a balance directly.
 
@@ -539,8 +551,9 @@ that edits a balance directly.
 | 403 | `forbidden` | Signed in, but not permitted |
 | 404 | `not_found` | Does not exist, or is not the caller's |
 | 405 | `method_not_allowed` | Includes an `Allow` header |
-| 409 | `not_ready`, `not_uploaded`, `conflict` | State conflict |
+| 409 | `not_ready`, `not_uploaded`, `conflict`, `self_target`, `not_retryable`, `already_refunded`, `not_refundable`, `refused` | State conflict |
 | 422 | `empty_file`, `size_mismatch`, `source_too_long` | Valid request, unusable input |
 | 429 | `rate_limited` | Includes `Retry-After` |
-| 500 | `internal_error` | Logged server-side; generic message returned |
-| 503 | `not_configured` | A required integration is not set up |
+| 500 | `internal_error`, `audit_failed` | Logged server-side; generic message returned. `audit_failed` means the action was refused because it could not be recorded |
+| 502 | `storage_unavailable` | Object storage refused; nothing was changed |
+| 503 | `not_configured`, `unavailable` | A required integration is not set up, or a record could not be read |

@@ -3,10 +3,7 @@ import type { GenerationParams } from "@/lib/dashboard/clipsdk";
 /**
  * The ClipSDK request body, and the one function that builds it.
  *
- * There are two callers: the generation pipeline, which sends it, and the
- * "For developers" panel on the upload screen, which shows it. They share
- * this builder so the panel cannot describe a request the pipeline does not
- * send.
+ * There is one caller: the generation pipeline, which sends it.
  *
  * Nothing here reads the environment or the network, so the module is safe
  * to import from a browser component. The API key is never part of a request
@@ -55,8 +52,13 @@ export type ProviderClipsRequest = {
   aspect?: "9:16" | "1:1" | "4:5" | "16:9";
   reframe?: "auto" | "center" | "none";
   captions?: string | false | ProviderCaptionStyle;
+  /**
+   * The on-screen headline. Removed from the product: this builder sends
+   * `false` for every new job, whatever a stored row says.
+   */
   hook?: boolean | ProviderHookStyle;
   bleep?: boolean;
+  /** Always `standard` for a new job — `high` bills at 1.5×. */
   quality?: "standard" | "high";
   language?: string;
   prompt?: string;
@@ -79,9 +81,11 @@ export type ProviderClipsSettings = Omit<
  * control the full style object is sent instead — every field, because the
  * provider treats an object as the complete style rather than a patch.
  *
- * `hook` follows the same rule: `true` for the untouched default headline,
- * and the style object once a template other than the default is chosen or a
- * control is changed.
+ * `hook` and `quality` are constants. Both controls were removed from the
+ * product, and a stored row that carries them is read for display only: a
+ * job sent today never burns in a headline and never bills at the 1.5×
+ * multiplier. `params` is typed as the current shape, so a caller cannot
+ * reintroduce either through a cast.
  */
 export function toProviderRequest(
   params: GenerationParams,
@@ -104,20 +108,6 @@ export function toProviderRequest(
         }
       : params.captionPreset;
 
-  const hook: ProviderClipsRequest["hook"] = !params.hook
-    ? false
-    : params.hookCustomised || params.hookStyle.template !== "classic"
-      ? {
-          template: params.hookStyle.template,
-          font: params.hookStyle.font,
-          position: params.hookStyle.position,
-          text_color: params.hookStyle.textColor,
-          background_color: params.hookStyle.backgroundColor,
-          size: params.hookStyle.size,
-          seconds: params.hookStyle.seconds,
-        }
-      : true;
-
   return {
     clips: params.clips,
     min_seconds: params.minSeconds,
@@ -125,32 +115,13 @@ export function toProviderRequest(
     aspect: params.aspect as ProviderClipsRequest["aspect"],
     reframe: params.reframe as ProviderClipsRequest["reframe"],
     captions,
-    hook,
+    hook: false,
     bleep: params.bleep,
-    quality: params.quality,
+    quality: "standard",
     ...(params.language ? { language: params.language } : {}),
     ...(params.prompt.trim() ? { prompt: params.prompt.trim() } : {}),
     ...(params.firstSeconds !== null
       ? { first_seconds: params.firstSeconds }
       : {}),
   };
-}
-
-/**
- * The request as a customer would see it in the "For developers" panel.
- *
- * The source URL and the callback are shown as placeholders: the real ones
- * are a short-lived signed link to the customer's own file and this site's
- * webhook address, and neither belongs in a page a customer can read.
- */
-export function describeRequest(params: GenerationParams): string {
-  return JSON.stringify(
-    {
-      video_url: "https://<your-video-url>",
-      ...toProviderRequest(params),
-      webhook_url: "https://<this-site>/api/webhooks/clipsdk",
-    },
-    null,
-    2,
-  );
 }

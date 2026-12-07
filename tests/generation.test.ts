@@ -192,12 +192,9 @@ const PARAMS = {
   captionPreset: "bold",
   captionStyle: {},
   bleep: false,
-  hook: false,
-  hookCustomised: false,
-  hookStyle: {},
-  quality: "standard",
   language: "",
   prompt: "",
+  firstSeconds: null,
 } as never;
 
 function seed(overrides: Row = {}) {
@@ -493,6 +490,10 @@ describe("sending a generation to the provider", () => {
     const [request] = createClips.mock.calls[0];
     expect(request.from_job).toBe(EARLIER_JOB);
     expect(request).not.toHaveProperty("video_url");
+    // The headline and the 1.5× tier are gone from the product, so they
+    // are gone from every request the pipeline sends.
+    expect(request.hook).toBe(false);
+    expect(request.quality).toBe("standard");
     // Nothing is signed, because nothing of ours is sent.
     expect(presignProviderRead).not.toHaveBeenCalled();
     expect(db.tables.generations[0].provider_job_id).toBe("job_1");

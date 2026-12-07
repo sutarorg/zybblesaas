@@ -1,0 +1,66 @@
+# The queue worker.
+#
+# A submitted generation is a row in `task_queue`, and nothing happens to it
+# until something calls `/api/internal/worker`: sending the job to ClipSDK,
+# copying the finished clips into storage and settling the credits are all
+# queue tasks. Vercel Cron would do that, but the project is on the Hobby
+# plan, which allows one cron per day — so the schedule lives here.
+#
+# Three things to know about GitHub's scheduler:
+#
+#  - five minutes is its shortest interval, and a run can start late when
+#    GitHub is busy, so a job waits a few minutes before it is submitted;
+#  - a scheduled workflow runs from the default branch only. This file does
+#    nothing until it is merged into `main`;
+#  - GitHub disables schedules on a public repository after 60 days without
+#    activity, and emails the owner first.
+#
+# `CRON_SECRET` must exist as a repository secret — Settings → Secrets and
+# variables → Actions → New repository secret — with the same value as the
+# Vercel variable of that name. Without it every run fails with 401.
+
+name: Queue worker
+
+on:
+  schedule:
+    # Every five minutes, UTC.
+    - cron: "*/5 * * * *"
+  # A manual run, useful once to confirm the secret is in place.
+  workflow_dispatch:
+
+# One run at a time, and never cancel one that is mid-batch: its tasks would
+# stay claimed until the reconciliation sweep reclaims them.
+concurrency:
+  group: queue-worker
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    # The function's own limit is 300 s; leave room for the request to end
+    # and the log to be written.
+    timeout-minutes: 10
+    steps:
+      - name: Call the worker
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${CRON_SECRET}" ]; then
+            echo "::error::CRON_SECRET is not set as a repository secret."
+            exit 1
+          fi
+
+          # --fail-with-body turns a 4xx or 5xx into a failed step with the
+          # response printed, so a wrong secret or a broken deployment shows
+          # in the run log instead of passing quietly.
+          curl --silent --show-error --fail-with-body \
+            --max-time 290 \
+            --request POST \
+            --header "Authorization: Bearer ${CRON_SECRET}" \
+            --header "Accept: application/json" \
+            "https://zybble.com/api/internal/worker?batch=25"
