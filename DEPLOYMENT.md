@@ -107,47 +107,94 @@ looks like a failure.
 ### 1.7 Apply the database migrations
 
 The schema is in `db/migrations/` and must be applied **in number order**.
+Each file depends on the ones before it.
 
 **From the dashboard:**
 
 1. In the sidebar click **SQL Editor**.
 2. Open `0001_extensions_and_helpers.sql`, copy its contents, paste into the
    editor, and click **Run**. Confirm it reports success.
-3. Repeat for `0002` through `0013`, in order. Do not skip one: each depends
-   on the previous.
+3. Repeat for `0002` through `0019`, in order. Do not skip one.
 
-**From the command line** (faster for 13 files):
+**From the command line** (faster for 19 files):
 
 ```bash
 # install psql if you do not have it
 # the connection string is in Settings → Database → Connection string
-psql "$SUPABASE_DB_URL" -f db/migrations/0001_extensions_and_helpers.sql
-psql "$SUPABASE_DB_URL" -f db/migrations/0002_identity.sql
-psql "$SUPABASE_DB_URL" -f db/migrations/0003_projects.sql
-psql "$SUPABASE_DB_URL" -f db/migrations/0004_generations.sql
-psql "$SUPABASE_DB_URL" -f db/migrations/0005_credits.sql
-psql "$SUPABASE_DB_URL" -f db/migrations/0006_webhooks_and_queue.sql
-psql "$SUPABASE_DB_URL" -f db/migrations/0007_content.sql
-psql "$SUPABASE_DB_URL" -f db/migrations/0008_contact_and_audit.sql
-psql "$SUPABASE_DB_URL" -f db/migrations/0009_credit_functions.sql
-psql "$SUPABASE_DB_URL" -f db/migrations/0010_seed_content.sql
-psql "$SUPABASE_DB_URL" -f db/migrations/0011_grants.sql
-psql "$SUPABASE_DB_URL" -f db/migrations/0012_source_probe.sql
-psql "$SUPABASE_DB_URL" -f db/migrations/0013_operational_role.sql
+for file in db/migrations/*.sql; do
+  psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f "$file"
+done
 ```
+
+`ON_ERROR_STOP=1` matters: without it `psql` carries on after a failed
+statement and applies the rest of the file to a half-changed schema.
 
 **Verify it worked:**
 
 1. In the dashboard click **Table Editor**.
-2. You should see all 17 tables: `profiles`, `admin_roles`, `credit_accounts`,
+2. You should see all 19 tables: `profiles`, `admin_roles`, `credit_accounts`,
    `projects`, `source_videos`, `generations`, `clips`, `clip_assets`,
    `credit_ledger`, `checkout_orders`, `webhook_events`, `task_queue`,
    `showcase_clips`, `testimonials`, `brand_logos`, `contact_submissions`,
-   `admin_audit_logs`.
+   `admin_audit_logs`, `admin_notes`, `support_messages`.
 3. Click **`testimonials`** → **Select rows**. You should see 9 rows with real
    names. Click **`showcase_clips`** and you should see 10.
 
 If those tables are empty, `0010_seed_content.sql` did not run.
+
+**Confirm the last three migrations are in place.** The SQL editor keeps no
+migration history, so this looks for what `0017`, `0018` and `0019` each add.
+Paste it into the SQL Editor and run:
+
+```sql
+select
+  (select count(*) from information_schema.columns
+     where table_schema = 'public' and table_name = 'generations'
+       and column_name in ('from_generation_id', 'from_provider_job_id'))
+    as follow_up_columns,            -- 0017: expect 2
+  (select is_nullable from information_schema.columns
+     where table_schema = 'public' and table_name = 'source_videos'
+       and column_name = 'size_bytes')
+    as size_bytes_nullable,          -- 0017: expect YES
+  (select count(*) from pg_proc p
+     join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public' and p.proname = 'grant_credits')
+    as grant_credits_overloads,      -- 0019: expect 1
+  (select pronargs from pg_proc p
+     join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public' and p.proname = 'grant_credits')
+    as grant_credits_parameters,     -- 0019: expect 10
+  has_function_privilege(
+    'service_role',
+    'public.grant_credits(uuid, integer, ledger_kind, text, text, uuid, jsonb, text, uuid, text)',
+    'EXECUTE') as service_role_may_execute,   -- expect true
+  has_function_privilege(
+    'authenticated',
+    'public.grant_credits(uuid, integer, ledger_kind, text, text, uuid, jsonb, text, uuid, text)',
+    'EXECUTE') as authenticated_may_execute;  -- expect false
+```
+
+Then run these three calls. None of them writes anything: each is refused by
+a rule before it reaches the ledger, and the message is the proof that the
+rule is there.
+
+```sql
+select * from public.grant_credits(
+  '00000000-0000-0000-0000-000000000000', 0, 'purchase', 'verify', 'verification');
+-- A movement of zero credits does nothing.
+
+select * from public.grant_credits(
+  '00000000-0000-0000-0000-000000000000', 100, 'refund', 'verify', 'verification');
+-- A refund reversal must be a negative amount.        (0018)
+
+select * from public.grant_credits(
+  '00000000-0000-0000-0000-000000000000', 100, 'promotional_grant', 'verify', 'verification');
+-- A promotional grant must record who made it.       (0019)
+```
+
+"Grant must be a positive number of credits." means `0018` has not been
+applied. "No credit account exists for this user." from the third call means
+`0019` has not.
 
 ### 1.8 Verify row-level security
 
@@ -581,16 +628,44 @@ nobody has a browser open: submitting a job to ClipSDK, copying the finished
 clips into storage and settling the credits are all queue tasks, and nothing
 else drains the queue.
 
-**Nothing is scheduled until you do this.** There is no `vercel.json` in the
-repository and the project has no cron jobs, so on a fresh deployment the
-queue is never read.
-
 Both routes answer `POST` and `GET` under the same `CRON_SECRET`, compared in
 constant time. Vercel Cron sends `GET` with `Authorization: Bearer
 $CRON_SECRET`; an external scheduler can send either.
 
-**Vercel Pro** — cron jobs can run once a minute. Add `vercel.json` to the
-project root and deploy:
+**This project is on the Hobby plan, so the schedules are GitHub Actions
+workflows** in `.github/workflows/`:
+
+| Workflow | Schedule (UTC) | Calls |
+| --- | --- | --- |
+| `worker.yml` | every 5 minutes | `POST /api/internal/worker?batch=25` |
+| `reconcile.yml` | every 15 minutes | `POST /api/internal/reconcile` |
+
+**Nothing runs until two things are done:**
+
+1. **Add the secret.** GitHub → the repository → **Settings** → **Secrets and
+   variables** → **Actions** → **New repository secret**. Name it
+   `CRON_SECRET` and give it the same value as the `CRON_SECRET` variable in
+   Vercel.
+2. **Merge the workflows into `main`.** A scheduled workflow runs from the
+   default branch only; a copy on a feature branch is never scheduled.
+
+Then open the **Actions** tab. "Reconciliation sweep" should show a green run
+within fifteen minutes and "Queue worker" every five after that. A run that
+fails with `401 unauthorised` means the two `CRON_SECRET` values differ.
+
+What GitHub's scheduler can and cannot do:
+
+- five minutes is its shortest interval, and a run can start late when
+  GitHub is busy, so a job waits a few minutes before it is submitted to the
+  provider;
+- one run at a time. `concurrency` stops a second run starting while the
+  first is still working;
+- GitHub disables schedules on a public repository after 60 days without
+  activity, and emails the owner first. Push something, or run the workflows
+  by hand from the Actions tab, to keep them alive.
+
+If the project moves to **Vercel Pro**, delete the two workflows and use
+`vercel.json` instead — cron jobs can run once a minute there:
 
 ```json
 {
@@ -601,18 +676,8 @@ project root and deploy:
 }
 ```
 
-**Vercel Hobby** — cron jobs can run only once a day, and an expression that
-runs more often fails the deployment, so the file above cannot be used. Pick
-one:
-
-- upgrade to Pro;
-- use an external scheduler (GitHub Actions, cron-job.org, a small always-on
-  box) to call `POST https://yourdomain.com/api/internal/worker` every minute
-  and `POST https://yourdomain.com/api/internal/reconcile` every fifteen,
-  with `Authorization: Bearer $CRON_SECRET`. Raise the batch size to
-  compensate for a longer interval: `?batch=25`;
-- use Vercel Schedules, the successor to Cron Jobs, which is in beta — check
-  its current limits before relying on it.
+On Hobby that file fails the deployment: an expression that runs more than
+once a day is refused.
 
 ### 7.6 Check deployment logs
 
@@ -689,8 +754,8 @@ Work through every line. Unticked is not launched.
 
 **Configuration**
 - [ ] Production Supabase project with `Confirm email` **enabled**
-- [ ] All 13 migrations applied to production, in order
-- [ ] 17 tables present; RLS enabled on each
+- [ ] All 19 migrations applied to production, in order
+- [ ] 19 tables present; RLS enabled on each
 - [ ] `credit_ledger`, `admin_roles`, `admin_audit_logs` have no write policies
 - [ ] Production redirect URLs include `/auth/callback`
 - [ ] All 24 environment variables set in production
@@ -716,7 +781,8 @@ Work through every line. Unticked is not launched.
 - [ ] Generation emails arrive
 
 **Operational**
-- [ ] Cron jobs enabled for worker and reconcile
+- [ ] Worker and reconciliation workflows running in GitHub Actions (green
+      runs in the Actions tab)
 - [ ] `/admin` reachable by the owner account only
 - [ ] Vercel function logs show no recurring errors for 24 hours
 
