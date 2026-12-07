@@ -1,10 +1,16 @@
 # Route Manifest
 
 All 39 public marketing routes, 6 authentication routes, 13 dashboard
-routes, 19 administration routes and the utility outputs. `next build`
-generates 102 static pages. Eight routes are Partial Prerender: the seven
-dynamic segments, and `/contact`, which reads `?intent=` inside a Suspense
-boundary so the rest of the page stays static.
+routes, 19 administration routes, 30 route handlers under `/api` and the
+utility outputs. `next build` generates 105 static pages.
+
+Every page under the marketing, dashboard and administration layouts is
+Partial Prerender, because each of those layouts reads the session — the
+header's call to action, the dashboard's sign-in gate, the administration's
+access gate — inside a Suspense boundary, so the rest of the page is still
+prerendered. The 12 fully static routes are the authentication pages, the
+metadata images and the utility outputs. The 30 route handlers render on
+demand.
 
 Phase 1 built routes 1–14. Phase 2 added 25 search-intent routes. Phase 3
 added the authentication group. Phase 4 added the dashboard group. Phase 5
@@ -26,8 +32,8 @@ the build output before and after each move.
 | --- | --- | --- |
 | `(marketing)` | `app/(marketing)/layout.tsx` | `SiteHeader` + `SiteFooter` |
 | `(auth)` | `app/(auth)/layout.tsx` | `AuthShell` — logo, "Back to home", centred column, thin footer |
-| `(dashboard)` | `app/(dashboard)/layout.tsx` | `DashboardShell` — sidebar, top bar, backend notice |
-| `(admin)` | `app/(admin)/layout.tsx` | `AdminShell` — admin rail, top bar, authorization + data notices |
+| `(dashboard)` | `app/(dashboard)/layout.tsx` | Session gate (`SignInRequired` when nobody is signed in), then `DashboardShell` — sidebar, top bar, backend notice |
+| `(admin)` | `app/(admin)/layout.tsx` | Access gate (an `admin_roles` grant is required, or `AdminAccessGate` is shown instead), then `AdminShell` — admin rail, top bar, status notices |
 
 `app/layout.tsx` is now the document shell only: fonts, skip link, `<main>`
 and the site-wide `Organization` / `WebSite` JSON-LD. `app/not-found.tsx`
@@ -265,6 +271,45 @@ the palette footer says so.
 
 ---
 
+## Administration routes
+
+Nineteen routes in the `(admin)` group. `app/(admin)/layout.tsx` resolves the
+session and the `admin_roles` grant on every request: without an active
+`admin` or `super_admin` grant the panel is not rendered at all and
+`AdminAccessGate` is shown instead — a sign-in prompt, a "restricted" screen
+or "could not verify", depending on what was found. The routes under
+`/api/admin` check again per action, with `requirePermission`.
+
+The operational reads behind these pages are not implemented: `adminData.*`
+returns `unavailable`, so each page shows its unavailable state rather than
+invented rows. The content pages (showcase clips, testimonials, brand logos)
+read the real records through the audited admin API and fall back to
+`src/content/`.
+
+| Route | Title | Purpose |
+| --- | --- | --- |
+| `/admin` | `Dashboard` | The state of the business, and the things that need a decision |
+| `/admin/users` | `Users` | Every registered account, its standing and what it has cost to serve |
+| `/admin/users/[userId]` | `User` | Standing, balances, history and the actions an administrator can take |
+| `/admin/generations` | `Generations` | Every job sent to the provider, what it cost and what came back |
+| `/admin/generations/[generationId]` | `Generation` | Provider job metadata, cost, history and safe recovery options |
+| `/admin/clips` | `Clips` | Generated media assets, their ownership and their copy status |
+| `/admin/jobs` | `Background Jobs` | The work queue: waiting, retrying, given up on |
+| `/admin/payments` | `Payments` | Dodo Payments records, matched to our own |
+| `/admin/transactions` | `All transactions` | Every credit movement across every account |
+| `/admin/credits` | `Credit Ledger` | Adjust or grant a balance through an auditable transaction |
+| `/admin/webhooks` | `Webhooks` | Events arriving from the processing, payment and storage providers |
+| `/admin/audit-logs` | `Audit Logs` | Every administrative action, with actor, target, reason and values |
+| `/admin/contact-submissions` | `Contact Submissions` | Messages sent through the public contact form |
+| `/admin/roles` | `Admin Roles` | The roles, the powers each holds, and the provenance of every grant |
+| `/admin/analytics` | `Analytics` | Revenue, cost, reliability and conversion |
+| `/admin/settings` | `Settings` | Application configuration, and an inventory of the secrets this panel never shows |
+| `/admin/showcase` | `Showcase Clips` | What appears in the public sample carousel |
+| `/admin/testimonials` | `Testimonials` | The customer quotes as supplied, with verification and consent |
+| `/admin/brand-logos` | `Brand Logos` | Names supplied for the brand strip, with licence position |
+
+---
+
 ## Utility outputs
 
 | Output | Source | Notes |
@@ -309,10 +354,13 @@ placeholders and no "coming soon" stubs.
 | Examples | `/examples` |
 | Pricing | `/pricing` |
 | FAQ | `/#faq` — the one homepage section with no page of its own |
-| Get started | `/signup` |
+| Get started | `/signup` — or `Dashboard` → `/dashboard` when the visitor has a session |
 
 The current page is marked `aria-current="page"`. The mobile sheet has the
-same five links plus Log in. `HEADER_LINKS` lives in `src/content/nav.ts`.
+same five links plus Log in (or a single "Go to dashboard" when signed in).
+`HEADER_LINKS` lives in `src/content/nav.ts`. The action is rendered by
+`HeaderActions` inside a Suspense boundary, so the pages stay static and only
+the button depends on the session.
 
 ### Footer (three columns; Product carries a labelled "Solutions" group)
 
@@ -380,16 +428,16 @@ cannot start, and it never loops between `/pricing` and `/dashboard/credits`.
 | --- | --- |
 | `/youtube-to-shorts` | **Deferred.** The upload workflow now accepts a YouTube link, because ClipSDK documents it as a source — but *marketing* a YouTube workflow is a separate decision that needs Terms of Service review. Nothing links to it. |
 | `/login`, `/signup` | **Built**, remade December 2026. The backend is Supabase Auth and needs the environment configured |
-| `/dashboard/*` | **Built** (frontend only — no backend) |
-| `/admin/*` | **Built** (frontend only — no backend, no enforced authorization) |
+| `/dashboard/*` | **Built.** Gated by `app/(dashboard)/layout.tsx`, which resolves the session on every request and shows `SignInRequired` when there is none |
+| `/admin/*` | **Built.** Gated by `app/(admin)/layout.tsx` on an active `admin_roles` grant; `/api/admin/*` requires a permission per action. The operational reads are not implemented, so the pages show their unavailable state |
 | `/app/*` | Never built. The dashboard lives at `/dashboard`; the `/app/` disallow stays in `robots.txt` as a guard |
-| `middleware.ts` session refresh and route protection | **Now needed.** `/dashboard/*` and `/admin/*` are both unprotected because there is no session to check |
+| `middleware.ts` / `proxy.ts` | **Not used.** Both private areas are gated in their layouts through `lib/authz`, which is the boundary that matters. A proxy would still be worth adding to refresh the session cookie before a Server Component reads it |
 | `/billing`, `/checkout` | Backend phase. `/dashboard/credits`, `/dashboard/purchases` and `/admin/credits` route to `/pricing` until it exists |
 | `/api/contact` | **Built.** Stores the message and emails the owner. Returns 503 `not_configured` until the mail and database variables are set, which is why `CONTACT.endpointReady` is still `false` and the public form prepares an email instead of posting |
-| `/api/upload`, `/api/webhooks/*` | Backend phase |
+| `/api/uploads/*`, `/api/webhooks/*` | **Built.** Uploads are presigned to R2; the ClipSDK and Dodo webhooks verify their signatures and are idempotent. Not yet exercised against the live providers |
 | `/guides/[slug]`, `/tutorials/[slug]` | When the matching product surface ships |
 | Notification centre / bell | No notification source exists. Added with the thing that notifies |
-| Admin routes | Out of scope. `DASHBOARD_NAV` deliberately contains no admin group, so one cannot leak to a customer through a logic bug |
+| Admin routes in the customer navigation | Out of scope. `DASHBOARD_NAV` deliberately contains no admin group, so one cannot leak to a customer through a logic bug |
 
 All of these are pre-emptively disallowed in `robots.ts` so an authenticated
 area can never be accidentally crawled on the day it ships. Nothing public

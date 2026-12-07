@@ -909,6 +909,9 @@ export type Database = {
           p_description: string;
           p_checkout_order_id?: string | null;
           p_metadata?: Json;
+          p_reason?: string | null;
+          p_actor_id?: string | null;
+          p_actor_role?: string | null;
         };
         Returns: { ok: boolean; granted: number; message: string }[];
       };

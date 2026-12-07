@@ -76,8 +76,13 @@ export type AdminUser = {
   registeredAt: string;
   lastSeenAt: string | null;
   emailConfirmed: boolean;
-  availableCredits: number;
-  reservedCredits: number;
+  /**
+   * Null when the customer has no credit account yet, which is not the same
+   * as a balance of zero. The ledger refuses to post to a missing account,
+   * so the difference has to survive as far as the interface.
+   */
+  availableCredits: number | null;
+  reservedCredits: number | null;
   generationCount: number;
   /** Sum of settled provider cost attributed to this user, in USD. */
   providerCostUsd: number;

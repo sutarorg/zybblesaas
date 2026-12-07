@@ -11,6 +11,13 @@ import { logServerError } from "@/lib/api/log";
  * that records an attempt is more useful than one that only records success.
  * A change that landed without a record is the failure mode this exists to
  * prevent, so `recordAudit` returning false means the action is refused.
+ *
+ * "Before the action" is not "before the checks". A route reads the record
+ * and confirms the action is possible first, so the log does not carry an
+ * attempt that was refused before it began. And an attempt that was recorded
+ * and then failed is followed by a second entry whose action ends in
+ * `_failed`, so the log never reads as a change that happened when it did
+ * not.
  */
 export type AuditInput = {
   actor: AdminIdentity;

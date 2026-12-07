@@ -1,21 +1,21 @@
 import { connection } from "next/server";
 import { z } from "zod";
-import { requireAdmin } from "@/lib/authz";
+import { requirePermission } from "@/lib/authz";
 import { fail, ok, parseBody, toResponse } from "@/lib/api/respond";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { logServerError } from "@/lib/api/log";
 import { recordAudit } from "@/lib/admin/audit";
 
 
-const reasonSchema = z.object({
-  reason: z
+// One field: the note itself. A separate "reason" would ask the same
+// question twice — the note is the administrator's own words, and it is what
+// the audit entry quotes.
+const bodySchema = z.strictObject({
+  body: z
     .string()
     .trim()
-    .min(12, "Give a reason of at least 12 characters.")
-    .max(500, "That reason is too long."),
-});
-
-const bodySchema = reasonSchema.extend({
-  body: z.string().trim().min(4).max(2000),
+    .min(4, "A note needs at least 4 characters.")
+    .max(2000, "That note is too long."),
 });
 
 /**
@@ -33,17 +33,38 @@ export async function POST(
   // segment config. These authenticate and write; none of it belongs at build.
   await connection();
   try {
-    const actor = await requireAdmin();
+    const actor = await requirePermission("users:note");
     const { userId } = await params;
     const parsed = await parseBody(request, bodySchema);
     if (!parsed.ok) return parsed.response;
+
+    const db = createAdminClient();
+    // The note table has a foreign key to the account; without this the
+    // audit entry would be written for a customer who does not exist.
+    const { data: account, error: lookupError } = await db
+      .from("profiles")
+      .select("id")
+      .eq("id", userId)
+      .maybeSingle();
+
+    // A read that failed is not a record that is missing: reporting it as
+    // "does not exist" would tell the administrator something untrue, and
+    // what follows is a write.
+    if (lookupError) {
+      logServerError("api/admin.users.notes", lookupError, {
+        userId,
+        stage: "lookup",
+      });
+      return fail(503, "unavailable", "That account could not be loaded. The note was not saved.");
+    }
+    if (!account) return fail(404, "not_found", "That account does not exist.");
 
     const recorded = await recordAudit({
       actor,
       action: "add_admin_note",
       resourceType: "profile",
       resourceId: userId,
-      reason: parsed.data.reason,
+      reason: "Administrative note",
       newValue: parsed.data.body.slice(0, 200),
       request,
     });
@@ -55,14 +76,13 @@ export async function POST(
       );
     }
 
-    const db = createAdminClient();
     const { data, error } = await db
       .from("admin_notes")
       .insert({
         user_id: userId,
         author_id: actor.id,
         author_name: actor.email,
-        author_role: actor.operationalRole ?? actor.role,
+        author_role: actor.operationalRole,
         body: parsed.data.body,
       })
       .select("id, created_at")

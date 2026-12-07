@@ -1,8 +1,9 @@
 import { connection } from "next/server";
 import { z } from "zod";
-import { requireAdmin } from "@/lib/authz";
+import { requirePermission } from "@/lib/authz";
 import { fail, ok, parseBody, toResponse } from "@/lib/api/respond";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { logServerError } from "@/lib/api/log";
 import { recordAudit } from "@/lib/admin/audit";
 
 
@@ -26,26 +27,30 @@ export async function POST(
   // segment config. These authenticate and write; none of it belongs at build.
   await connection();
   try {
-    const actor = await requireAdmin();
-    if (actor.role !== "super_admin") {
-      return fail(
-        403,
-        "forbidden",
-        "Replaying a webhook event is restricted to the owner.",
-      );
-    }
+    // `webhooks:replay` is held by the owner role alone (permissions.ts).
+    const actor = await requirePermission("webhooks:replay");
 
     const { eventId } = await params;
     const parsed = await parseBody(request, schema);
     if (!parsed.ok) return parsed.response;
 
     const db = createAdminClient();
-    const { data: event } = await db
+    const { data: event, error: lookupError } = await db
       .from("webhook_events")
       .select("id, provider, event_type, payload, related_record_id")
       .eq("id", eventId)
       .maybeSingle();
 
+    // A read that failed is not a record that is missing: reporting it as
+    // "does not exist" would tell the administrator something untrue, and
+    // what follows is a write.
+    if (lookupError) {
+      logServerError("api.admin.webhooks.replay", lookupError, {
+        eventId,
+        stage: "lookup",
+      });
+      return fail(503, "unavailable", "That event could not be loaded. Nothing was replayed.");
+    }
     if (!event) return fail(404, "not_found", "That event does not exist.");
 
     const recorded = await recordAudit({

@@ -103,7 +103,6 @@ export async function POST(request: Request) {
       estimate = estimateLinkedJob({
         clipCount: input.params.clips,
         clipLengthSeconds: input.params.maxSeconds,
-        quality: input.params.quality,
         firstSeconds: input.params.firstSeconds,
       });
     } else {
@@ -145,8 +144,6 @@ export async function POST(request: Request) {
         // within the standard envelope. An unmeasured file is priced as
         // though it were the expensive kind.
         elevated: !characteristics.measured || !verdict.standardRate,
-        // `high` quality bills at 1.5×, so the reservation has to cover 1.5×.
-        quality: input.params.quality,
         // Asking for only the opening of the video bills only that part.
         firstSeconds: input.params.firstSeconds,
       });

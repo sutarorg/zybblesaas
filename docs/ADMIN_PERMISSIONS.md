@@ -202,6 +202,12 @@ dialog tells the operator this, so it has to be true. If the action then
 fails, the log still records the attempt — which is the correct and useful
 outcome.
 
+The entry comes after the checks that can refuse the action (the record
+exists, its state allows the change) and before the action itself, so a
+refusal is never logged as an attempt. An attempt that was logged and then
+failed is followed by a second entry whose action ends in `_failed`, so the
+log never reads as a change that happened when it did not.
+
 **The log is append-only.** No edit, no delete. That is the only reason it
 can be relied upon during an access review.
 
@@ -217,10 +223,12 @@ The table is filterable by action group, actor role and date window.
 
 ## 7. Enforcement checklist for Phase 6
 
-- [ ] `middleware.ts` protects `/admin/*` and `/dashboard/*`
+- [x] `/admin/*` is gated in `app/(admin)/layout.tsx` by `resolveAdmin()`,
+      and `/api/admin/*` by `requirePermission` per action. There is no
+      proxy: a proxy is a redirect, not an authorization boundary
 - [ ] Every Server Action checks the relevant permission id before acting
 - [ ] Every Admin table has RLS keyed to `auth.uid()`
-- [ ] Administrative tables (`admin_role_grants`, `audit_log`) reject writes
+- [ ] Administrative tables (`admin_roles`, `admin_audit_logs`) reject writes
       from non-owner roles at the database level
 - [ ] `users:delete`, `assets:delete`, `webhooks:replay`, `roles:manage`,
       `settings:manage` additionally require re-authentication or a second

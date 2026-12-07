@@ -14,7 +14,7 @@ import { createClient } from "@/lib/supabase/server";
 import { currentUser } from "@/lib/authz";
 import { ensureAccount } from "@/lib/auth/account";
 import type { Database, Json } from "@/lib/supabase/database.types";
-import { normaliseParams } from "./clipsdk";
+import { readStoredParams } from "./clipsdk";
 import { messageForJobFailure } from "@/lib/clipsdk/client";
 import { elevatedFromPricingReason } from "@/lib/clipsdk/billing";
 import { followUpFor } from "@/lib/clipsdk/follow-up";
@@ -37,10 +37,6 @@ import { followUpFor } from "@/lib/clipsdk/follow-up";
  *     one supplied by the caller.
  */
 
-// Re-exported so existing imports keep working. The definitions live in a
-// module with no server dependencies — see `capabilities.ts` — because the
-// application shells are client components and cannot import this one.
-export { DASHBOARD_BACKEND, ADMIN_BACKEND } from "./capabilities";
 export { dashboardActions } from "./actions";
 export type { ActionResult } from "./actions";
 
@@ -186,39 +182,59 @@ export const dashboardData = {
     try {
       const supabase = await createClient();
 
+      const readBalance = () =>
+        supabase
+          .from("credit_accounts")
+          .select("available, reserved, lifetime_purchased, lifetime_spent")
+          .eq("user_id", user.id)
+          .maybeSingle();
+
       const [
-      { data: account },
-      { count: generations },
-      { count: clips },
-      { count: active },
-    ] =
-        await Promise.all([
-          supabase
-            .from("credit_accounts")
-            .select("available, reserved, lifetime_purchased, lifetime_spent")
-            .eq("user_id", user.id)
-            .maybeSingle(),
-          supabase
-            .from("generations")
-            .select("id", { count: "exact", head: true })
-            .eq("user_id", user.id),
-          supabase
-            .from("clips")
-            .select("id", { count: "exact", head: true })
-            .eq("user_id", user.id),
-          supabase
-            .from("generations")
-            .select("id", { count: "exact", head: true })
-            .eq("user_id", user.id)
-            .in("status", ["pending", "queued", "processing", "copying"]),
-        ]);
+        balance,
+        { count: generations, error: generationsError },
+        { count: clips, error: clipsError },
+        { count: active, error: activeError },
+      ] = await Promise.all([
+        readBalance(),
+        supabase
+          .from("generations")
+          .select("id", { count: "exact", head: true })
+          .eq("user_id", user.id),
+        supabase
+          .from("clips")
+          .select("id", { count: "exact", head: true })
+          .eq("user_id", user.id),
+        supabase
+          .from("generations")
+          .select("id", { count: "exact", head: true })
+          .eq("user_id", user.id)
+          .in("status", ["pending", "queued", "processing", "copying"]),
+      ]);
+
+      // A read that failed is not a zero. The figures on this page are
+      // claims about the account, so a failed query must not become "0
+      // credits, 0 generations" — which is exactly what a customer with a
+      // genuinely empty account sees.
+      if (generationsError || clipsError || activeError) return failed();
+      if (balance.error) return failed<OverviewSummary>();
+
+      let account = balance.data;
+      if (!account) {
+        // A missing balance row is a pre-0015 account, not an unavailable
+        // backend — see `account()`.
+        await ensureAccount(user);
+        const reread = await readBalance();
+        if (reread.error) return failed<OverviewSummary>();
+        account = reread.data;
+      }
+      if (!account) return unavailable(NO_BACKEND);
 
       return ready<OverviewSummary>({
         credits: {
-          available: account?.available ?? 0,
-          reserved: account?.reserved ?? 0,
-          lifetimePurchased: account?.lifetime_purchased ?? 0,
-          lifetimeSpent: account?.lifetime_spent ?? 0,
+          available: account.available,
+          reserved: account.reserved,
+          lifetimePurchased: account.lifetime_purchased,
+          lifetimeSpent: account.lifetime_spent,
         },
         totalGenerations: generations ?? 0,
         totalClips: clips ?? 0,
@@ -589,7 +605,7 @@ function mapGeneration(row: JoinedGeneration): Generation {
     status: row.status,
     createdAt: row.created_at,
     completedAt: row.completed_at,
-    params: normaliseParams(row.params),
+    params: readStoredParams(row.params),
     clipCount: row.clip_count,
     creditsReserved: row.credits_reserved,
     creditsCharged: row.credits_settled,

@@ -128,13 +128,11 @@ export async function POST(request: Request) {
   }
 }
 
-export async function GET() {
-
-  // Marks the handler as request-scoped under Cache Components, which
-  // forbid the `dynamic` segment config. These routes authenticate a caller
-  // and call external services; none of that can happen at build time.
-  await connection();
-  return fail(405, "method_not_allowed", "Use POST.", {
-    headers: { Allow: "POST" },
-  });
-}
+/**
+ * Vercel Cron invokes a scheduled path with `GET`, carrying
+ * `Authorization: Bearer $CRON_SECRET`. Answering 405 meant a cron job
+ * configured exactly as the deployment guide describes would fail every
+ * time, so `GET` runs the same handler — under the same secret, compared in
+ * constant time, before anything else happens.
+ */
+export const GET = POST;

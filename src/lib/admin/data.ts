@@ -14,7 +14,6 @@ import type {
   AdminGeneration,
   AdminGenerationDetail,
   AdminIdentity,
-  AdminRole,
   AdminJob,
   AdminNote,
   AdminPayment,
@@ -53,7 +52,6 @@ export type { PreviewState };
  *    change is worse than one that did not happen.
  */
 
-export { ADMIN_BACKEND, DASHBOARD_BACKEND } from "@/lib/dashboard/capabilities";
 export { adminActions, actionMessage } from "./actions";
 export type { AdminActionResult } from "./actions";
 
@@ -259,10 +257,7 @@ export async function adminIdentity(): Promise<Query<AdminIdentity>> {
         id: identity.id,
         name: identity.email,
         email: identity.email,
-        role: operationalRoleFor({
-          role: identity.role,
-          operational_role: identity.operationalRole,
-        }),
+        role: identity.operationalRole,
         lastActiveAt: null,
         grantedBy: null,
         grantedAt: null,
@@ -275,24 +270,6 @@ export async function adminIdentity(): Promise<Query<AdminIdentity>> {
         : "No administrator session is available in this build.",
     );
   }
-}
-
-/**
- * Maps a privilege tier onto an operational role.
- *
- * A `super_admin` holds every permission, so `owner` describes them
- * accurately. An `admin` has no operational role of their own until one is
- * granted; until then they can reach the panel and do nothing in it, which
- * is the least-privilege default rather than an accident.
- */
-function operationalRoleFor(
-  row: { role: string; operational_role: string | null },
-): AdminRole {
-  if (row.role === "super_admin") return "owner";
-  const allowed: AdminRole[] = ["owner", "finance", "support", "content", "auditor"];
-  return allowed.includes(row.operational_role as AdminRole)
-    ? (row.operational_role as AdminRole)
-    : "auditor";
 }
 
 /* --------------------------------------------------------- operational reads */

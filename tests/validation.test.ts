@@ -4,18 +4,22 @@ import { profileSchema, changePasswordSchema } from "@/lib/dashboard/schemas";
 import {
   CAPTION_PRESET_STYLES,
   CLIPSDK,
+  currentParams,
   DEFAULT_PARAMS,
-  HOOK_TEMPLATE_STYLES,
+  generationParamsSchema,
   isCaptionStyleCustomised,
-  isHookStyleCustomised,
   linkedSourceLabel,
   normaliseParams,
+  readStoredParams,
+  storedParamsSchema,
   validateParams,
   validateSourceFile,
   validateSourceUrl,
+  type GenerationParams,
+  type HookStyle,
 } from "@/lib/dashboard/clipsdk";
 import { describeParams } from "@/lib/dashboard/settings-summary";
-import { describeRequest, toProviderRequest } from "@/lib/clipsdk/request";
+import { toProviderRequest } from "@/lib/clipsdk/request";
 import { probeBuffer } from "@/lib/storage/probe";
 
 /**
@@ -183,12 +187,6 @@ describe("generation parameter validation", () => {
   it("accepts the centre position the provider also lists", () => {
     const style = { ...DEFAULT_PARAMS.captionStyle, position: "center" as const };
     expect(validateParams({ ...DEFAULT_PARAMS, captionStyle: style })).toEqual({});
-    expect(
-      validateParams({
-        ...DEFAULT_PARAMS,
-        hookStyle: { ...DEFAULT_PARAMS.hookStyle, position: "center" as const },
-      }),
-    ).toEqual({});
   });
 });
 
@@ -207,16 +205,6 @@ describe("caption and headline styling", () => {
     }
   });
 
-  it("accepts every headline template with the style it starts from", () => {
-    for (const template of CLIPSDK.hookTemplates) {
-      const params = {
-        ...DEFAULT_PARAMS,
-        hookStyle: HOOK_TEMPLATE_STYLES[template.value],
-      };
-      expect(validateParams(params)).toEqual({});
-      expect(isHookStyleCustomised(params.hookStyle)).toBe(false);
-    }
-  });
 
   it("rejects a preset the provider does not have", () => {
     expect(
@@ -263,25 +251,6 @@ describe("caption and headline styling", () => {
     ).toEqual({});
   });
 
-  it("allows a headline with no box and one that stays for the whole clip", () => {
-    expect(
-      validateParams({
-        ...DEFAULT_PARAMS,
-        hookStyle: {
-          ...DEFAULT_PARAMS.hookStyle,
-          backgroundColor: null,
-          seconds: null,
-        },
-      }),
-    ).toEqual({});
-  });
-
-  it("rejects a quality the provider does not offer", () => {
-    expect(
-      validateParams({ ...DEFAULT_PARAMS, quality: "ultra" as never }),
-    ).toHaveProperty("quality");
-  });
-
   it("rejects a language that is not on the list", () => {
     expect(validateParams({ ...DEFAULT_PARAMS, language: "xx" })).toHaveProperty(
       "language",
@@ -290,11 +259,83 @@ describe("caption and headline styling", () => {
   });
 });
 
+describe("the removed headline and quality controls", () => {
+  const storedHook: HookStyle = {
+    template: "sticky",
+    font: "Montserrat",
+    position: "top",
+    textColor: "#000000",
+    backgroundColor: "#FFE14D",
+    size: 1,
+    seconds: 5,
+  };
+
+  it("refuses a new job that carries either", () => {
+    // The schema for a new job is strict, so the 1.5× multiplier and the
+    // headline cannot come back through a crafted request body.
+    expect(generationParamsSchema.safeParse(DEFAULT_PARAMS).success).toBe(true);
+    expect(
+      generationParamsSchema.safeParse({ ...DEFAULT_PARAMS, quality: "high" })
+        .success,
+    ).toBe(false);
+    expect(
+      generationParamsSchema.safeParse({ ...DEFAULT_PARAMS, hook: true }).success,
+    ).toBe(false);
+    expect(
+      generationParamsSchema.safeParse({ ...DEFAULT_PARAMS, hookStyle: storedHook })
+        .success,
+    ).toBe(false);
+    expect(
+      validateParams({ ...DEFAULT_PARAMS, quality: "high" } as unknown as GenerationParams),
+    ).not.toEqual({});
+  });
+
+  it("reads both from a job stored while they existed", () => {
+    const stored = storedParamsSchema.parse({
+      ...DEFAULT_PARAMS,
+      hook: true,
+      hookStyle: storedHook,
+      hookCustomised: true,
+      quality: "high",
+    });
+    expect(stored.hook).toBe(true);
+    expect(stored.hookStyle?.template).toBe("sticky");
+    expect(stored.quality).toBe("high");
+
+    // …and a row written today carries neither.
+    const current = storedParamsSchema.parse(DEFAULT_PARAMS);
+    expect(current.hook).toBeUndefined();
+    expect(current.quality).toBeUndefined();
+  });
+
+  it("rejects a stored quality the provider never offered", () => {
+    expect(
+      storedParamsSchema.safeParse({ ...DEFAULT_PARAMS, quality: "ultra" }).success,
+    ).toBe(false);
+  });
+
+  it("drops both when a stored row is reused for a new job", () => {
+    const stored = {
+      ...DEFAULT_PARAMS,
+      hook: true,
+      hookStyle: storedHook,
+      hookCustomised: true,
+      quality: "high" as const,
+    };
+    const reused = normaliseParams(stored);
+    expect(reused).toEqual(DEFAULT_PARAMS);
+    expect(generationParamsSchema.safeParse(reused).success).toBe(true);
+    expect(currentParams(readStoredParams(stored))).toEqual(DEFAULT_PARAMS);
+    // The stored row itself still says what it was run with.
+    expect(readStoredParams(stored).quality).toBe("high");
+  });
+});
+
 describe("the provider request built from the settings", () => {
   it("sends the preset name while the style is untouched", () => {
     const request = toProviderRequest(DEFAULT_PARAMS);
     expect(request.captions).toBe("bold");
-    expect(request.hook).toBe(true);
+    expect(request.hook).toBe(false);
     expect(request.bleep).toBe(false);
     expect(request.quality).toBe("standard");
     expect(request.clips).toBe(5);
@@ -324,31 +365,38 @@ describe("the provider request built from the settings", () => {
     });
   });
 
-  it("turns captions and the headline off when they are switched off", () => {
+  it("turns captions off when they are switched off", () => {
     const request = toProviderRequest({
       ...DEFAULT_PARAMS,
       captions: false,
-      hook: false,
       captionsCustomised: true,
-      hookCustomised: true,
     });
     expect(request.captions).toBe(false);
     expect(request.hook).toBe(false);
   });
 
-  it("sends the headline object for any template but the default", () => {
-    const sticky = toProviderRequest({
+  it("never sends a headline or the 1.5× tier, whatever an older row stored", () => {
+    // A stored row is read for display only. Even if one reaches the
+    // builder, the request a new job sends is the same.
+    const stored = {
       ...DEFAULT_PARAMS,
-      hookStyle: HOOK_TEMPLATE_STYLES.sticky,
-    });
-    expect(sticky.hook).toMatchObject({ template: "sticky" });
-
-    const customised = toProviderRequest({
-      ...DEFAULT_PARAMS,
-      hookStyle: { ...DEFAULT_PARAMS.hookStyle, size: 1.5 },
+      hook: true,
+      hookStyle: {
+        template: "sticky",
+        font: "Montserrat",
+        position: "top",
+        textColor: "#000000",
+        backgroundColor: "#FFE14D",
+        size: 1.5,
+        seconds: 5,
+      },
       hookCustomised: true,
-    });
-    expect(customised.hook).toMatchObject({ template: "classic", size: 1.5 });
+      quality: "high",
+    } as unknown as GenerationParams;
+
+    const request = toProviderRequest(stored);
+    expect(request.hook).toBe(false);
+    expect(request.quality).toBe("standard");
   });
 
   it("sends the opening window only when one was asked for", () => {
@@ -372,13 +420,11 @@ describe("the provider request built from the settings", () => {
     expect(filled.prompt).toBe("moments about hiring");
   });
 
-  it("shows the same request with placeholders, and never a key", () => {
-    const shown = describeRequest(DEFAULT_PARAMS);
-    const parsed = JSON.parse(shown) as Record<string, unknown>;
-    expect(parsed.video_url).toBe("https://<your-video-url>");
-    expect(parsed.webhook_url).toBe("https://<this-site>/api/webhooks/clipsdk");
-    expect(parsed.captions).toBe("bold");
-    expect(shown).not.toMatch(/csdk_|bearer|api[_-]?key/i);
+  it("carries no credential of any kind", () => {
+    // The API key travels in a header, added in `client.ts` — never in a
+    // request body.
+    const body = JSON.stringify(toProviderRequest(DEFAULT_PARAMS));
+    expect(body).not.toMatch(/csdk_|bearer|api[_-]?key|secret/i);
   });
 });
 
@@ -409,7 +455,7 @@ describe("settings stored on older jobs", () => {
   });
 
   it("leaves a current row exactly as it is", () => {
-    const current = { ...DEFAULT_PARAMS, clips: 12, quality: "high" as const };
+    const current = { ...DEFAULT_PARAMS, clips: 12 };
     expect(normaliseParams(current)).toEqual(current);
   });
 
@@ -440,16 +486,34 @@ describe("the settings summary shown on a job", () => {
     expect(rows).toContainEqual({ label: "Captions", value: "Neon, customised" });
   });
 
-  it("says off for captions, bleep and the headline", () => {
-    const rows = describeParams({
-      ...DEFAULT_PARAMS,
-      captions: false,
-      bleep: false,
-      hook: false,
-    });
+  it("says off for captions and bleep, and has no headline row for a current job", () => {
+    const rows = describeParams({ ...DEFAULT_PARAMS, captions: false, bleep: false });
     expect(rows).toContainEqual({ label: "Captions", value: "Off" });
     expect(rows).toContainEqual({ label: "Bleep swear words", value: "Off" });
-    expect(rows).toContainEqual({ label: "Hook", value: "Off" });
+    expect(rows.some((row) => row.label === "Hook")).toBe(false);
+    expect(rows.some((row) => row.label === "Quality")).toBe(false);
+  });
+
+  it("still describes a job that was run with a headline at high quality", () => {
+    const rows = describeParams(
+      readStoredParams({
+        ...DEFAULT_PARAMS,
+        hook: true,
+        hookStyle: {
+          template: "sticky",
+          font: "Montserrat",
+          position: "top",
+          textColor: "#000000",
+          backgroundColor: "#FFE14D",
+          size: 1,
+          seconds: 5,
+        },
+        hookCustomised: true,
+        quality: "high",
+      }),
+    );
+    expect(rows).toContainEqual({ label: "Hook", value: "Sticky note, customised" });
+    expect(rows).toContainEqual({ label: "Quality", value: "High" });
   });
 
   it("leaves out a prompt that was not given", () => {

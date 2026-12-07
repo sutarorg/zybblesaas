@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import { HEADER_LINKS } from "@/content/nav";
 import { cn } from "@/lib/cn";
-import { ButtonLink } from "@/components/ui/Button";
 import { Close, Menu } from "@/components/ui/Icons";
 import { Logo } from "@/components/ui/Logo";
+import { MobileNavContext } from "./mobile-nav";
 
 /**
  * Site header: logo, five links, one call to action.
@@ -15,12 +15,26 @@ import { Logo } from "@/components/ui/Logo";
  * The reference header is this quiet, and the quietness is the point — the
  * page's own headings carry the navigation. Every other public route is
  * linked from the footer, which is where a reader looks for them.
+ *
+ * `action` and `mobileActions` are the session-aware buttons, rendered by
+ * the layout inside Suspense boundaries and passed in as slots. They are
+ * nodes rather than a `signedIn` boolean on purpose: a boolean would make
+ * the whole header request-time, and the logo and links would stop being
+ * prerendered with the page.
  */
-export function SiteHeader() {
+export function SiteHeader({
+  action,
+  mobileActions,
+}: {
+  action: React.ReactNode;
+  mobileActions: React.ReactNode;
+}) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const mobilePanelId = useId();
+
+  const closeMobile = useCallback(() => setMobileOpen(false), []);
 
   // Any route change closes the sheet — avoids a menu surviving navigation.
   // Adjusted during render rather than in an effect, which is the documented
@@ -65,6 +79,7 @@ export function SiteHeader() {
         scrolled ? "border-line shadow-xs" : "border-transparent",
       )}
     >
+      <MobileNavContext.Provider value={closeMobile}>
       <div className="container-site">
         <div className="relative flex h-[4.5rem] items-center justify-between gap-4 lg:h-[6.25rem]">
           {/* The mark and the links are set a step larger than body text so
@@ -95,11 +110,7 @@ export function SiteHeader() {
           </nav>
 
           {/* ---- desktop action ---- */}
-          <div className="hidden items-center lg:flex">
-            <ButtonLink href="/signup" size="sm" className="font-bold">
-              Get started
-            </ButtonLink>
-          </div>
+          <div className="hidden items-center lg:flex">{action}</div>
 
           {/* ---- mobile trigger ---- */}
           <button
@@ -153,26 +164,11 @@ export function SiteHeader() {
           </ul>
 
           <div className="mt-5 flex flex-col gap-2 border-t border-line pt-5">
-            <ButtonLink
-              href="/signup"
-              size="lg"
-              className="w-full"
-              onClick={() => setMobileOpen(false)}
-            >
-              Get started
-            </ButtonLink>
-            <ButtonLink
-              href="/login"
-              variant="secondary"
-              size="lg"
-              className="w-full"
-              onClick={() => setMobileOpen(false)}
-            >
-              Log in
-            </ButtonLink>
+            {mobileActions}
           </div>
         </nav>
       </div>
+      </MobileNavContext.Provider>
     </header>
   );
 }

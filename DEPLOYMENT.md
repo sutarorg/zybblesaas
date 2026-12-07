@@ -574,24 +574,45 @@ carry that prefix and none of them is a secret.
    record or a **CNAME**. Add them in Cloudflare → DNS.
 4. Wait for the status to read **Valid Configuration**.
 
-### 7.5 Configure cron and worker routes
+### 7.5 Schedule the worker and the reconciliation sweep
 
 The background worker must run on a schedule or generations never finish when
-nobody has a browser open.
+nobody has a browser open: submitting a job to ClipSDK, copying the finished
+clips into storage and settling the credits are all queue tasks, and nothing
+else drains the queue.
 
-1. In the project root `vercel.json` should already declare the two
-   functions. Confirm it exists and the paths match:
-   `/api/internal/worker` and `/api/internal/reconcile`.
-2. **Settings** → **Cron Jobs** in the Vercel dashboard, and add:
-   - **Worker** — every minute — `POST /api/internal/worker`
-   - **Reconcile** — every 15 minutes — `POST /api/internal/reconcile`
-3. Both require `Authorization: Bearer $CRON_SECRET`. Vercel's cron
-   configuration sends that header from the `CRON_SECRET` environment
-   variable.
+**Nothing is scheduled until you do this.** There is no `vercel.json` in the
+repository and the project has no cron jobs, so on a fresh deployment the
+queue is never read.
 
-**Check your plan's cron limits** — the Hobby tier allows few scheduled
-functions. If a per-minute worker does not fit, run it every five minutes and
-raise the batch size to compensate: `?batch=25`.
+Both routes answer `POST` and `GET` under the same `CRON_SECRET`, compared in
+constant time. Vercel Cron sends `GET` with `Authorization: Bearer
+$CRON_SECRET`; an external scheduler can send either.
+
+**Vercel Pro** — cron jobs can run once a minute. Add `vercel.json` to the
+project root and deploy:
+
+```json
+{
+  "crons": [
+    { "path": "/api/internal/worker", "schedule": "* * * * *" },
+    { "path": "/api/internal/reconcile", "schedule": "*/15 * * * *" }
+  ]
+}
+```
+
+**Vercel Hobby** — cron jobs can run only once a day, and an expression that
+runs more often fails the deployment, so the file above cannot be used. Pick
+one:
+
+- upgrade to Pro;
+- use an external scheduler (GitHub Actions, cron-job.org, a small always-on
+  box) to call `POST https://yourdomain.com/api/internal/worker` every minute
+  and `POST https://yourdomain.com/api/internal/reconcile` every fifteen,
+  with `Authorization: Bearer $CRON_SECRET`. Raise the batch size to
+  compensate for a longer interval: `?batch=25`;
+- use Vercel Schedules, the successor to Cron Jobs, which is in beta — check
+  its current limits before relying on it.
 
 ### 7.6 Check deployment logs
 

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { CREDIT_POLICY, CREDIT_RULES } from "@/lib/dashboard/credits";
 import {
   applyPreview,
   dashboardData,
@@ -28,15 +27,14 @@ type PageProps = { searchParams: SearchParams };
 
 /**
  * The order is the order of the questions a customer arrives with: what have
- * I got, how do I get more, what happened to the rest, and — last, because it
- * is reference rather than news — what the rules are.
+ * I got, how do I get more, and what happened to the rest.
  */
 export default async function CreditsPage({ searchParams }: PageProps) {
   return (
     <>
       <PageHeader
         title="Credits"
-        description="Your balance, every movement in and out of it, and the rules that govern both."
+        description="Your balance, the packs that add to it, and every movement in and out of it."
         action={
           <a
             href="#top-up"
@@ -101,37 +99,6 @@ export default async function CreditsPage({ searchParams }: PageProps) {
             <LedgerSection searchParams={searchParams} />
           </Suspense>
         </section>
-
-        {/* ---- the rules, verbatim from the module the estimator uses ---- */}
-        <Panel>
-          <PanelHeading
-            title="How credits work"
-            description="These are the rules the application follows. The same module generates the estimate you see before every job, so the two cannot drift apart."
-          />
-          <dl className="grid gap-5 sm:grid-cols-2">
-            {CREDIT_RULES.map((rule) => (
-              <div key={rule.id}>
-                <dt className="text-base font-semibold text-ink">
-                  {rule.title}
-                </dt>
-                <dd className="mt-1.5 text-base leading-relaxed text-body">
-                  {rule.body}
-                </dd>
-              </div>
-            ))}
-          </dl>
-
-          <p className="mt-6 flex items-start gap-2 rounded-card bg-white p-4 text-sm leading-relaxed text-body">
-            <Clock className="mt-0.5 size-3.5 shrink-0 text-muted" />
-            <span>
-              The current rate is {CREDIT_POLICY.creditsPerSourceMinute} credit
-              per started source minute, with a minimum of{" "}
-              {CREDIT_POLICY.minimumCredits} credit per job. If this rate ever
-              changes, the change applies to jobs started afterwards — never
-              retroactively to credits you have already bought.
-            </span>
-          </p>
-        </Panel>
       </div>
     </>
   );
@@ -151,30 +118,42 @@ async function BalanceSection({
   const value = (amount: number | undefined) =>
     amount === undefined ? null : formatCredits(amount);
 
+  // A balance that could not be read says so. A balance that was read and
+  // is zero says zero — the two are different facts, and the page must not
+  // let a dash stand in for a number or a number for a dash.
+  const hint = (whenRead: string) =>
+    balance ? whenRead : "Balance could not be read";
+
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <StatCard
         label="Available"
         value={value(balance?.available)}
-        hint={balance ? "Ready to spend" : "Not connected"}
+        hint={
+          !balance
+            ? "Balance could not be read"
+            : balance.available === 0
+              ? "Nothing to spend yet — top up below"
+              : "Ready to spend"
+        }
         icon={<Wallet className="size-3.5" />}
       />
       <StatCard
         label="Reserved"
         value={value(balance?.reserved)}
-        hint={balance ? "Held by running jobs" : "Not connected"}
+        hint={hint("Held by running jobs")}
         icon={<Clock className="size-3.5" />}
       />
       <StatCard
         label="Lifetime purchased"
         value={value(balance?.lifetimePurchased)}
-        hint={balance ? "Across every pack" : "Not connected"}
+        hint={hint("Across every pack")}
         icon={<Receipt className="size-3.5" />}
       />
       <StatCard
         label="Lifetime spent"
         value={value(balance?.lifetimeSpent)}
-        hint={balance ? "Across every job" : "Not connected"}
+        hint={hint("Across every job")}
         icon={<Layers className="size-3.5" />}
       />
     </div>

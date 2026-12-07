@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
@@ -19,10 +18,8 @@ import {
   estimateLinkedJob,
   preflight,
   preflightLinkedSource,
-  RESERVATION_BUFFER,
   type SourceCharacteristics,
 } from "@/lib/clipsdk/billing";
-import { describeRequest } from "@/lib/clipsdk/request";
 import {
   formatBytes,
   formatCredits,
@@ -36,13 +33,14 @@ import {
   type UploadFailure,
 } from "@/lib/dashboard/upload-errors";
 import { Panel } from "../Primitives";
+import { useTopUp } from "../TopUpModal";
 import { Dropzone, type SelectedSource } from "./Dropzone";
 import { GenerationConfigPanel, creditsPerMinute } from "./GenerationConfigPanel";
 import { ClipPreview } from "./preview";
+import { SAMPLE_FRAME } from "./sample";
 import {
   Alert,
   Check,
-  ChevronDown,
   Close,
   Spinner,
   Upload,
@@ -132,6 +130,7 @@ export function UploadWorkspace({
   forcedUploadPhase?: ForcedUploadPhase;
 }) {
   const router = useRouter();
+  const { openTopUp } = useTopUp();
   const request = useRef<XMLHttpRequest | null>(null);
 
   const [mode, setMode] = useState<Mode>("upload");
@@ -215,7 +214,6 @@ export function UploadWorkspace({
         ? estimateLinkedJob({
             clipCount: params.clips,
             clipLengthSeconds: params.maxSeconds,
-            quality: params.quality,
             firstSeconds: params.firstSeconds,
           })
         : null;
@@ -226,9 +224,6 @@ export function UploadWorkspace({
           clipCount: params.clips,
           clipLengthSeconds: params.maxSeconds,
           elevated: !verdict.standardRate,
-          // `high` quality bills at 1.5×, and the figure shown has to be
-          // the figure the server will reserve.
-          quality: params.quality,
           // Asking for only the opening of the video bills only that part.
           firstSeconds: params.firstSeconds,
         })
@@ -239,7 +234,6 @@ export function UploadWorkspace({
     durationSeconds,
     params.clips,
     params.maxSeconds,
-    params.quality,
     params.firstSeconds,
     verdict.standardRate,
   ]);
@@ -422,6 +416,16 @@ export function UploadWorkspace({
     }
 
     setSubmit({ phase: "failed", message: started.message });
+
+    // The server refused for one reason only that this page can act on: the
+    // balance does not cover the hold. It says so with a typed code, never
+    // in the wording of a message, so the dialog opens on the code and on
+    // nothing else. The shortfall is what this job holds less what the
+    // customer has.
+    if (started.status === "error" && started.code === "insufficient_credits") {
+      const held = estimate?.reservation ?? 0;
+      openTopUp({ shortfall: Math.max(1, held - (availableCredits ?? 0)) });
+    }
   };
 
   const projectLabel =
@@ -707,32 +711,6 @@ export function UploadWorkspace({
           </div>
         </Panel>
 
-        {/* ---- developers ---- */}
-        <Panel className="p-5 sm:p-6">
-          <details className="group">
-            <summary className="flex min-h-8 cursor-pointer list-none items-center justify-between gap-3 text-lg font-semibold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet [&::-webkit-details-marker]:hidden">
-              For developers
-              <ChevronDown
-                aria-hidden="true"
-                className="size-4 shrink-0 text-muted transition-transform duration-200 group-open:rotate-180"
-              />
-            </summary>
-            <div className="mt-3">
-              <p className="text-sm leading-relaxed text-body">
-                The request this page sends for these settings. The video URL
-                and the callback address are filled in by the server when the
-                job starts.
-              </p>
-              <pre
-                tabIndex={0}
-                aria-label="The request body these settings produce"
-                className="mt-3 max-h-96 overflow-auto rounded-card bg-rail p-4 font-mono text-xs leading-relaxed text-rail-text"
-              >
-                {describeRequest(params)}
-              </pre>
-            </div>
-          </details>
-        </Panel>
       </div>
 
       {/* ---- the sample, the cost and the one action ---- */}
@@ -1109,18 +1087,6 @@ function UrlImport({
         </p>
       )}
 
-      <div className="mt-4 flex items-start gap-2 rounded-tile bg-surface p-3 text-sm leading-relaxed text-body">
-        <Alert className="mt-0.5 size-3.5 shrink-0 text-muted" />
-        <p>
-          <span className="font-medium text-ink">
-            You need the right to use the recording.
-          </span>{" "}
-          A public link is not permission. The processing service fetches the
-          video from the link; if it cannot, the job fails and nothing is
-          charged.
-        </p>
-      </div>
-
       {state.phase === "failed" ? (
         <p role="alert" className="mt-3 text-sm leading-relaxed text-error-ink">
           {state.message}
@@ -1150,19 +1116,6 @@ function UrlImport({
 }
 
 /* --------------------------------------------------------- the right rail */
-
-/**
- * The picture the "Sample clip" panel draws the chosen styles on.
- *
- * A generated still of a podcast recording: it belongs to nobody, it is not
- * a customer's footage and it is not a clip the service produced, which is
- * why the panel says so underneath. It is 16:9 — the shape of the source
- * video a clip is cut from.
- */
-const SAMPLE_FRAME = {
-  src: "/images/sample-clip.jpg",
-  alt: "A sample frame from a podcast recording",
-} as const;
 
 function SampleClipPanel({
   params,
@@ -1224,8 +1177,8 @@ function SampleClipPanel({
   const canUpload = hasSource && !sourceReady && !busy;
   const canGenerate = sourceReady && !hasErrors && !busy && !needsCredits;
 
-  const quality = CLIPSDK.qualities.find((entry) => entry.value === params.quality);
-  const rate = creditsPerMinute(params.quality);
+  const rate = creditsPerMinute();
+  const { openTopUp } = useTopUp();
 
   return (
     <div className="overflow-hidden rounded-card bg-rail text-rail-text shadow-sm">
@@ -1248,21 +1201,19 @@ function SampleClipPanel({
           ) : null}
         </div>
 
+        {/* The frame is cut to the aspect ratio the job will use, so the
+            panel shows the shape of the clip rather than the shape of the
+            recording it came from. */}
         <ClipPreview
-          aspect="16:9"
+          aspect={params.aspect}
           backdrop={SAMPLE_FRAME.src}
           backdropAlt={SAMPLE_FRAME.alt}
+          eager
           caption={params.captions}
           captionPreset={params.captionPreset}
           captionStyle={params.captionStyle}
-          hook={params.hook}
-          hookStyle={params.hookStyle}
           className="mt-4 w-full"
         />
-        <p className="mt-2 text-xs leading-snug text-rail-muted">
-          A sample frame with your styles on it, not your finished clip. Your
-          clips are cut to {params.aspect}.
-        </p>
 
         <dl className="mt-4 flex flex-col gap-3">
           <Row
@@ -1274,12 +1225,7 @@ function SampleClipPanel({
             label="Length"
             value={`${params.minSeconds}–${params.maxSeconds} s`}
           />
-          <Row
-            label="Rate"
-            value={`${formatCredits(rate)}/min${
-              quality?.value === "high" ? " · High" : ""
-            }`}
-          />
+          <Row label="Rate" value={`${formatCredits(rate)}/min`} />
           <Row
             label={linked ? "Hold" : "Estimate"}
             value={
@@ -1327,61 +1273,17 @@ function SampleClipPanel({
               {needsCredits ? "This job holds" : "This job is expected to hold"}{" "}
               {formatCredits(estimate?.reservation)} credits and you have{" "}
               {formatCredits(availableCredits)}.{" "}
-              <Link
-                href="/dashboard/credits#top-up"
+              <button
+                type="button"
+                onClick={() => openTopUp({ shortfall: shortBy })}
                 className="font-medium underline underline-offset-2"
               >
                 Top up {formatCredits(shortBy)} more
-              </Link>{" "}
+              </button>{" "}
               to start it.
             </span>
           </div>
         ) : null}
-
-        {/* How the number is produced, closed by default so the action below
-            stays in view on a laptop screen. */}
-        <details className="group mt-4">
-          <summary className="inline-flex min-h-8 cursor-pointer list-none items-center gap-1 rounded-control text-sm font-medium text-rail-muted transition-colors duration-150 hover:text-rail-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white [&::-webkit-details-marker]:hidden">
-            How this is calculated
-            <ChevronDown
-              aria-hidden="true"
-              className="size-3.5 transition-transform duration-200 group-open:rotate-180"
-            />
-          </summary>
-          <ul className="mt-2 flex flex-col gap-1.5 text-sm leading-relaxed text-rail-muted">
-            {linked ? (
-              <li>
-                A linked video cannot be measured before it is fetched, so the
-                hold is the most the job can cost: three hours at the higher
-                rate, or the part you choose.
-              </li>
-            ) : null}
-            <li>
-              One credit per started minute of source video, or the clip budget
-              at the rate for this file if that is more. Requesting{" "}
-              {params.clips} clips costs the same as requesting one whenever the
-              source is the longer side of that comparison.
-            </li>
-            {params.firstSeconds !== null ? (
-              <li>
-                Only the first {formatLongDuration(params.firstSeconds)} of the
-                video are transcribed and billed, so the source side of that
-                comparison is measured on that part.
-              </li>
-            ) : null}
-            <li>
-              High quality bills at 1.5×, and it is included in the figure above.
-            </li>
-            <li>
-              Starting the job holds the estimate plus a buffer of up to{" "}
-              {RESERVATION_BUFFER.maxCredits} credits. Held credits are not spent.
-            </li>
-            <li>
-              You are charged for what the provider confirms it processed.
-              Anything held above that is released straight back.
-            </li>
-          </ul>
-        </details>
 
         {submit.phase === "failed" ? (
           <div
@@ -1474,9 +1376,6 @@ function SampleClipPanel({
                   : !durationKnown
                     ? "The length of this file could not be read, so it cannot be priced."
                     : "Fix the highlighted settings to continue."}
-        </p>
-        <p className="mt-1 text-center text-sm text-rail-muted">
-          Failed videos are free.
         </p>
       </div>
     </div>

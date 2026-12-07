@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { z } from "zod";
-import { requireAdmin } from "@/lib/authz";
+import { requirePermission } from "@/lib/authz";
 import { fail, ok, parseBody, toResponse } from "@/lib/api/respond";
 import { recordAudit } from "@/lib/admin/audit";
 
@@ -24,7 +24,7 @@ export async function POST(request: Request) {
   // segment config. These authenticate and write; none of it belongs at build.
   await connection();
   try {
-    const actor = await requireAdmin();
+    const actor = await requirePermission("credits:grant");
     const parsed = await parseBody(request, schema);
     if (!parsed.ok) return parsed.response;
 
@@ -52,10 +52,28 @@ export async function POST(request: Request) {
       kind: "promotional_grant",
       idempotencyKey: `admin-grant:${crypto.randomUUID()}`,
       description: `Promotional grant by ${actor.email}`,
-      metadata: { actor_id: actor.id, reason: parsed.data.reason },
+      // The ledger requires the administrator and the reason on a manual
+      // movement, in their own columns. They used to be passed inside
+      // `metadata`, where the function stored them as JSON and the ledger's
+      // constraint rejected the row: every grant failed.
+      reason: parsed.data.reason,
+      actorId: actor.id,
+      actorRole: actor.operationalRole,
     });
 
-    if (!result.ok) return fail(400, "refused", result.reason);
+    if (!result.ok) {
+      // The entry above records an attempt. If the ledger refused it, the
+      // log has to say so, or it reads as credits that were granted.
+      await recordAudit({
+        actor,
+        action: "grant_credits_failed",
+        resourceType: "credit_account",
+        resourceId: parsed.data.userId,
+        reason: `Failed: ${parsed.data.reason}`,
+        request,
+      });
+      return fail(400, "refused", result.reason);
+    }
     return ok({ granted: result.data.granted });
   } catch (error) {
     return toResponse(error, "api.admin.credits.grant");

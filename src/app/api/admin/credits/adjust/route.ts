@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { z } from "zod";
-import { requireAdmin } from "@/lib/authz";
+import { requirePermission } from "@/lib/authz";
 import { fail, ok, parseBody, toResponse } from "@/lib/api/respond";
 import { recordAudit } from "@/lib/admin/audit";
 
@@ -25,7 +25,7 @@ export async function POST(request: Request) {
   // segment config. These authenticate and write; none of it belongs at build.
   await connection();
   try {
-    const actor = await requireAdmin();
+    const actor = await requirePermission("credits:adjust");
     const parsed = await parseBody(request, schema);
     if (!parsed.ok) return parsed.response;
 
@@ -56,11 +56,26 @@ export async function POST(request: Request) {
       idempotencyKey: `admin-adjust:${crypto.randomUUID()}`,
       reason: parsed.data.reason,
       actorId: actor.id,
-      actorRole: actor.operationalRole ?? actor.role,
+      actorRole: actor.operationalRole,
       description: `Adjustment by ${actor.email}`,
     });
 
-    if (!result.ok) return fail(400, "refused", result.reason);
+    if (!result.ok) {
+      // The entry above records an attempt. If the ledger refused it, the
+      // log has to say so, or it reads as a balance that was changed.
+      const unchanged = before ? `${before.available} available` : "unknown";
+      await recordAudit({
+        actor,
+        action: "adjust_credits_failed",
+        resourceType: "credit_account",
+        resourceId: parsed.data.userId,
+        previousValue: unchanged,
+        newValue: unchanged,
+        reason: `Failed: ${parsed.data.reason}`,
+        request,
+      });
+      return fail(400, "refused", result.reason);
+    }
     return ok({ newBalance: result.data.newBalance });
   } catch (error) {
     return toResponse(error, "api.admin.credits.adjust");
