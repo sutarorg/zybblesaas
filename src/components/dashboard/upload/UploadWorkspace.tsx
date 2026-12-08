@@ -35,13 +35,14 @@ import {
 import { Panel } from "../Primitives";
 import { useTopUp } from "../TopUpModal";
 import { Dropzone, type SelectedSource } from "./Dropzone";
-import { GenerationConfigPanel, creditsPerMinute } from "./GenerationConfigPanel";
+import { GenerationConfigPanel, rateLabel } from "./GenerationConfigPanel";
 import { ClipPreview } from "./preview";
-import { FRAMING_NOTE, SAMPLE_FRAME } from "./sample";
+import { FRAMING_NOTE, SAMPLE_FRAME, squareFit } from "./sample";
 import {
   Alert,
   Check,
   Close,
+  Sparkle,
   Spinner,
   Upload,
 } from "@/components/ui/Icons";
@@ -1177,7 +1178,6 @@ function SampleClipPanel({
   const canUpload = hasSource && !sourceReady && !busy;
   const canGenerate = sourceReady && !hasErrors && !busy && !needsCredits;
 
-  const rate = creditsPerMinute();
   const { openTopUp } = useTopUp();
   // The form only ever offers the three framings; anything else a stored
   // job carries is drawn as the default.
@@ -1185,46 +1185,64 @@ function SampleClipPanel({
     params.reframe === "center" || params.reframe === "none"
       ? params.reframe
       : "auto";
+  // The stage is square whatever the ratio is chosen, so the panel keeps one
+  // height while the ratio changes; the frame is fitted inside it.
+  const fit = squareFit(params.aspect);
 
   return (
-    <div className="overflow-hidden rounded-card bg-rail text-rail-text shadow-sm">
-      <div className="p-5">
-        <div className="flex items-center justify-between gap-3">
+    <div className="overflow-hidden rounded-card bg-white shadow-sm ring-1 ring-line">
+      {/* ---- the sample: a square stage, the frame fitted inside it ---- */}
+      <div className="bg-[linear-gradient(120deg,#0b1330_0%,#111a3c_46%,#3a1d4a_100%)] px-5 pt-4 pb-5">
+        <div className="flex h-6 items-center justify-between gap-3">
           <h2 className="text-xs font-semibold tracking-[0.14em] uppercase text-rail-muted">
             Sample clip
           </h2>
-          {estimate ? (
-            <span
-              className={cn(
-                "inline-flex h-6 items-center rounded-pill px-2.5 text-xs font-medium",
-                measured
-                  ? "bg-white/14 text-rail-text"
-                  : "bg-white/8 text-rail-muted",
-              )}
-            >
-              {linked ? "Maximum" : measured ? "Measured" : "Estimated"}
-            </span>
-          ) : null}
+          <span className="text-sm font-semibold text-white">
+            {params.aspect}
+          </span>
         </div>
 
-        {/* The frame is cut to the aspect ratio the job will use, so the
-            panel shows the shape of the clip rather than the shape of the
-            recording it came from — and the picture is cut the way the
-            chosen framing cuts it. */}
-        <ClipPreview
-          aspect={params.aspect}
-          reframe={params.reframe}
-          follow
-          backdrop={SAMPLE_FRAME.src}
-          backdropAlt={SAMPLE_FRAME.alt}
-          eager
-          caption={params.captions}
-          captionPreset={params.captionPreset}
-          captionStyle={params.captionStyle}
-          className="mt-4 w-full"
-        />
+        <div className="mt-3 aspect-square w-full">
+          <div className="flex h-full w-full items-center justify-center">
+            <div
+              className="relative"
+              style={{ width: `${fit.width}%`, height: `${fit.height}%` }}
+            >
+              {/* The frame is cut to the aspect ratio the job will use, so
+                  the panel shows the shape of the clip rather than the shape
+                  of the recording it came from — and the picture is cut the
+                  way the chosen framing cuts it. */}
+              <ClipPreview
+                aspect={params.aspect}
+                reframe={params.reframe}
+                follow
+                backdrop={SAMPLE_FRAME.src}
+                backdropAlt={SAMPLE_FRAME.alt}
+                eager
+                caption={params.captions}
+                captionPreset={params.captionPreset}
+                captionStyle={params.captionStyle}
+                className="h-full w-full"
+              />
+              {/* How long a clip can be, the way a player shows it. */}
+              <span className="pointer-events-none absolute top-3 right-3 rounded-pill bg-black/60 px-2 py-0.5 text-xs font-semibold tabular-nums text-white">
+                {clock(params.minSeconds)}–{clock(params.maxSeconds)}
+              </span>
+              {/* The sample's own progress, on the same loop as its caption. */}
+              <span
+                aria-hidden="true"
+                className="zy-clip-progress pointer-events-none absolute inset-x-3 bottom-1.5 h-0.5 overflow-hidden rounded-pill bg-white/30"
+              >
+                <span className="zy-clip-progress__bar block h-full w-full origin-left bg-white" />
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
 
-        <p className="mt-2 text-xs leading-snug text-rail-muted">
+      {/* ---- the cost ---- */}
+      <div className="p-5">
+        <p className="text-xs leading-snug text-muted">
           {FRAMING_NOTE[framing]}
         </p>
 
@@ -1233,14 +1251,25 @@ function SampleClipPanel({
             label="Video"
             value={sourceName ?? "Not chosen yet"}
             title={sourceName}
+            muted={!sourceName}
           />
           <Row
             label="Length"
             value={`${params.minSeconds}–${params.maxSeconds} s`}
           />
-          <Row label="Rate" value={`${formatCredits(rate)}/min`} />
+          <Row label="Rate" value={rateLabel()} />
+          <div className="border-t border-line" />
           <Row
             label={linked ? "Hold" : "Estimate"}
+            badge={
+              estimate
+                ? linked
+                  ? "Maximum"
+                  : measured
+                    ? "Measured"
+                    : "Estimated"
+                : undefined
+            }
             value={
               estimate
                 ? `${formatCredits(estimate.reservation)} ${pluralise(
@@ -1255,7 +1284,7 @@ function SampleClipPanel({
 
         {/* Nothing to say about the cost until there is a video to cost. */}
         {sourceReady || hasSource ? (
-          <p className="mt-4 text-sm leading-relaxed text-rail-muted">
+          <p className="mt-4 text-sm leading-relaxed text-body">
             {sourceReady
               ? verdict
               : !durationKnown
@@ -1265,14 +1294,14 @@ function SampleClipPanel({
         ) : null}
 
         {windowed ? (
-          <p className="mt-3 flex items-start gap-1.5 rounded-tile bg-white/8 p-3 text-sm leading-relaxed text-rail-text">
-            <Alert className="mt-0.5 size-3.5 shrink-0 text-rail-muted" />
+          <p className="mt-3 flex items-start gap-1.5 rounded-tile bg-surface-2 p-3 text-sm leading-relaxed text-body">
+            <Alert className="mt-0.5 size-3.5 shrink-0 text-muted" />
             Only the first {formatLongDuration(params.firstSeconds)} are
             processed, and only those are billed.
           </p>
         ) : estimate?.truncated ? (
-          <p className="mt-3 flex items-start gap-1.5 rounded-tile bg-white/8 p-3 text-sm leading-relaxed text-rail-text">
-            <Alert className="mt-0.5 size-3.5 shrink-0 text-rail-muted" />
+          <p className="mt-3 flex items-start gap-1.5 rounded-tile bg-surface-2 p-3 text-sm leading-relaxed text-body">
+            <Alert className="mt-0.5 size-3.5 shrink-0 text-muted" />
             Only the first three hours are processed, and only those are billed.
           </p>
         ) : null}
@@ -1280,9 +1309,9 @@ function SampleClipPanel({
         {needsCredits || shortBeforeUpload ? (
           <div
             role="alert"
-            className="mt-3 flex items-start gap-2 rounded-tile bg-white/8 p-3 text-sm leading-relaxed text-rail-text"
+            className="mt-3 flex items-start gap-2 rounded-tile bg-warning-soft p-3 text-sm leading-relaxed text-ink"
           >
-            <Alert className="mt-0.5 size-3.5 shrink-0 text-rail-muted" />
+            <Alert className="mt-0.5 size-3.5 shrink-0 text-warning-ink" />
             <span>
               {needsCredits ? "This job holds" : "This job is expected to hold"}{" "}
               {formatCredits(estimate?.reservation)} credits and you have{" "}
@@ -1290,7 +1319,7 @@ function SampleClipPanel({
               <button
                 type="button"
                 onClick={() => openTopUp({ shortfall: shortBy })}
-                className="font-medium underline underline-offset-2"
+                className="font-medium text-violet underline underline-offset-2"
               >
                 Top up {formatCredits(shortBy)} more
               </button>{" "}
@@ -1302,7 +1331,7 @@ function SampleClipPanel({
         {submit.phase === "failed" ? (
           <div
             role="alert"
-            className="mt-4 rounded-tile bg-white/10 p-3 text-sm leading-relaxed text-rail-text"
+            className="mt-4 rounded-tile bg-error-soft p-3 text-sm leading-relaxed text-error-ink"
           >
             <strong className="font-medium">That didn&apos;t start.</strong>{" "}
             {submit.message}
@@ -1312,7 +1341,7 @@ function SampleClipPanel({
         {upload.phase === "failed" && sourceReady ? (
           <div
             role="alert"
-            className="mt-4 rounded-tile bg-white/10 p-3 text-sm leading-relaxed text-rail-text"
+            className="mt-4 rounded-tile bg-error-soft p-3 text-sm leading-relaxed text-error-ink"
           >
             <strong className="font-medium">{upload.failure.title}</strong>{" "}
             {upload.failure.detail}
@@ -1321,13 +1350,13 @@ function SampleClipPanel({
       </div>
 
       {/* One action, so there is never a question about what happens next. */}
-      <div className="border-t border-rail-line bg-rail-raised p-5">
+      <div className="border-t border-line p-5">
         {sourceReady ? (
           <button
             type="button"
             onClick={onGenerate}
             disabled={!canGenerate}
-            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-control bg-violet text-md font-medium text-white transition-colors duration-200 hover:bg-violet-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:pointer-events-none disabled:opacity-50"
+            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-control border border-line bg-white text-md font-medium text-ink transition-colors duration-200 hover:border-line-strong hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet disabled:pointer-events-none disabled:opacity-50"
           >
             {submit.phase === "submitting" ? (
               <>
@@ -1338,14 +1367,17 @@ function SampleClipPanel({
                 Starting…
               </>
             ) : (
-              "Make clips"
+              <>
+                <Sparkle className="size-4" />
+                Make clips
+              </>
             )}
           </button>
         ) : upload.phase === "uploading" ? (
           <button
             type="button"
             onClick={onCancel}
-            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-control border border-rail-line bg-transparent text-md font-medium text-rail-text transition-colors duration-200 hover:bg-white/8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-control border border-line bg-white text-md font-medium text-ink transition-colors duration-200 hover:border-line-strong hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
           >
             <Close className="size-4" />
             Cancel upload
@@ -1355,7 +1387,7 @@ function SampleClipPanel({
             type="button"
             onClick={onUpload}
             disabled={!canUpload}
-            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-control bg-violet text-md font-medium text-white transition-colors duration-200 hover:bg-violet-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:pointer-events-none disabled:opacity-50"
+            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-control border border-line bg-white text-md font-medium text-ink transition-colors duration-200 hover:border-line-strong hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet disabled:pointer-events-none disabled:opacity-50"
           >
             {upload.phase === "preparing" || upload.phase === "confirming" ? (
               <>
@@ -1374,7 +1406,7 @@ function SampleClipPanel({
           </button>
         )}
 
-        <p className="mt-2.5 text-center text-sm text-rail-muted">
+        <p className="mt-2.5 text-center text-sm text-muted">
           {!hasSource
             ? mode === "url"
               ? "Add a link to continue."
@@ -1391,31 +1423,57 @@ function SampleClipPanel({
                     ? "The length of this file could not be read, so it cannot be priced."
                     : "Fix the highlighted settings to continue."}
         </p>
+
+        {/* Said where the money is about to be held, and only then. */}
+        {sourceReady ? (
+          <p className="mt-1 text-center text-sm text-muted">
+            Failed videos are free.
+          </p>
+        ) : null}
       </div>
     </div>
   );
+}
+
+/** A length in seconds the way a player shows it: `0:20`, `1:30`. */
+function clock(seconds: number): string {
+  const whole = Math.max(0, Math.round(seconds));
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
 }
 
 function Row({
   label,
   value,
   title,
+  badge,
   strong = false,
+  muted = false,
 }: {
   label: string;
   value: string;
   /** The full value, when the visible one is cut short. */
   title?: string | null;
+  /** Says what kind of figure the value is: an estimate, a measurement… */
+  badge?: string;
   strong?: boolean;
+  /** A value that is the absence of one, such as a video not yet chosen. */
+  muted?: boolean;
 }) {
   return (
     <div className="flex items-baseline justify-between gap-3">
-      <dt className="shrink-0 text-sm text-rail-muted">{label}</dt>
+      <dt className="flex shrink-0 items-center gap-2 text-sm text-muted">
+        {label}
+        {badge ? (
+          <span className="inline-flex h-5 items-center rounded-pill bg-surface-2 px-2 text-[0.6875rem] font-medium text-body">
+            {badge}
+          </span>
+        ) : null}
+      </dt>
       <dd
         title={title ?? undefined}
         className={cn(
           "min-w-0 truncate text-sm tabular-nums",
-          strong ? "font-semibold text-rail-text" : "text-rail-text",
+          strong ? "font-semibold text-ink" : muted ? "text-muted" : "text-ink",
         )}
       >
         {value}

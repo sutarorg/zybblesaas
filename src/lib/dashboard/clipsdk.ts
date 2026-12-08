@@ -499,6 +499,12 @@ export type StoredGenerationParams = GenerationParams & {
  * carries only the preset name. These values are what the form shows before
  * a customer touches anything, and what is sent if they do — so they are
  * kept in step with how each preset is drawn in the provider's own interface.
+ *
+ * One position is stated rather than left to the provider: Minimal sits in
+ * the middle of the frame, as it does in the provider's own interface. The
+ * provider's default position for a preset is not documented, so
+ * `lib/clipsdk/request.ts` sends Minimal as a full style whatever the
+ * customer has touched. The two must be changed together.
  */
 export const CAPTION_PRESET_STYLES: Record<CaptionPreset, CaptionStyle> = {
   bold: {
@@ -527,7 +533,9 @@ export const CAPTION_PRESET_STYLES: Record<CaptionPreset, CaptionStyle> = {
   },
   minimal: {
     font: "Poppins",
-    position: "bottom",
+    // In the middle, like every other preset: the provider's interface draws
+    // Minimal centred on a plate, and the preview and the request say so too.
+    position: "middle",
     maxWords: 6,
     uppercase: false,
     textColor: "#FFFFFF",

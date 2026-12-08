@@ -716,6 +716,32 @@
   }
 }
 
+/* The sample clip's progress line. It runs on the caption's loop — the same
+   seven seconds — so the line and the words above it are one thing; without
+   motion it rests a little way in, like a clip that has just started. */
+.zy-clip-progress {
+  --zy-clip-cycle: 7s;
+}
+
+.zy-clip-progress__bar {
+  transform: scaleX(0.12);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .zy-clip-progress__bar {
+    animation: zy-clip-progress var(--zy-clip-cycle) linear infinite;
+  }
+}
+
+@keyframes zy-clip-progress {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
 /* ==========================================================================
    Motion — every non-essential transition is opt-out aware
    ========================================================================== */

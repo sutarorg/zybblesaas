@@ -1,4 +1,4 @@
-import type { GenerationParams } from "@/lib/dashboard/clipsdk";
+import type { CaptionPreset, GenerationParams } from "@/lib/dashboard/clipsdk";
 
 /**
  * The ClipSDK request body, and the one function that builds it.
@@ -74,12 +74,31 @@ export type ProviderClipsSettings = Omit<
 >;
 
 /**
+ * The presets that are sent as a full style even when the customer has not
+ * touched a control.
+ *
+ * A request that carries only the preset name gets the provider's own
+ * defaults for that preset, which is what seven of the eight want. Minimal
+ * is the exception: this product draws it in the middle of the frame, and a
+ * request that does not say so leaves the provider to place it by its own
+ * default — a clip that does not look like the preview it was chosen from.
+ *
+ * Keep in step with `CAPTION_PRESET_STYLES` in `lib/dashboard/clipsdk.ts`,
+ * where the position is set.
+ */
+const SENT_IN_FULL: ReadonlySet<CaptionPreset> = new Set<CaptionPreset>([
+  "minimal",
+]);
+
+/**
  * Turns the form's settings into the provider's request body.
  *
  * `captions` is the preset name while the style is untouched, so the
  * provider's own defaults for that preset apply. Once a customer changes a
  * control the full style object is sent instead — every field, because the
- * provider treats an object as the complete style rather than a patch.
+ * provider treats an object as the complete style rather than a patch. A
+ * preset in `SENT_IN_FULL` is sent as the full style either way, for the
+ * reason given there.
  *
  * `hook` and `quality` are constants. Both controls were removed from the
  * product, and a stored row that carries them is read for display only: a
@@ -90,21 +109,25 @@ export type ProviderClipsSettings = Omit<
 export function toProviderRequest(
   params: GenerationParams,
 ): ProviderClipsSettings {
+  const style = params.captionStyle;
+  const explicit =
+    params.captionsCustomised || SENT_IN_FULL.has(params.captionPreset);
+
   const captions: ProviderClipsRequest["captions"] = !params.captions
     ? false
-    : params.captionsCustomised
+    : explicit
       ? {
           preset: params.captionPreset,
-          font: params.captionStyle.font,
-          position: params.captionStyle.position,
-          max_words: params.captionStyle.maxWords,
-          uppercase: params.captionStyle.uppercase,
-          text_color: params.captionStyle.textColor,
-          highlight_color: params.captionStyle.highlightColor,
-          outline_color: params.captionStyle.outlineColor,
-          size: params.captionStyle.size,
-          keyword_color: params.captionStyle.keywordColor,
-          pop_in: params.captionStyle.popIn,
+          font: style.font,
+          position: style.position,
+          max_words: style.maxWords,
+          uppercase: style.uppercase,
+          text_color: style.textColor,
+          highlight_color: style.highlightColor,
+          outline_color: style.outlineColor,
+          size: style.size,
+          keyword_color: style.keywordColor,
+          pop_in: style.popIn,
         }
       : params.captionPreset;
 

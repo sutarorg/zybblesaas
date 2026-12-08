@@ -2,13 +2,12 @@
 
 import Image from "next/image";
 import { useId } from "react";
-import { cn } from "@/lib/cn";
 import { CLIPSDK, type GenerationParams } from "@/lib/dashboard/clipsdk";
 import { RATE_TABLE } from "@/lib/clipsdk/billing";
 import { pluralise } from "@/lib/dashboard/format";
 import { Field, OptionCard, RangeField, Toggle } from "./controls";
 import { CaptionControls } from "./CaptionControls";
-import { aspectRatioCss, cropPosition, SAMPLE_FRAME, SAMPLE_SPEAKERS } from "./sample";
+import { cropWindow, SAMPLE_FRAME, SAMPLE_SPEAKERS } from "./sample";
 
 /**
  * The settings a job is submitted with.
@@ -76,7 +75,9 @@ export function GenerationConfigPanel({
               onChange={() => onChange({ aspect: option.value })}
               title={option.value}
               subtitle={option.use}
-              className="[&>label]:p-1.5"
+              className="[&>label]:p-2"
+              selectedClassName="bg-violet-tint"
+              titleClassName="font-semibold"
             >
               <AspectGraphic aspect={option.value} />
             </OptionCard>
@@ -251,40 +252,46 @@ export function ClipLength({
 }
 
 /**
- * The frame a ratio cuts, shown on the same picture for every option.
+ * The cut a ratio makes, drawn on the whole picture.
  *
  * A 9:16 clip is a tall slice out of a wide recording; 16:9 keeps the whole
- * thing. Each tile draws the identical sample frame, cropped to the ratio it
- * offers, so the four options differ in nothing but the shape of the crop —
- * which is the only thing choosing one changes. The crop keeps a speaker in
- * the middle of it, so every tile shows a person rather than the gap
- * between the two.
+ * thing. Each tile draws the identical sample frame in full, with the part
+ * the ratio keeps outlined in white and the part it cuts away dimmed — so
+ * the four options differ in nothing but where the cut falls, which is the
+ * only thing choosing one changes. The cut is the one the "Sample clip"
+ * panel makes for "Follow the speaker": it keeps a speaker in the middle of
+ * it, so a tall ratio lands on a person rather than on the gap between the
+ * two. A 16:9 clip keeps everything, so its outline is the picture's own
+ * edge.
  */
 function AspectGraphic({ aspect }: { aspect: string }) {
-  const wide = aspect === "16:9";
+  const crop = cropWindow(aspect, SAMPLE_SPEAKERS[0]);
   return (
-    <div
-      aria-hidden="true"
-      className="mb-2 flex h-28 w-full items-center justify-center overflow-hidden rounded-[0.5rem] bg-surface-2"
-    >
-      <span
-        style={{ aspectRatio: aspectRatioCss(aspect) }}
-        className={cn(
-          "relative block overflow-hidden rounded-[0.25rem] ring-1 ring-black/10",
-          // 16:9 is limited by the tile's width, the tall ratios by its
-          // height, so every crop is as large as it can be in the space.
-          wide ? "w-full" : "h-full",
-        )}
-      >
+    <div aria-hidden="true" className="mb-2 w-full">
+      <div className="relative aspect-[16/9] w-full overflow-hidden rounded-[0.375rem]">
         <Image
           src={SAMPLE_FRAME.src}
           alt=""
           fill
           sizes="(min-width: 640px) 12rem, 45vw"
-          style={{ objectPosition: cropPosition(aspect, SAMPLE_SPEAKERS[0]) }}
           className="object-cover"
         />
-      </span>
+        {/* The part that survives. The outline is drawn just outside the cut
+            and the picture clips it, so a cut that runs to the edge of the
+            picture shows a line only where it actually cuts: 9:16 is a
+            rectangle, 4:5 and 1:1 are a single line, and 16:9 — which cuts
+            nothing — shows none at all. */}
+        <span
+          style={{
+            left: `${(crop.left * 100).toFixed(4)}%`,
+            top: `${(crop.top * 100).toFixed(4)}%`,
+            width: `${(crop.width * 100).toFixed(4)}%`,
+            height: `${(crop.height * 100).toFixed(4)}%`,
+            boxShadow: "0 0 0 2px #ffffff",
+          }}
+          className="absolute rounded-[0.25rem]"
+        />
+      </div>
     </div>
   );
 }

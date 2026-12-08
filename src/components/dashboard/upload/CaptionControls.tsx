@@ -92,11 +92,14 @@ export function CaptionControls({
                   <div className="relative mb-2 w-full">
                     {/* The same picture, the same renderer and the same
                         motion as the "Sample clip" panel: a tile is that
-                        panel with one preset chosen. */}
+                        panel with one preset chosen. The frame is 4:5 —
+                        tall enough for a caption's position to show,
+                        short enough that eight of them are two rows. */}
                     <PreviewFrame
-                      aspect="9:16"
+                      aspect="4:5"
                       backdrop={SAMPLE_FRAME.src}
                       backdropAlt=""
+                      scrim="dark"
                       className="w-full rounded-[0.5rem]"
                     >
                       <CaptionStage

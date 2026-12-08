@@ -334,6 +334,8 @@ export function OptionCard({
   badge,
   children,
   className,
+  selectedClassName,
+  titleClassName,
 }: {
   name: string;
   value: string;
@@ -350,6 +352,14 @@ export function OptionCard({
   /** Replaces the text block — a preview tile, for instance. */
   children?: ReactNode;
   className?: string;
+  /**
+   * The chosen card's background, in place of white — a tint, for instance.
+   * A class passed through `className` cannot be relied on to beat the ones
+   * set here, so the caller owns this instead.
+   */
+  selectedClassName?: string;
+  /** Extra classes on the title, e.g. a heavier weight for a ratio. */
+  titleClassName?: string;
 }) {
   const id = `${name}-${value}`;
   return (
@@ -367,16 +377,26 @@ export function OptionCard({
       <label
         htmlFor={id}
         className={cn(
-          "flex h-full cursor-pointer flex-col rounded-control bg-white p-3 transition-colors duration-150",
+          "flex h-full cursor-pointer flex-col rounded-control p-3 transition-colors duration-150",
           "ring-1 ring-inset peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-violet",
           checked ? "ring-2 ring-ink" : "ring-line hover:ring-line-strong",
+          // The chosen card's own look replaces the white rather than
+          // sitting beside it: two background utilities of equal weight are
+          // settled by the order the stylesheet lists them in, not by the
+          // order they are written here, and `bg-white` is listed later.
+          checked && selectedClassName ? selectedClassName : "bg-white",
           disabled && "cursor-not-allowed opacity-60",
         )}
       >
         {children}
         {title ? (
           <span className="flex items-center justify-between gap-1.5">
-            <span className="min-w-0 truncate text-base font-medium text-ink">
+            <span
+              className={cn(
+                "min-w-0 truncate text-base font-medium text-ink",
+                titleClassName,
+              )}
+            >
               {title}
             </span>
             {badge}
