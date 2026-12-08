@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { cn } from "@/lib/cn";
+import { SITE } from "@/content/site";
 
 /**
  * The Zybble mark.
@@ -29,8 +30,13 @@ export function ZybbleMark({ className }: { className?: string }) {
   );
 }
 
-/** The wordmark as it is set everywhere: capitals, bold, slightly open. */
-export const WORDMARK = "ZYBBLE";
+/**
+ * The wordmark as it is set everywhere: capitals, bold, slightly open.
+ *
+ * The same string is the site's name in search results (`SITE.wordmark`), so
+ * the logo and the metadata cannot drift apart.
+ */
+export const WORDMARK = SITE.wordmark;
 
 /**
  * Mark plus wordmark.

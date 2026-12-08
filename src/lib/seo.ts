@@ -3,7 +3,7 @@ import { SITE } from "@/content/site";
 
 type PageSeo = {
   /**
-   * The exact `<title>`. Used as given: the root layout's `%s | Zybble`
+   * The exact `<title>`. Used as given: the root layout's `%s | ZYBBLE`
    * template does not apply, and nothing is appended here either.
    */
   title: string;
@@ -49,14 +49,16 @@ export function pageMetadata({
     url: "/opengraph-image",
     width: 1200,
     height: 630,
-    alt: `${SITE.name} — ${SITE.shortDescription}`,
+    alt: `${SITE.wordmark} — ${SITE.shortDescription}`,
   };
 
   const shared = {
     title,
     description,
     url,
-    siteName: SITE.name,
+    // The site's name for search engines and social cards. `og:site_name` is
+    // one of the signals Google reads for the site name shown above a result.
+    siteName: SITE.wordmark,
     locale: SITE.locale,
     images: [image],
   };

@@ -15,7 +15,7 @@ import {
 import { StepsIllustration } from "@/components/pages/illustrations";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Tutorials",
+  title: "ZYBBLE Tutorials — Upload, Captions and Exports",
   description:
     "Learn how to upload recordings, understand generation credits, preview AI clips, customize captions and export finished videos with Zybble.",
   keywords:

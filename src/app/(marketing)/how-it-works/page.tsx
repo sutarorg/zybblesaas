@@ -30,7 +30,7 @@ import {
 } from "@/components/ui/Icons";
 
 export const metadata: Metadata = pageMetadata({
-  title: "How It Works",
+  title: "How ZYBBLE Works — Upload, Generate, Download",
   description:
     "Discover how to upload a long video, let AI find engaging moments and download captioned short clips ready for your preferred social platforms.",
   keywords:

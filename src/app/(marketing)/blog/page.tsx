@@ -9,7 +9,7 @@ import { CtaBand, PageHero, Section } from "@/components/pages/kit";
 import { CompassIllustration } from "@/components/pages/illustrations";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Blog",
+  title: "ZYBBLE Blog — AI Video Clipping and Repurposing",
   description:
     "Explore practical advice on AI video clipping, podcast repurposing, short form content creation, automatic captions and efficient video editing workflows.",
   keywords:

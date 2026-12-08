@@ -18,7 +18,7 @@ import { QuestionIllustration } from "@/components/pages/illustrations";
 import { LifeBuoy, Mail, Scroll } from "@/components/ui/Icons";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Help Center",
+  title: "ZYBBLE Help Center — Answers and Support",
   description:
     "Find answers about getting started, video uploads, generation credits, automatic captions, clip exports, account management and billing.",
   keywords:

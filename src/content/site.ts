@@ -7,6 +7,16 @@
 
 export const SITE = {
   name: "Zybble",
+  /**
+   * The name as the logo sets it: capitals.
+   *
+   * This is the site's name for search engines. The `WebSite` structured
+   * data, `og:site_name`, `applicationName` and the title template all use
+   * it, so a search result reads "ZYBBLE" instead of falling back to the
+   * bare domain. `name` stays in sentence case for running text, which is
+   * how the About page explains the two.
+   */
+  wordmark: "ZYBBLE",
   /** Used for <title> templates and OG site name. */
   shortDescription: "Turn long videos into short clips with AI.",
   description:

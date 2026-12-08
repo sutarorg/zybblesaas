@@ -15,9 +15,12 @@ import { Faq } from "@/components/marketing/Faq";
 import { FinalCta } from "@/components/marketing/FinalCta";
 
 export const metadata: Metadata = pageMetadata({
-  title: "AI Video Repurposing Tool for Short Clips",
+  // The brand leads. Google reads the home page title for the site name when
+  // the structured data is missing, and a title with no brand in it is the
+  // kind it rewrites.
+  title: "ZYBBLE — AI Video Repurposing Tool for Short Clips",
   description:
-    "Turn podcasts, interviews, webinars and long videos into engaging short clips with AI powered highlight detection, speaker focused framing and automatic captions.",
+    "Turn podcasts, interviews, webinars and long videos into short clips with AI highlight detection, speaker focused framing and automatic captions.",
   keywords:
     "AI video repurposing, video repurposing tool, AI video clips, short video generator, long video to short clips, podcast clips",
   path: "/",

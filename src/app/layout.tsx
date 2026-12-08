@@ -80,14 +80,14 @@ const Poppins = localFont({
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
   title: {
-    default: `${SITE.name} — ${SITE.shortDescription}`,
-    template: `%s | ${SITE.name}`,
+    default: `${SITE.wordmark} — ${SITE.shortDescription}`,
+    template: `%s | ${SITE.wordmark}`,
   },
   description: SITE.description,
-  applicationName: SITE.name,
+  applicationName: SITE.wordmark,
   openGraph: {
     type: "website",
-    siteName: SITE.name,
+    siteName: SITE.wordmark,
     locale: SITE.locale,
   },
   twitter: { card: "summary_large_image" },

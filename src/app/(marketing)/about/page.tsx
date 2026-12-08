@@ -27,7 +27,7 @@ import {
 } from "@/components/ui/Icons";
 
 export const metadata: Metadata = pageMetadata({
-  title: "About Us",
+  title: "About ZYBBLE — The AI Video Repurposing Tool",
   description:
     "Learn about Zybble and our mission to help creators and teams turn long recordings into valuable short form video content with AI.",
   keywords:

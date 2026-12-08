@@ -23,6 +23,17 @@ import { SITE } from "@/content/site";
 
 const abs = (path: string) => new URL(path, SITE.url).toString();
 
+/**
+ * The name every node carries.
+ *
+ * Google takes the site name shown above a search result from `WebSite.name`,
+ * and falls back to `og:site_name`, the home page title and finally the bare
+ * domain when it cannot find one. All of those say ZYBBLE — the wordmark the
+ * logo sets — so the result reads the same whichever signal Google uses.
+ * Sentence-case "Zybble" is left for running text, which is not a name field.
+ */
+const NAME = SITE.wordmark;
+
 type JsonLd = Record<string, unknown>;
 
 /** Stable @id so every graph node references the same organisation entity. */
@@ -33,7 +44,7 @@ export function organizationSchema(): JsonLd {
   return {
     "@type": "Organization",
     "@id": ORG_ID,
-    name: SITE.name,
+    name: NAME,
     url: SITE.url,
     description: SITE.description,
     logo: {
@@ -56,7 +67,7 @@ export function websiteSchema(): JsonLd {
     "@type": "WebSite",
     "@id": SITE_ID,
     url: SITE.url,
-    name: SITE.name,
+    name: NAME,
     description: SITE.description,
     publisher: { "@id": ORG_ID },
     inLanguage: "en",
@@ -80,7 +91,7 @@ export function softwareApplicationSchema(packs: Array<{
 
   return {
     "@type": "SoftwareApplication",
-    name: SITE.name,
+    name: NAME,
     description: SITE.description,
     url: SITE.url,
     applicationCategory: "MultimediaApplication",
