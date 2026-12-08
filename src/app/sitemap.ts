@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { SITE } from "@/content/site";
+import { ARTICLES } from "@/content/articles";
 
 /**
  * Every public route. Keep this file, docs/ROUTE_MANIFEST.md and the
@@ -55,18 +56,17 @@ const TOOL_SLUGS = [
   "video-repurposing-calculator",
 ];
 
-const ARTICLE_SLUGS = [
-  "how-to-turn-long-videos-into-short-clips",
-  "how-ai-video-clipping-works",
-  "how-to-make-podcast-clips",
-  "multiple-clips-from-one-podcast",
-  "convert-interviews-into-short-videos",
-  "how-to-repurpose-youtube-videos",
-  "how-to-repurpose-webinars",
-  "how-to-add-captions-to-short-videos",
-  "best-ai-video-repurposing-tools",
-  "ai-video-repurposing-cost-guide",
-];
+/**
+ * The most recent `updated` date in the registry, as an ISO date string.
+ *
+ * ISO dates sort lexicographically, so the comparison needs no parsing. The
+ * index is dated by the newest article rather than by a constant, so adding
+ * an article is the only step needed to keep `/blog` honest.
+ */
+const latestArticleUpdate = ARTICLES.reduce(
+  (latest, article) => (article.updated > latest ? article.updated : latest),
+  ARTICLES[0]?.updated ?? "2026-12-03",
+);
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const defaultModified = new Date("2026-12-03T00:00:00+00:00");
@@ -90,11 +90,17 @@ export default function sitemap(): MetadataRoute.Sitemap {
   ];
 
   const blog: Entry[] = [
-    { path: "/blog", priority: 0.7, changeFrequency: "weekly" },
-    ...ARTICLE_SLUGS.map((slug) => ({
-      path: `/blog/${slug}`,
+    {
+      path: "/blog",
+      priority: 0.7,
+      changeFrequency: "weekly",
+      lastModified: latestArticleUpdate,
+    },
+    ...ARTICLES.map((article) => ({
+      path: `/blog/${article.slug}`,
       priority: 0.7,
       changeFrequency: "monthly" as const,
+      lastModified: article.updated,
     })),
   ];
 

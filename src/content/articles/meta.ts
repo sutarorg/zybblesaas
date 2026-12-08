@@ -72,11 +72,46 @@ export const ARTICLE_META: Record<
     keywords:
       "how to turn long videos into short clips, long video clipping, video highlights, create short videos",
   },
+  "multilingual-short-video-localization": {
+    title: "Multilingual Short Videos: Subtitles and AI Dubbing",
+    description:
+      "Make a short video multilingual with translated subtitles, burned-in captions or AI dubbing. Compare the three, check language support and review it.",
+    keywords:
+      "multilingual video content, AI video dubbing, multilingual video captions, video localization, automatic video translation, translated subtitles, multilingual YouTube videos, Hindi video subtitles, regional language video marketing",
+  },
   "multiple-clips-from-one-podcast": {
     title: "Multiple Clips From One Podcast",
     description:
       "Discover how to find different highlights in one podcast episode and turn a single recording into multiple distinct short form videos without repetition.",
     keywords:
       "multiple clips from one podcast, podcast repurposing, podcast highlights generator, podcast clip ideas",
+  },
+  "product-demo-and-testimonial-videos": {
+    title: "Product Demo and Testimonial Videos for Short Form",
+    description:
+      "Turn product demos and customer testimonials into short videos: one clip per buyer question, honest claims, permission, disclosures and conversions.",
+    keywords:
+      "product demo videos, customer testimonial videos, short-form product videos, ecommerce video marketing, product demo clips, user-generated content videos, customer review videos, social commerce videos, video marketing for ecommerce",
+  },
+  "short-form-video-analytics": {
+    title: "Short-Form Video Analytics: Metrics to Track",
+    description:
+      "The short-form video metrics worth tracking in 2026: retention, watch time, completion, shares, saves and follows, and what each platform calls them.",
+    keywords:
+      "short-form video analytics, video retention rate, average view duration, YouTube Shorts analytics, Instagram Reels insights, TikTok video analytics, video completion rate, social video engagement, video performance metrics",
+  },
+  "short-form-video-seo": {
+    title: "Short-Form Video SEO for TikTok, Reels and Shorts",
+    description:
+      "How short-form video SEO works on TikTok, Instagram Reels and YouTube Shorts: keyword research, titles, captions, hashtags and measuring search traffic.",
+    keywords:
+      "short-form video SEO, TikTok SEO, YouTube Shorts SEO, Instagram Reels SEO, how to rank YouTube Shorts, social media video SEO, video keyword research, searchable short-form videos, optimize video captions, social search optimization",
+  },
+  "short-form-video-series": {
+    title: "How to Make a Short-Form Video Series",
+    description:
+      "Turn one long video into a short-form video series: find the episodes, give each one a shape, keep a visual identity and measure returning viewers.",
+    keywords:
+      "short-form video series, YouTube Shorts series, episodic short videos, video content series, serialized video content, short-form storytelling, video series strategy, microdrama content, repurpose long videos",
   },
 };

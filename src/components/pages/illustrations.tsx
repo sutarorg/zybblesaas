@@ -1164,3 +1164,217 @@ export function StepsIllustration(props: Props) {
     </Svg>
   );
 }
+
+/** A search box, and the clips it returns. */
+export function SearchIllustration(props: Props) {
+  const results = [
+    { y: 104, active: true },
+    { y: 168, active: false },
+    { y: 232, active: false },
+  ];
+  return (
+    <Svg {...props} viewBox="0 0 480 300">
+      <rect x="40" y="24" width="400" height="56" rx="28" fill={C.white} stroke={C.line} strokeWidth="1.5" />
+      <circle cx="76" cy="50" r="11" fill="none" stroke={C.violet} strokeWidth="3" />
+      <path d="M84 58l9 9" stroke={C.violet} strokeWidth="3" strokeLinecap="round" />
+      <rect x="106" y="44" width="132" height="11" rx="5.5" fill={C.ink} />
+      <rect x="244" y="44" width="3" height="16" rx="1.5" fill={C.violet} />
+
+      {results.map((result, index) => (
+        <g key={result.y}>
+          <rect
+            x="40"
+            y={result.y}
+            width="400"
+            height="54"
+            rx="14"
+            fill={result.active ? C.violetTint : C.white}
+            stroke={result.active ? C.violet : C.line}
+            strokeWidth={result.active ? "2" : "1.5"}
+          />
+          <rect x={52} y={result.y + 8} width="30" height="38" rx="7" fill={result.active ? C.highlight : C.surface2} />
+          <rect x={94} y={result.y + 14} width={[210, 170, 190][index]} height="8" rx="4" fill={result.active ? C.ink : C.lineStrong} />
+          <rect x={94} y={result.y + 31} width={[150, 120, 136][index]} height="7" rx="3.5" fill={C.line} />
+          <circle cx="414" cy={result.y + 27} r="12" fill={result.active ? C.violet : C.surface} />
+          <text x="414" y={result.y + 31.5} textAnchor="middle" fontSize="12" fontWeight="700" fill={result.active ? C.white : C.muted}>
+            {index + 1}
+          </text>
+        </g>
+      ))}
+    </Svg>
+  );
+}
+
+/** Three numbered episodes in a row, the second one playing. */
+export function SeriesIllustration(props: Props) {
+  const episodes = [
+    { x: 56, number: 1, active: false },
+    { x: 188, number: 2, active: true },
+    { x: 320, number: 3, active: false },
+  ];
+  return (
+    <Svg {...props} viewBox="0 0 480 300">
+      <path d="M160 120h28M292 120h28" stroke={C.lineStrong} strokeWidth="2" strokeDasharray="2 8" strokeLinecap="round" />
+      {episodes.map((episode) => (
+        <g key={episode.number}>
+          <rect
+            x={episode.x}
+            y={44}
+            width={104}
+            height={152}
+            rx="14"
+            fill={C.white}
+            stroke={episode.active ? C.violet : C.line}
+            strokeWidth={episode.active ? "2" : "1.5"}
+          />
+          <rect x={episode.x + 8} y={52} width={88} height={136} rx="9" fill={episode.active ? C.violetLight : C.surface} />
+          {episode.active ? (
+            <>
+              <circle cx={episode.x + 52} cy={112} r="20" fill={C.violet} />
+              <path d={`M${episode.x + 47} 102l14 10-14 10z`} fill={C.white} />
+            </>
+          ) : (
+            <Person cx={episode.x + 52} cy={104} fill={C.lineStrong} />
+          )}
+          <CaptionLines x={episode.x + 18} y={156} width={68} highlight={episode.active} />
+          <circle
+            cx={episode.x + 14}
+            cy={58}
+            r="12"
+            fill={episode.active ? C.violet : C.white}
+            stroke={episode.active ? C.violet : C.lineStrong}
+            strokeWidth="1.5"
+          />
+          <text x={episode.x + 14} y={62.5} textAnchor="middle" fontSize="12" fontWeight="700" fill={episode.active ? C.white : C.muted}>
+            {episode.number}
+          </text>
+        </g>
+      ))}
+
+      <rect x="150" y="226" width="180" height="44" rx="22" fill={C.violet} />
+      <path d="M176 240l12 8-12 8z" fill={C.white} />
+      <rect x="200" y="244" width="100" height="8" rx="4" fill={C.white} />
+    </Svg>
+  );
+}
+
+/** A retention curve drawn over the clip it describes. */
+export function AnalyticsIllustration(props: Props) {
+  const bars = [92, 74, 66, 58, 54, 49, 46, 44, 43, 42];
+  const tops = bars.map((height, index) => ({ x: 67 + index * 38, y: 240 - height }));
+  const curve = tops.map((point, index) => `${index === 0 ? "M" : "L"}${point.x} ${point.y}`).join("");
+  const last = tops[tops.length - 1];
+
+  return (
+    <Svg {...props} viewBox="0 0 480 300">
+      <rect x="24" y="24" width="432" height="252" rx="20" fill={C.white} stroke={C.line} strokeWidth="1.5" />
+      <rect x="48" y="46" width="96" height="10" rx="5" fill={C.ink} />
+      <rect x="48" y="66" width="60" height="7" rx="3.5" fill={C.lineStrong} />
+      <rect x="336" y="44" width="96" height="26" rx="13" fill={C.violetLight} />
+      <circle cx="352" cy="57" r="5" fill={C.violet} />
+      <rect x="364" y="53.5" width="54" height="7" rx="3.5" fill={C.violet} />
+
+      {[120, 160, 200].map((y) => (
+        <path key={y} d={`M48 ${y}h384`} stroke={C.line} strokeWidth="1.5" strokeDasharray="3 6" strokeLinecap="round" />
+      ))}
+      {bars.map((height, index) => (
+        <rect key={index} x={56 + index * 38} y={240 - height} width="22" height={height} rx="6" fill={index === 0 ? C.highlight : C.surface2} />
+      ))}
+      <path d={curve} stroke={C.violet} strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx={tops[0].x} cy={tops[0].y} r="7" fill={C.white} stroke={C.violet} strokeWidth="3" />
+      <circle cx={last.x} cy={last.y} r="5" fill={C.violet} />
+
+      <rect x="48" y="252" width="384" height="6" rx="3" fill={C.line} />
+      <rect x="48" y="252" width="118" height="6" rx="3" fill={C.violet} />
+      <circle cx="166" cy="255" r="6" fill={C.white} stroke={C.violet} strokeWidth="2" />
+    </Svg>
+  );
+}
+
+/** One clip, three languages: captions, subtitles and a dubbed track. */
+export function LanguagesIllustration(props: Props) {
+  const tracks = [
+    { y: 70, tag: "EN", tone: C.surface2, ink: C.body, dubbed: false },
+    { y: 130, tag: "ES", tone: C.violetLight, ink: C.violet, dubbed: true },
+    { y: 190, tag: "HI", tone: C.surface2, ink: C.body, dubbed: false },
+  ];
+  return (
+    <Svg {...props} viewBox="0 0 480 300">
+      <rect x="24" y="34" width="150" height="232" rx="18" fill={C.white} stroke={C.line} strokeWidth="1.5" />
+      <rect x="36" y="46" width="126" height="208" rx="12" fill={C.violetTint} />
+      <Person cx={99} cy={128} scale={1.5} fill={C.highlight} />
+      <CaptionLines x={54} y={200} width={90} highlight />
+
+      {tracks.map((track) => (
+        <g key={track.tag}>
+          <path
+            d={`M186 150C204 150 202 ${track.y + 22} 224 ${track.y + 22}`}
+            stroke={C.lineStrong}
+            strokeWidth="2"
+            strokeDasharray="2 7"
+            strokeLinecap="round"
+            fill="none"
+          />
+          <rect x="224" y={track.y} width="232" height="44" rx="14" fill={C.white} stroke={C.line} strokeWidth="1.5" />
+          <rect x="234" y={track.y + 9} width="40" height="26" rx="9" fill={track.tone} />
+          <text x="254" y={track.y + 26.5} textAnchor="middle" fontSize="12" fontWeight="700" fill={track.ink}>
+            {track.tag}
+          </text>
+          <rect x="288" y={track.y + 12} width={track.dubbed ? 96 : 120} height="7" rx="3.5" fill={C.lineStrong} />
+          <rect x="288" y={track.y + 25} width={track.dubbed ? 60 : 76} height="7" rx="3.5" fill={C.line} />
+          {track.dubbed ? (
+            <g>
+              <path d={`M402 ${track.y + 17}h7l8-7v24l-8-7h-7z`} fill={C.violet} />
+              <path d={`M423 ${track.y + 14}a10 10 0 0 1 0 16`} stroke={C.violet} strokeWidth="2.2" fill="none" strokeLinecap="round" />
+            </g>
+          ) : null}
+        </g>
+      ))}
+    </Svg>
+  );
+}
+
+/** A five-pointed star, used for a rating. */
+function Star({ cx, cy, size = 9 }: { cx: number; cy: number; size?: number }) {
+  const points = Array.from({ length: 10 }, (_, index) => {
+    const radius = index % 2 === 0 ? size : size * 0.42;
+    const angle = -Math.PI / 2 + (index * Math.PI) / 5;
+    return `${r(cx + Math.cos(angle) * radius)} ${r(cy + Math.sin(angle) * radius)}`;
+  });
+  return <polygon points={points.join(" ")} fill={C.violet} />;
+}
+
+/** A product on screen, and a customer saying what changed. */
+export function ProductDemoIllustration(props: Props) {
+  return (
+    <Svg {...props} viewBox="0 0 480 300">
+      <rect x="20" y="36" width="270" height="196" rx="16" fill={C.white} stroke={C.line} strokeWidth="1.5" />
+      <path d="M20 52a16 16 0 0 1 16-16h238a16 16 0 0 1 16 16v14H20z" fill={C.surface} />
+      <path d="M20 66h270" stroke={C.line} strokeWidth="1.5" />
+      {[0, 1, 2].map((index) => (
+        <circle key={index} cx={40 + index * 16} cy={51} r="4.5" fill={C.lineStrong} />
+      ))}
+      <rect x="36" y="84" width="150" height="12" rx="6" fill={C.ink} />
+      <rect x="36" y="106" width="110" height="8" rx="4" fill={C.lineStrong} />
+      <rect x="36" y="128" width="104" height="84" rx="12" fill={C.surface} />
+      <rect x="150" y="128" width="124" height="38" rx="12" fill={C.violetLight} />
+      <rect x="150" y="174" width="124" height="38" rx="12" fill={C.surface} />
+      <path d="M196 150l22 10-9 4-4 9z" fill={C.ink} />
+
+      <circle cx="155" cy="232" r="26" fill={C.violet} />
+      <path d="M148 220l18 12-18 12z" fill={C.white} />
+
+      <rect x="312" y="60" width="150" height="200" rx="18" fill={C.white} stroke={C.line} strokeWidth="1.5" />
+      <circle cx="348" cy="96" r="20" fill={C.violetTint} />
+      <Person cx={348} cy={92} scale={0.7} fill={C.highlight} />
+      <rect x="378" y="86" width="62" height="7" rx="3.5" fill={C.ink} />
+      <rect x="378" y="100" width="42" height="6" rx="3" fill={C.lineStrong} />
+      <rect x="330" y="134" width="114" height="7" rx="3.5" fill={C.lineStrong} />
+      <rect x="330" y="150" width="96" height="7" rx="3.5" fill={C.lineStrong} />
+      <rect x="330" y="166" width="106" height="7" rx="3.5" fill={C.lineStrong} />
+      {[0, 1, 2, 3, 4].map((index) => (
+        <Star key={index} cx={339 + index * 24} cy={212} />
+      ))}
+    </Svg>
+  );
+}

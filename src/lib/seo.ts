@@ -14,6 +14,12 @@ type PageSeo = {
   ogType?: "website" | "article";
   /** Comma-separated meta keywords, rendered verbatim. */
   keywords?: string;
+  /**
+   * ISO dates for `article:published_time` and `article:modified_time`.
+   * Only rendered when `ogType` is `"article"`.
+   */
+  publishedTime?: string;
+  modifiedTime?: string;
 };
 
 /**
@@ -31,6 +37,8 @@ export function pageMetadata({
   path,
   ogType = "website",
   keywords,
+  publishedTime,
+  modifiedTime,
 }: PageSeo): Metadata {
   const url = path === "/" ? "/" : path;
 
@@ -44,20 +52,28 @@ export function pageMetadata({
     alt: `${SITE.name} — ${SITE.shortDescription}`,
   };
 
+  const shared = {
+    title,
+    description,
+    url,
+    siteName: SITE.name,
+    locale: SITE.locale,
+    images: [image],
+  };
+
+  // The dates belong to the article type only; putting them on a website
+  // card would be a claim the page cannot support.
+  const openGraph: Metadata["openGraph"] =
+    ogType === "article"
+      ? { ...shared, type: "article", publishedTime, modifiedTime }
+      : { ...shared, type: "website" };
+
   return {
     title: { absolute: title },
     description,
     ...(keywords ? { keywords } : {}),
     alternates: { canonical: url },
-    openGraph: {
-      type: ogType,
-      title,
-      description,
-      url,
-      siteName: SITE.name,
-      locale: SITE.locale,
-      images: [image],
-    },
+    openGraph,
     twitter: {
       card: "summary_large_image",
       title,
