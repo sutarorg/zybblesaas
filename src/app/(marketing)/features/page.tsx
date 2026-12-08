@@ -40,7 +40,7 @@ import {
 import { TimelineCutIllustration } from "@/components/pages/illustrations";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Features",
+  title: "ZYBBLE Features — AI Highlights, Captions and Exports",
   description:
     "Explore AI highlight detection, multiple clip generation, automatic captions, speaker focused framing and flexible video exports in one simple workflow.",
   keywords:

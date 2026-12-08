@@ -9,7 +9,7 @@ import { Tile } from "@/components/pages/kit";
 import { DocumentIllustration } from "@/components/pages/illustrations";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Privacy Policy",
+  title: "ZYBBLE Privacy Policy",
   description:
     "Read how Zybble collects, processes, stores and protects account information, uploaded videos, generated clips and personal data.",
   keywords:

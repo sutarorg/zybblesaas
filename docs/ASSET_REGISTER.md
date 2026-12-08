@@ -208,13 +208,18 @@ Verified by compositing over white, `#171525` and `#6745F5` and rendering at
 28 px before committing. It is used **exactly as supplied** — no composite, no
 recolour, no redraw.
 
-Derived sizes, all generated from the supplied file with ImageMagick:
+Derived sizes, all generated from the supplied file, on premultiplied alpha so
+the transparent area cannot darken the disc's edge:
 
 | File | Size | Purpose |
 | --- | --- | --- |
-| `src/app/favicon.ico` | 16 / 32 / 48 | legacy favicon |
-| `src/app/icon.png` | 48 × 48 | `<link rel="icon">` |
+| `src/app/favicon.ico` | 16 / 32 / 48 / 64 / 96 / 128 / 144 / 192 / 256, each entry a PNG | `/favicon.ico`, which crawlers request by name |
+| `src/app/icon.png` | 192 × 192 | `<link rel="icon">`; larger than 48 px and a multiple of 48, which is what Google asks for |
 | `src/app/apple-icon.png` | 180 × 180 | apple-touch-icon, on white |
+
+Regenerate all three from `public/images/zybble-logo.png` whenever the mark
+changes. Google reads a favicon by URL and caches it, and the URL only changes
+when the file does.
 
 No badge or artwork-copy derivatives are kept; the site uses one mark file and
 `public/` holds only what it serves.

@@ -68,9 +68,11 @@ longer emits a fallback shell for the route.
 | --- | --- | --- |
 | `metadataBase` set once | ✅ | Root layout, from `NEXT_PUBLIC_SITE_URL` |
 | Unique `<title>` per route | ✅ | 49 unique titles across 49 routes |
-| All titles ≤ 70 characters | ✅ | Longest is 51 characters |
+| All titles ≤ 60 characters | ✅ | Longest is 53. Google shows about 60, and replaces a generic title, so the 12 pages that carried one or two words ("Features", "Blog") now say what the page is and name ZYBBLE |
 | Unique meta description per route | ✅ | 49 unique descriptions |
-| Descriptions in range | ✅ | Min 129, max 162 characters |
+| Descriptions in range | ✅ | Min 129, max 159 characters. Google shows about 155–160, so the two that ran to 162 were shortened |
+| Site name for search results | ✅ | `WebSite.name`, `Organization.name`, `og:site_name`, `application-name` and the title template are all `SITE.wordmark` — ZYBBLE, as the logo sets it. The home page title leads with it. `tests/seo.test.ts` pins this |
+| Favicon | ✅ | `src/app/icon.png` (192×192: larger than 48 and a multiple of 48), `src/app/favicon.ico` (16–256, with a 48px entry) and `src/app/apple-icon.png` (180×180), all drawn from `public/images/zybble-logo.png`. `robots.txt` blocks none of them |
 | Self-referencing canonical on every route | ✅ | 49/49 |
 | No canonical inherited from a layout | ✅ | Declared per page via `pageMetadata()` |
 | Open Graph title, description, URL, type | ✅ | 49/49; `og:title` and `og:description` equal the page's own, `og:url` equals the canonical |
@@ -89,8 +91,8 @@ script, emitted server-side.
 
 | Type | Pages | Notes |
 | --- | --- | --- |
-| `Organization` | 49 | Root layout; stable `@id` referenced by everything else |
-| `WebSite` | 49 | Root layout. No `SearchAction` — the sitelinks search box was retired and there is no internal search endpoint |
+| `Organization` | 49 | Root layout; stable `@id` referenced by everything else. `name` is the wordmark |
+| `WebSite` | 49 | Root layout; `name` is the wordmark ZYBBLE, which is the field Google shows as the site name. No `SearchAction` — the sitelinks search box was retired and there is no internal search endpoint |
 | `BreadcrumbList` | 48 | Every page with a visible breadcrumb, and only those: 48 of the 49 public routes; `/` has none |
 | `BlogPosting` | 15 | Author and publisher are the Organization |
 | `SoftwareApplication` | 2 | `/` and `/pricing`; `AggregateOffer` over the three real packs |

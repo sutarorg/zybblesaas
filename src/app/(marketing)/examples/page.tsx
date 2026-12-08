@@ -24,7 +24,7 @@ import {
 } from "@/components/pages/illustrations";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Examples",
+  title: "ZYBBLE Examples — AI Clips From Long Videos",
   description:
     "Explore examples of AI generated podcast, interview and short video clips with vertical framing and captions created from long form recordings.",
   keywords:

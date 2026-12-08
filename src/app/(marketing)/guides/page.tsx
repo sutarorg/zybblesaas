@@ -17,7 +17,7 @@ import { LessonsIllustration } from "@/components/pages/illustrations";
 import { ChevronRight, Clock } from "@/components/ui/Icons";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Guides",
+  title: "ZYBBLE Guides — Video Repurposing How-Tos",
   description:
     "Explore practical video repurposing guides to upload long recordings, find engaging highlights and create better short form videos.",
   keywords:

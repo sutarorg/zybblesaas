@@ -9,7 +9,7 @@ import { Tile } from "@/components/pages/kit";
 import { DocumentIllustration } from "@/components/pages/illustrations";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Refund Policy",
+  title: "ZYBBLE Refund Policy",
   description:
     "Understand Zybble refund conditions for one time credit purchases, failed video generations, duplicate payments, billing errors and applicable consumer rights.",
   keywords:

@@ -33,7 +33,7 @@ export const ARTICLE_META: Record<
   "how-ai-video-clipping-works": {
     title: "How AI Video Clipping Works",
     description:
-      "Discover how AI video clipping uses transcription, highlight scoring, intelligent clip selection, speaker reframing and automatic captions to create short videos.",
+      "How AI video clipping uses transcription, highlight scoring, clip selection, speaker reframing and automatic captions to create short videos.",
     keywords:
       "how AI video clipping works, AI video processing, automatic transcription, AI highlight detection",
   },

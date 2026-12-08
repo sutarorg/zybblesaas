@@ -21,7 +21,7 @@ import { SupportIllustration } from "@/components/pages/illustrations";
 import { Help, LifeBuoy, Mail, Receipt, ShieldCheck } from "@/components/ui/Icons";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Contact Us",
+  title: "Contact ZYBBLE — Support, Billing and Questions",
   description:
     "Contact the Zybble team for assistance with video uploads, credit packs, AI clip generation, exports, account questions and billing enquiries.",
   keywords:

@@ -9,7 +9,7 @@ import { Tile } from "@/components/pages/kit";
 import { DocumentIllustration } from "@/components/pages/illustrations";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Terms and Conditions",
+  title: "ZYBBLE Terms of Service",
   description:
     "Review the terms governing Zybble accounts, video uploads, AI processing, credit usage, generated content, payments and service responsibilities.",
   keywords:
