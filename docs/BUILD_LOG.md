@@ -1950,3 +1950,99 @@ OpenAPI document says, not what the provider has been observed to do.
   project itself.
 - No job has been sent to the real ClipSDK with `from_job` or with a link.
 - Whether to market link import is still an owner decision.
+
+---
+
+# Build Log — Phase 8
+
+The caption preset thumbnails, the aspect-ratio selector and the sample clip
+preview on `/dashboard/projects/new`, against three screenshots of the
+provider's own interface — and the credit balance a signed-in customer could
+not read.
+
+## 1. Starting state
+
+The eight preset tiles were 9:16 frames of a picture taken from third-party
+footage. The aspect-ratio selector drew a grey rectangle on a dark plate. The
+"Sample clip" panel was a dark card whose height changed with the ratio
+chosen. `/dashboard` showed "Not connected" on its credit and generation
+cards, and `/dashboard/credits` showed "Balance could not be read", for a
+signed-in customer whose balance existed.
+
+## 2. What was built
+
+- **A new sample frame.** `public/images/sample-clip.jpg` is now a 1600 × 900
+  AI-generated picture — two people at a table, a plain wall between them,
+  exactly 16:9 so the widest clip cuts nothing. The speaker positions were
+  re-measured on it, and `tests/sample-frame.test.ts` reads the file's own
+  header and fails if the constants beside it disagree.
+- **Caption tiles.** 4:5, on the same frame, labelled under the tile, the
+  chosen one ringed in ink with a white tick. Minimal is drawn in the middle
+  of the frame, and `lib/clipsdk/request.ts` sends Minimal as a full style
+  with `position: "middle"` even when nothing was touched — the provider's
+  default for a preset is not documented, and a clip that did not look like
+  the tile it was chosen from would be worse than a larger request.
+- **Aspect-ratio selector.** Four cards showing the whole picture with the
+  cut outlined on it: a rectangle for 9:16, a single line for 4:5 and 1:1,
+  nothing for 16:9. The outline is drawn outside the cut and clipped by the
+  picture, which is what makes the three cases fall out of one rule.
+- **Sample clip panel.** A square stage that keeps one height while the ratio
+  changes, the frame fitted inside it (9:16 is 56.25% of the width, 16:9
+  56.25% of the height), a length pill, a progress line on the caption's own
+  seven-second loop, the cost list and one action.
+- **Migration `0020`.** `0002` turned row-level security on for
+  `credit_accounts` and described the policy a customer reads their balance
+  through, but never created it; it was the only table left with none. `0020`
+  grants `select` to `authenticated` and creates that policy, SELECT only.
+  `data.ts` now logs a warning when no balance is visible, so the next time
+  this happens it says so in the server log instead of only on the page.
+
+## 3. Issues found and fixed
+
+- **The chosen aspect card was not tinted.** `bg-white` and `bg-violet-tint`
+  are both plain background utilities, so the stylesheet's order decided
+  which won — and `bg-white` is listed later. The chosen card's background
+  now replaces the white instead of sitting beside it.
+- **The cut was outlined from the inside**, which drew a line along every
+  edge the cut shared with the picture. The reference shows one line for 4:5
+  and 1:1 and none for 16:9; drawing the outline outside the cut reproduces
+  all three without a special case.
+- **The rate read `1/min`.** It is `1 credit/min`.
+- **The first QA pass measured the wrong element** in two places (the radio's
+  label is its next sibling, and the first `border-t` in the panel is the
+  divider in the cost list). Both were the script's mistakes, not the page's.
+
+## 4. Verification
+
+| Check | Result |
+| --- | --- |
+| `npx tsc --noEmit` | clean |
+| `npm run lint` | clean |
+| `npm test` | **449/449** across 14 files |
+| `npm run build` | exit 0 |
+| Browser QA, 1440 × 1000 and 390 × 844 | **40/40** |
+
+The browser run measures what the screenshots only suggest: every tile's
+ratio and caption centre, the crop each aspect card outlines, the fitted
+frame's share of the square stage for all four ratios, the arrow keys moving
+one radio group, and — with the upload stood in for at the network boundary —
+the ready panel's "Make clips", its 33-credit hold for a 30-minute source,
+and the `position: "middle"` a Minimal job is started with.
+
+## 5. What cannot be verified in this build
+
+- **The real page was not opened.** `/dashboard/projects/new` is behind the
+  sign-in gate and the sandbox has no database to sign in against. The same
+  component was rendered at the same width through a temporary route, which
+  was deleted before this was committed.
+- **No bytes were uploaded.** The presign, the PUT and the confirm call were
+  answered by the test harness; everything the panel does with the answers is
+  the real code.
+- **Migration `0020` has not been run on the production database**, which
+  this sandbox cannot reach. Until it is, "Not connected" and "Balance could
+  not be read" stay exactly as they are. `DEPLOYMENT.md` §1.7 has the
+  statement that shows whether it has been applied.
+- **Caption lines do not wrap.** The renderer scales type down until the
+  longest page fits on one line, so captions in the tiles are smaller than
+  the reference's, which wraps. That is the existing renderer, shared by the
+  tiles and the sample clip; changing it was not part of this work.

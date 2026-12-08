@@ -321,6 +321,29 @@ describe("caption preview timing", () => {
     expect(page.out + t.exit + t.gap).toBeLessThanOrEqual(t.cycle);
   });
 
+  it("the sample's progress line runs on the same loop as its caption", () => {
+    const declared = /\.zy-clip-progress\s*\{[^}]*--zy-clip-cycle:\s*([\d.]+)s;/.exec(
+      css,
+    );
+    expect(declared).not.toBeNull();
+    expect(Number(declared?.[1])).toBe(t.cycle);
+
+    const animation = css.indexOf("animation: zy-clip-progress");
+    expect(animation).toBeGreaterThan(-1);
+    expect(selectors("zy-clip-progress")).toEqual([0, 100]);
+    // In a motion block of its own, after the caption's: the rules that read
+    // the caption's clock stay the only ones in theirs.
+    const block = css.lastIndexOf(
+      "@media (prefers-reduced-motion: no-preference)",
+      animation,
+    );
+    const captionBlock = css.lastIndexOf(
+      "@media (prefers-reduced-motion: no-preference)",
+      css.indexOf(`${CLOCK} .zy-cap-page {`),
+    );
+    expect(block).toBeGreaterThan(captionBlock);
+  });
+
   it("refuses a nonsensical word count rather than looping forever", () => {
     for (const maxWords of [0, -3, 2.7, Number.NaN, 99]) {
       const pages = captionTimeline(WORDS, maxWords);

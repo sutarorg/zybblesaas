@@ -150,6 +150,7 @@ export function PreviewFrame({
   eager = false,
   reframe = "auto",
   follow = false,
+  scrim = "soft",
   children,
   className,
 }: {
@@ -181,6 +182,17 @@ export function PreviewFrame({
    * does when the speaker changes; the small tiles rest on one speaker.
    */
   follow?: boolean;
+  /**
+   * How much the picture is darkened behind the caption.
+   *
+   *   `soft`  a light scrim, for the one large sample clip, where the
+   *           picture is the thing being looked at;
+   *   `dark`  a heavy one, for the eight preset tiles, where eight captions
+   *           have to be told apart at a glance and the ones with no plate
+   *           of their own — Clean, Neon, Punch — have to hold on a wall
+   *           that is nearly white.
+   */
+  scrim?: "soft" | "dark";
   children?: ReactNode;
   className?: string;
 }) {
@@ -229,7 +241,12 @@ export function PreviewFrame({
               text over footage. */}
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/35 via-black/15 to-black/45"
+            className={cn(
+              "pointer-events-none absolute inset-0",
+              scrim === "dark"
+                ? "bg-black/45"
+                : "bg-gradient-to-b from-black/35 via-black/15 to-black/45",
+            )}
           />
         </>
       ) : (

@@ -113,6 +113,23 @@ Zybble-themed imagery rather than copying the reference's photograph.
 All five are decorative: every `<Image>` uses `alt=""` and the surrounding
 headings carry the meaning.
 
+### Sample clip frame — generated for the upload preview
+
+| File | Dimensions | Size | Used by |
+| --- | --- | --- | --- |
+| `images/sample-clip.jpg` | 1600 × 900 | 124 KB | The eight caption preset tiles, the four aspect-ratio tiles and the "Sample clip" panel on `/dashboard/projects/new` |
+
+Produced with the AI image generator for this build: two people at a table
+with microphones and a plain wall between them, exactly 16:9 so the widest
+clip on offer cuts nothing. The speaker positions the crops are measured from
+(`SAMPLE_SPEAKERS` in `src/components/dashboard/upload/sample.ts`) were
+measured on this picture.
+
+It replaces a frame taken from third-party footage that was not cleared for
+use. The people in it are generated rather than real, and it is shown only as
+the stand-in a customer sees before their own video is uploaded — under the
+heading "Sample clip", never as a customer, a result or a recording.
+
 ### Nothing else was generated
 
 Explicitly **not** produced, per the brief:

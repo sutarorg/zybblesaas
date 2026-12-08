@@ -375,6 +375,59 @@ describe("the provider request built from the settings", () => {
     expect(request.hook).toBe(false);
   });
 
+  it("sends Minimal in the middle, touched or not", () => {
+    // The preview draws Minimal in the middle of the frame. A request that
+    // carried only the preset name would leave the provider to place it by
+    // its own default, and the clip would not look like the tile it was
+    // chosen from — so Minimal goes as a full style even when untouched.
+    expect(CAPTION_PRESET_STYLES.minimal.position).toBe("middle");
+
+    const untouched = toProviderRequest({
+      ...DEFAULT_PARAMS,
+      captionPreset: "minimal",
+      captionStyle: CAPTION_PRESET_STYLES.minimal,
+    });
+    expect(untouched.captions).toEqual({
+      preset: "minimal",
+      font: CAPTION_PRESET_STYLES.minimal.font,
+      position: "middle",
+      max_words: CAPTION_PRESET_STYLES.minimal.maxWords,
+      uppercase: CAPTION_PRESET_STYLES.minimal.uppercase,
+      text_color: CAPTION_PRESET_STYLES.minimal.textColor,
+      highlight_color: CAPTION_PRESET_STYLES.minimal.highlightColor,
+      outline_color: CAPTION_PRESET_STYLES.minimal.outlineColor,
+      size: CAPTION_PRESET_STYLES.minimal.size,
+      keyword_color: CAPTION_PRESET_STYLES.minimal.keywordColor,
+      pop_in: CAPTION_PRESET_STYLES.minimal.popIn,
+    });
+
+    // The other seven are still sent by name, and get the provider's own
+    // defaults for their preset.
+    for (const preset of CLIPSDK.captionPresets) {
+      if (preset.value === "minimal") continue;
+      const request = toProviderRequest({
+        ...DEFAULT_PARAMS,
+        captionPreset: preset.value,
+        captionStyle: CAPTION_PRESET_STYLES[preset.value],
+      });
+      expect(request.captions).toBe(preset.value);
+    }
+  });
+
+  it("sends a Minimal a customer moved to the bottom where they put it", () => {
+    const style = {
+      ...CAPTION_PRESET_STYLES.minimal,
+      position: "bottom" as const,
+    };
+    const request = toProviderRequest({
+      ...DEFAULT_PARAMS,
+      captionPreset: "minimal",
+      captionStyle: style,
+      captionsCustomised: true,
+    });
+    expect(request.captions).toMatchObject({ preset: "minimal", position: "bottom" });
+  });
+
   it("never sends a headline or the 1.5× tier, whatever an older row stored", () => {
     // A stored row is read for display only. Even if one reaches the
     // builder, the request a new job sends is the same.

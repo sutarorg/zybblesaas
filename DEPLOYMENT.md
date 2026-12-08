@@ -114,9 +114,9 @@ Each file depends on the ones before it.
 1. In the sidebar click **SQL Editor**.
 2. Open `0001_extensions_and_helpers.sql`, copy its contents, paste into the
    editor, and click **Run**. Confirm it reports success.
-3. Repeat for `0002` through `0019`, in order. Do not skip one.
+3. Repeat for `0002` through `0020`, in order. Do not skip one.
 
-**From the command line** (faster for 19 files):
+**From the command line** (faster for 20 files):
 
 ```bash
 # install psql if you do not have it
@@ -142,9 +142,9 @@ statement and applies the rest of the file to a half-changed schema.
 
 If those tables are empty, `0010_seed_content.sql` did not run.
 
-**Confirm the last three migrations are in place.** The SQL editor keeps no
-migration history, so this looks for what `0017`, `0018` and `0019` each add.
-Paste it into the SQL Editor and run:
+**Confirm the last four migrations are in place.** The SQL editor keeps no
+migration history, so this looks for what `0017`, `0018`, `0019` and `0020`
+each add. Paste it into the SQL Editor and run:
 
 ```sql
 select
@@ -171,8 +171,16 @@ select
   has_function_privilege(
     'authenticated',
     'public.grant_credits(uuid, integer, ledger_kind, text, text, uuid, jsonb, text, uuid, text)',
-    'EXECUTE') as authenticated_may_execute;  -- expect false
+    'EXECUTE') as authenticated_may_execute,  -- expect false
+  (select count(*) from pg_policies
+     where schemaname = 'public' and tablename = 'credit_accounts')
+    as credit_accounts_policies      -- 0020: expect 1
 ```
+
+`credit_accounts_policies` of 0 means `0020` has not been applied. Until it
+is, a signed-in customer cannot read their own balance: `/dashboard` shows
+"Not connected" on its credit and generation cards and `/dashboard/credits`
+shows "Balance could not be read".
 
 Then run these three calls. None of them writes anything: each is refused by
 a rule before it reaches the ledger, and the message is the proof that the
@@ -200,7 +208,10 @@ applied. "No credit account exists for this user." from the third call means
 
 1. **Authentication** → **Policies**.
 2. Every table above should show **"RLS enabled"** with at least one policy.
-3. The four most important checks:
+3. The five most important checks:
+   - `credit_accounts` has **exactly one policy, and it is SELECT** — a
+     customer reads their own balance and nothing else. With none, the
+     balance is invisible to its owner (see `0020`).
    - `credit_ledger` has **no INSERT/UPDATE/DELETE policy** — only SELECT.
    - `admin_roles` has **no INSERT/UPDATE/DELETE policy**.
    - `admin_audit_logs` has **no INSERT/UPDATE/DELETE policy**.
@@ -754,7 +765,7 @@ Work through every line. Unticked is not launched.
 
 **Configuration**
 - [ ] Production Supabase project with `Confirm email` **enabled**
-- [ ] All 19 migrations applied to production, in order
+- [ ] All 20 migrations applied to production, in order
 - [ ] 19 tables present; RLS enabled on each
 - [ ] `credit_ledger`, `admin_roles`, `admin_audit_logs` have no write policies
 - [ ] Production redirect URLs include `/auth/callback`

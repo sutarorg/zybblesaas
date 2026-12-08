@@ -13,6 +13,7 @@ import type {
 import { createClient } from "@/lib/supabase/server";
 import { currentUser } from "@/lib/authz";
 import { ensureAccount } from "@/lib/auth/account";
+import { logServerWarning } from "@/lib/api/log";
 import type { Database, Json } from "@/lib/supabase/database.types";
 import { readStoredParams } from "./clipsdk";
 import { messageForJobFailure } from "@/lib/clipsdk/client";
@@ -227,7 +228,19 @@ export const dashboardData = {
         if (reread.error) return failed<OverviewSummary>();
         account = reread.data;
       }
-      if (!account) return unavailable(NO_BACKEND);
+      if (!account) {
+        // Not an empty balance: a read that saw nothing at all. Every
+        // customer has the row (migration 0015) and may read their own
+        // (migration 0020), so a read that cannot see it is a database that
+        // is not letting the owner see it — and it must not pass for an
+        // account with nothing in it.
+        logServerWarning(
+          "lib/dashboard/data",
+          new Error("No credit balance is visible to the signed-in customer"),
+          { userId: user.id, stage: "overview.balance" },
+        );
+        return unavailable(NO_BACKEND);
+      }
 
       return ready<OverviewSummary>({
         credits: {
@@ -267,7 +280,17 @@ export const dashboardData = {
         ({ data, error } = await read());
         if (error) return failed<CreditBalance>();
       }
-      if (!data) return unavailable(NO_BACKEND);
+      if (!data) {
+        // See `overview()`: a balance the signed-in customer cannot see is
+        // not a balance of zero, and the difference is the whole point of
+        // `Query`.
+        logServerWarning(
+          "lib/dashboard/data",
+          new Error("No credit balance is visible to the signed-in customer"),
+          { userId: user.id, stage: "credits.balance" },
+        );
+        return unavailable(NO_BACKEND);
+      }
 
       return ready<CreditBalance>({
         available: data.available,
