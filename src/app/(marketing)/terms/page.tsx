@@ -110,8 +110,8 @@ const BLOCKS: Block[] = [
     items: [
       "The service is paid for with credit packs bought once. There is no subscription and no automatic renewal.",
       "Prices are shown in US dollars before purchase. Taxes may be added by the payment provider depending on where you are.",
-      "One credit covers one started minute of source video, with a minimum of one credit per job. The number of clips you request does not change the cost.",
-      "The cost of a job is shown before you confirm it. A job cannot charge more than the amount shown.",
+      "One credit covers one started minute of source video, with a minimum of one credit per job. A job costs the greater of its source minutes and the total minutes of the clips it returns. For a source above 1920×1080, above 60 frames per second or at a high bitrate, clip minutes are charged at a higher rate.",
+      "The estimated cost of a job is shown before you confirm it, together with the credits reserved for it. A job cannot charge more than the amount reserved, and credits reserved beyond what the job used are released.",
       "Credits do not expire. If that ever changes, it will be stated at the point of purchase and will not apply to credits you already hold.",
       "A job that fails, is cancelled, or returns no clips releases the credits it reserved.",
     ],

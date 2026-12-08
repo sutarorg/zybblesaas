@@ -54,7 +54,7 @@ const PLAN = [
   },
   {
     title: "Ask for ten and keep four",
-    body: "A 60-minute webinar costs 60 credits whatever the count. The Q&A and the recap usually supply the keepers; the demo supplies the screen recordings.",
+    body: "A 60-minute standard webinar costs 60 credits whatever the count, as long as the clips add up to no more than an hour. The Q&A and the recap usually supply the keepers; the demo supplies the screen recordings.",
   },
   {
     title: "Use the clips where the audience already is",
@@ -248,7 +248,7 @@ export default function WebinarToClipsPage() {
       <CtaBand
         title="The last webinar"
         accent="is already recorded."
-        body="Upload it, aim the prompt at explanations and Q&A, and ask for ten clips. Sixty minutes costs 60 credits."
+        body="Upload it, aim the prompt at explanations and Q&A, and ask for ten clips. Sixty minutes of standard source costs 60 credits."
         primary={{ label: "See the packs", href: "/pricing" }}
         secondary={{ label: "Read the webinar guide", href: "/blog/how-to-repurpose-webinars" }}
       />

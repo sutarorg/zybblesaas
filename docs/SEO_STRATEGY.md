@@ -7,9 +7,9 @@ as of 1 December 2026.
 
 ## 1. The position we are competing from
 
-Zybble is a new entrant in a category with three well-established products and
-a dense layer of affiliate review sites that already rank for most commercial
-queries. That shapes everything below.
+Zybble is a new entrant in a category with several well-established products
+and a dense layer of affiliate review sites that already rank for most
+commercial queries. That shapes everything below.
 
 **What we are not doing.** No claims about rankings, no volume estimates
 presented as verified data, no mass-produced keyword pages. The category is
@@ -62,7 +62,12 @@ the cheapest way to be genuinely useful to someone who has never heard of us.
 ├─ /compare                         category comparison hub
 │  ├─ /compare/opusclip-alternative
 │  ├─ /compare/klap-alternative
-│  └─ /compare/vizard-alternative
+│  ├─ /compare/vizard-alternative
+│  ├─ /compare/2short-ai-alternative
+│  ├─ /compare/descript-alternative
+│  ├─ /compare/riverside-alternative
+│  ├─ /compare/submagic-alternative
+│  └─ /compare/veed-alternative
 ├─ /tools                           free tool hub
 │  ├─ /tools/video-aspect-ratio-calculator
 │  ├─ /tools/clip-duration-calculator
@@ -70,8 +75,9 @@ the cheapest way to be genuinely useful to someone who has never heard of us.
 └─ /blog                            15 articles across 4 categories
 ```
 
-Every leaf links up to its hub, sideways to two or three genuine neighbours,
-and down to pricing. No page is a dead end; no page carries a link dump.
+Every leaf links up to its hub, sideways to its genuine neighbours, and down
+to pricing. The eight comparison pages link to each other as well as to the
+hub. No page is a dead end; no page carries a link dump.
 
 ---
 
@@ -120,16 +126,18 @@ Binding rules, derived from both the research and Google's structured data
 policies:
 
 1. **Verify before writing.** Every price, allowance and billing unit comes
-   from the vendor's own published page. `COMPETITORS_VERIFIED_ON` records the
-   date and every page displays it.
+   from the vendor's own published page. Each record's `verifiedOn` records
+   the date and every page displays it; `COMPETITORS_VERIFIED_ON` is the
+   shared date of the three original vendors. The pages added on 8 December
+   2026 also list the pages each figure was read from.
 2. **Never invent a weakness.** Every limitation listed is a published fact or
    a direct structural consequence of the published pricing model. The pages
    say so explicitly.
 3. **Say where they win.** Each competitor gets a "what it does well" section
    written to be genuinely persuasive, and a "stay with them when" list.
-4. **Say where we lose.** The comparison table labels Zybble capabilities as
-   Available, Planned or Not offered. Nothing that is still being built is
-   presented as parity.
+4. **Say where we lose.** The hub has a "What Zybble does not have" section
+   and every page lists the cases where the competitor is the better choice.
+   Nothing that is still being built is presented as parity.
 5. **Do not compare incomparable numbers.** A monthly subscription price and a
    one-time pack price are different units. The pages state that rather than
    putting them in the same column and implying a winner.

@@ -50,7 +50,7 @@ const WORKFLOW = [
   },
   {
     title: "Ask for more clips than you need",
-    body: "The number of clips does not change the cost, so ask for ten or fifteen and keep the four that work. Choosing is faster than re-running.",
+    body: "For a standard source the number of clips does not change the cost unless the clips add up to more than the source, so ask for ten or fifteen and keep the four that work. Choosing is faster than re-running.",
   },
   {
     title: "Review against one test",
@@ -118,7 +118,7 @@ const FAQ = [
   {
     question: "How many clips should I ask for?",
     answer:
-      "More than you intend to post. The cost is set by the length of the source, so the only cost of asking for fifteen instead of five is the time you spend reviewing. From a one-hour recording, ten to fifteen is a reasonable request.",
+      "More than you intend to post. A job is charged the greater of its source minutes and the total minutes of its clips, so for a standard source the only cost of asking for fifteen instead of five is the time you spend reviewing. From a one-hour recording, ten to fifteen is a reasonable request.",
   },
   {
     question: "Does Zybble post the clips for me?",
@@ -287,15 +287,16 @@ export default function AiVideoRepurposingPage() {
         eyebrow="The economics"
         title="What it costs"
         accent="to repurpose an hour."
-        lede="One credit for each started minute of the source, whatever the number of clips."
+        lede="One credit for each started minute of the source, or the total minutes of the clips if they come to more."
       >
         <CardGrid columns={3}>
           <Tile>
             <p className="text-4xl font-semibold tracking-[-0.03em] tabular-nums text-ink">60</p>
             <p className="mt-2 text-base font-medium text-ink">credits for a one-hour recording</p>
             <p className="mt-1.5 text-sm leading-relaxed text-body">
-              Whether you ask for three clips or twenty. The Starter pack covers
-              one hour and forty minutes.
+              Whether you ask for three clips or twenty, as long as the clips
+              add up to no more than an hour. The Starter pack covers one hour
+              and forty minutes.
             </p>
           </Tile>
           <Tile>

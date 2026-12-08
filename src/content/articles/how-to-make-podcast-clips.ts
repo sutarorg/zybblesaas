@@ -180,7 +180,7 @@ const article: Article = {
     {
       question: "How many clips should I make from one episode?",
       answer:
-        "Ask for eight to twelve per hour and post the three or four that pass review. The cost of a job follows the length of the source, so asking for more costs nothing extra — only a few more minutes of watching.",
+        "Ask for eight to twelve per hour and post the three or four that pass review. A job is charged the greater of its source minutes and the total minutes of its clips, so for a standard source asking for more costs nothing extra — only a few more minutes of watching.",
     },
     {
       question: "Can I use an audio-only podcast episode?",

@@ -5,8 +5,7 @@ import {
   INCLUDED_IN_EVERY_PACK,
   pricePerCredit,
 } from "@/content/pricing";
-import { ButtonLink } from "@/components/ui/Button";
-import { packHref } from "@/content/site";
+import { PackAction } from "@/components/marketing/PackAction";
 import { Container, SectionHeading, SectionLede } from "@/components/ui/Section";
 import { Check } from "@/components/ui/Icons";
 
@@ -108,14 +107,12 @@ export function Pricing({
               </div>
 
               <div className="mt-8 pt-0">
-                <ButtonLink
-                  href={packHref(pack.id)}
+                <PackAction
+                  pack={pack}
                   variant={pack.highlighted ? "primary" : "secondary"}
                   size="sm"
                   className="w-full"
-                >
-                  Buy {pack.credits} credits
-                </ButtonLink>
+                />
               </div>
             </article>
           ))}

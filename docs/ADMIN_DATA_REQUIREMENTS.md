@@ -302,7 +302,7 @@ Everything else in `components/admin/` and `app/(admin)/` is production code.
 | --- | --- | --- |
 | Credits per source minute | every cost figure | `CREDIT_POLICY`, then set `rateConfirmedBy` |
 | Source and clip retention periods | privacy policy + deletion copy | `retention.*` settings, `/privacy` |
-| Whether to market a YouTube import workflow | `/youtube-to-shorts` | `URL_IMPORT`, `DEFERRED_ROUTES` |
+| Whether to build a dedicated YouTube import route (link import itself is approved for marketing copy, 8 December 2026) | `/youtube-to-shorts` | `URL_IMPORT`, `DEFERRED_ROUTES` |
 | Rights position for the 4 showcase clips | what the public site shows | `docs/ASSET_REGISTER.md` |
 | Verification and consent for the 9 testimonials | a live claim about real people | testimonial gates |
 | Relationship and licence for the 7 brands | whether a brand strip can run | brand gates |

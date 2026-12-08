@@ -20,6 +20,8 @@ exists, and where it came from:
   category's own marketing and documentation.
 - **Structural** — the query describes a task people demonstrably perform,
   evidenced by tooling existing for it.
+- **Not yet evidenced** — no evidence has been gathered. The row is a
+  hypothesis to validate, not a finding.
 
 Before investing further in any row, validate it with real data: Search
 Console impressions once the site is live, or a keyword tool with the figures
@@ -39,10 +41,15 @@ attributed and dated.
 | Webinar to clips | `/webinar-to-clips` | Commercial investigation | Vendor-confirmed | A segment-by-segment table of what in a webinar is worth cutting, and what to do about slides and small camera tiles |
 | Video repurposing for creators | `/for-content-creators` | Commercial | Structural | One recording turned into a week of posts, with the credit cost of the rhythm and what Zybble does not do for a creator |
 | Video repurposing for agencies | `/for-agencies` | Commercial | Structural | A five-step workflow, the cost per client, and an explicit list of what Zybble does not have for teams |
-| AI clipping tool comparison | `/compare` | Commercial | Vendor-confirmed | Four-way table dated to the vendor pages, with a section on what Zybble does not have and how to run a fair test |
+| AI clipping tool comparison | `/compare` | Commercial | Vendor-confirmed | Nine-way table dated per product to the vendor pages, with a section on what Zybble does not have and how to run a fair test |
 | OpusClip alternative | `/compare/opusclip-alternative` | Commercial (high intent) | Vendor-confirmed | Both plan tables side by side, dated, and a list of the cases where OpusClip is the better choice |
 | Klap alternative | `/compare/klap-alternative` | Commercial (high intent) | Vendor-confirmed | Same, with per-clip billing worked through against per-minute credits |
 | Vizard alternative | `/compare/vizard-alternative` | Commercial (high intent) | Vendor-confirmed | Same, with rollover and tiers worked through |
+| 2short.ai alternative | `/compare/2short-ai-alternative` | Commercial (high intent) | Not yet evidenced | Same, with what each product states about its billing unit and what it leaves open |
+| Descript alternative | `/compare/descript-alternative` | Commercial (high intent) | Not yet evidenced | Same, with media hours and AI credits set side by side against a one-time pack |
+| Riverside alternative | `/compare/riverside-alternative` | Commercial (high intent) | Not yet evidenced | Same, with one hour of conversation costed under each product |
+| Submagic alternative | `/compare/submagic-alternative` | Commercial (high intent) | Not yet evidenced | Same, with what one month of credits covers on each plan |
+| VEED alternative | `/compare/veed-alternative` | Commercial (high intent) | Not yet evidenced | Same, with the Creator plan's meters set beside a one-time pack |
 | Video aspect ratio calculator | `/tools/video-aspect-ratio-calculator` | Tool | Structural | Shows the centre crop and the letterboxed fit, and how much picture each keeps |
 | Clip duration calculator | `/tools/clip-duration-calculator` | Tool | Structural | Seconds, frames, timecode and ISO 8601 from one length, checked against platform limits |
 | Video repurposing calculator | `/tools/video-repurposing-calculator` | Tool | Structural | Turns a publishing schedule into credits and cost, and names the cheapest pack combination |

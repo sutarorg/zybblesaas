@@ -6,7 +6,8 @@ What is published, the editorial standard it is held to, and what comes next.
 
 ## Published
 
-The 39 public pages were rebuilt in December 2026 at the same URLs. The tables
+The 39 public pages were rebuilt in December 2026 at the same URLs. Five blog
+articles and five comparison pages were added on 8 December 2026. The tables
 below describe what is on them now.
 
 ### Solution pages — 7
@@ -21,20 +22,28 @@ below describe what is on them now.
 | `/for-content-creators` | You already made the content. Now it can do more than one job. | One recording, six posts · what a publishing rhythm costs · five habits · what Zybble does not do · FAQ |
 | `/for-agencies` | The cutting is the bottleneck. Not the ideas. | Five-step workflow · what Zybble does not have for teams · handover without a portal · cost per client · when it is the wrong tool · FAQ |
 
-### Comparison pages — 4
+### Comparison pages — 9
 
 | URL | H1 | Contains |
 | --- | --- | --- |
-| `/compare` | Four tools. One table. No adjectives. | Nine-row four-way table, source note with the date, three competitor cards, what Zybble does not have, how to run a fair comparison, FAQ |
+| `/compare` | Nine tools. One table. No adjectives. | Eight-row nine-way table with a verification date under each product's name, source note linking every vendor's pricing page, eight competitor cards, what Zybble does not have, how to run a fair comparison, FAQ |
 | `/compare/opusclip-alternative` | Zybble and OpusClip, side by side. | Short version, both plan tables, when each is the better choice, deep dive on the 60-day credit window, caveats, FAQ |
 | `/compare/klap-alternative` | Zybble and Klap, side by side. | Same structure; deep dive is per-clip billing worked through |
 | `/compare/vizard-alternative` | Zybble and Vizard, side by side. | Same structure; deep dive is rollover and tiers |
+| `/compare/2short-ai-alternative` | Zybble and 2short.ai, side by side. | Same structure, plus a list of sources; deep dive is what each product states about its billing unit and what it leaves open |
+| `/compare/descript-alternative` | Zybble and Descript, side by side. | Same structure, plus a list of sources; deep dive is the two allowances side by side |
+| `/compare/riverside-alternative` | Zybble and Riverside, side by side. | Same structure, plus a list of sources; deep dive is one hour of conversation under each product |
+| `/compare/submagic-alternative` | Zybble and Submagic, side by side. | Same structure, plus a list of sources; deep dive is what one month of credits covers on each plan |
+| `/compare/veed-alternative` | Zybble and VEED, side by side. | Same structure, plus a list of sources; deep dive is the Creator plan's meters next to a one-time pack |
 
-Every number on these pages was read from the vendor's own pricing page on
-**3 December 2026** (`COMPETITORS_VERIFIED_ON` in
-`src/content/pages/competitors.ts`). The pages link to those sources, show the
-date, and write "not stated in the plan cards" rather than guessing. Review
-cadence: **6 months**.
+Every number on these pages was read from the vendor's own pages. The three
+original vendors were read on **3 December 2026** (`COMPETITORS_VERIFIED_ON`
+in `src/content/pages/competitors.ts`); the five added on **8 December 2026**
+carry that date in their own `verifiedOn` field, and Zybble's column is dated
+`ZYBBLE_VERIFIED_ON` (8 December 2026). The pages link to the sources, show
+the date, and write "not stated in the plan cards" rather than guessing. Where
+a vendor's own pages disagree with each other, the page says so and cites
+both. Review cadence: **6 months**.
 
 ### Articles — 10
 
@@ -109,7 +118,7 @@ Comparison ──► /pricing and the cost guide
 
 Checked on the rebuilt pages:
 
-- Every internal link in a page body resolves to one of the 39 public routes,
+- Every internal link in a page body resolves to one of the 49 public routes,
   an authentication route or a dashboard route. No "click here" or "read more"
   link text.
 - Every page below the home page carries a visible breadcrumb trail whose
@@ -119,7 +128,7 @@ Checked on the rebuilt pages:
 - Title, meta description and meta keywords are owner-supplied per route and
   rendered exactly as written, with no brand suffix on a title. Two
   descriptions are 162 characters (`/` and
-  `/blog/how-ai-video-clipping-works`); the other 37 are 159 or fewer.
+  `/blog/how-ai-video-clipping-works`); the other 47 are 159 or fewer.
 
 ---
 
@@ -127,10 +136,10 @@ Checked on the rebuilt pages:
 
 | Cadence | Task | Owner |
 | --- | --- | --- |
-| 6 months | Re-verify all competitor pricing against live vendor pages; update `COMPETITORS_VERIFIED_ON` | Owner |
+| 6 months | Re-verify all competitor pricing against live vendor pages; update each record's `verifiedOn` and `ZYBBLE_VERIFIED_ON` | Owner |
 | 6 months | Re-verify platform specs; update `PLATFORM_SPECS_VERIFIED_ON` | Owner |
 | Each phase | Tighten hedged capability language as `CAPABILITIES` flags flip to implemented | Build |
-| When payments are configured | Flip `PAYMENTS.checkoutReady` in `src/content/site.ts` so pack buttons go to the credits page | Owner |
+| When payments are configured | Set `DODO_PAYMENTS_API_KEY`, `DODO_PAYMENTS_WEBHOOK_KEY` and the three `DODO_PRODUCT_*` ids in the deployment environment; the pack buttons already start a checkout | Owner |
 | When mail and database variables are set | Flip `CONTACT.endpointReady` so the contact form posts instead of preparing an email | Owner |
 | Before launch | Settle the "to be confirmed" items on `/privacy`, `/terms` and `/refund-policy` | Owner |
 | 12 months | Full content audit for decay, cannibalisation and gaps | Owner |
@@ -148,9 +157,7 @@ table is visible to readers as well as to us.
 2. **Real customer evidence.** Verified testimonials and, eventually, real
    reviews — which is also what would make `SoftwareApplication` rich-result
    eligible without fabricating anything.
-3. **A fourth and fifth comparison page**, once it is clear which competitors
-   Zybble actually loses to.
-4. **`/youtube-to-shorts`**, if and only if a permitted ingestion route is
+3. **`/youtube-to-shorts`**, if and only if a permitted ingestion route is
    built and verified.
-5. **Case studies**, once there are real customers who agree to be named. Not
+4. **Case studies**, once there are real customers who agree to be named. Not
    before.

@@ -125,10 +125,14 @@ export async function POST(request: Request) {
         userId: user.id,
         email: profile?.email ?? user.email,
         name: profile?.full_name ?? null,
+        // A successful payment brings the customer back to the dashboard,
+        // where the confirmation panel waits for the webhook to grant the
+        // credits and then refreshes the balance.
+        //
         // `from=checkout` is ours. Dodo appends its own `status`, `payment_id`
         // and sometimes `email` to this URL, so nothing of ours may be called
         // `status` — two parameters with that name would arrive as an array.
-        successUrl: `${appUrl}/dashboard/purchases?order=${orderId}&from=checkout`,
+        successUrl: `${appUrl}/dashboard?order=${orderId}&from=checkout`,
       });
     } catch (error) {
       // The order has no provider session, so nothing can ever pay it. It

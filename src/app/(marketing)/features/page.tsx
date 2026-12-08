@@ -127,12 +127,13 @@ export default function FeaturesPage() {
           />
         </div>
 
-        <Callout title="The cost is shown before you confirm" className="mt-6">
+        <Callout title="The estimate is shown before you confirm" className="mt-6">
           <p>
             The upload screen works out what the job will cost from the length
-            of the source — one credit for each started minute — and shows it
-            before anything is processed. Asking for more clips does not change
-            it.
+            of the source and the clips you ask for — one credit for each
+            started minute, or the clip minutes if they come to more — and
+            shows it before anything is processed. The credits held for the job
+            are released down to what it used.
           </p>
         </Callout>
       </Section>
@@ -255,7 +256,7 @@ export default function FeaturesPage() {
       <CtaBand
         title="Try it on a recording"
         accent="you already have."
-        body="The Starter pack is $9 for 100 credits — enough for a 100-minute source. One credit covers a started minute of video, however many clips you ask for."
+        body="The Starter pack is $9 for 100 credits — enough for a 100-minute standard source. One credit covers a started minute of video, as long as the clips add up to no more than the source."
         primary={{ label: "See the packs", href: "/pricing" }}
         secondary={{ label: "Read how it works", href: "/how-it-works" }}
       />

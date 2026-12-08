@@ -1412,7 +1412,7 @@ function SampleClipPanel({
               ? "Add a link to continue."
               : "Choose a video to continue."
             : !sourceReady
-              ? "Uploading costs nothing. You see the measured cost before anything is generated."
+              ? "Uploading costs nothing. You see the estimate before anything is generated."
               : needsCredits
                 ? "You need more credits to start this job."
                 : estimate

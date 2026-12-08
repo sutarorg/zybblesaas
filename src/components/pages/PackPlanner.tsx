@@ -7,24 +7,42 @@ import { cheapestCover, formatMoney } from "@/lib/pack-planner";
 /**
  * "How many credits do I need?" — answered with arithmetic, not a pitch.
  *
- * One credit covers a started minute of source, so the only input that
- * matters is how much video you plan to run. The clip count is shown as a
- * second input purely to make the point that it does not change the cost.
+ * One credit covers a started minute of source, and a job is charged the
+ * greater of its source minutes and the total minutes of its clips — the
+ * rule `estimateJob` applies in `@/lib/clipsdk/billing`. The clip budget is
+ * the number of clips times the longest clip allowed, which is
+ * `CLIPSDK.maxSeconds.max` there, repeated here because this component runs
+ * in the browser and that module does not.
+ *
+ * The clip budget applies to each job, not to the total, so the planner asks
+ * how many recordings the minutes are spread across. Each recording is its
+ * own job and rounds up to a whole minute.
  *
  * Cost per clip cannot be derived from a total: it depends on how long each
- * recording is, because one job of any length yields the same clip count. So
- * the figure shown is for one stated job length, never for the total.
+ * recording is. So the figure shown is for one stated job length, never for
+ * the total.
  */
 
 /** The job length used for the one cost-per-clip example. */
 const EXAMPLE_JOB_MINUTES = 60;
 
+/** Longest clip the app allows, in seconds. */
+const LONGEST_CLIP_SECONDS = 90;
+
 export function PackPlanner() {
   const [minutes, setMinutes] = useState(120);
+  const [recordings, setRecordings] = useState(4);
   const [clips, setClips] = useState(5);
 
-  const cover = useMemo(() => cheapestCover(minutes), [minutes]);
-  const perMinute = minutes > 0 ? cover.cost / minutes : 0;
+  const estimate = useMemo(() => {
+    const sourceMinutes = Math.max(1, Math.ceil(minutes / recordings));
+    const clipBudget = Math.ceil((clips * LONGEST_CLIP_SECONDS) / 60);
+    const perRecording = Math.max(sourceMinutes, clipBudget);
+    return { sourceMinutes, clipBudget, perRecording, credits: recordings * perRecording };
+  }, [minutes, recordings, clips]);
+
+  const cover = useMemo(() => cheapestCover(estimate.credits), [estimate.credits]);
+  const perCredit = estimate.credits > 0 ? cover.cost / estimate.credits : 0;
   const leftover = cover.leftover;
   // Effective price of a credit in the cheapest combination, applied to one
   // job of EXAMPLE_JOB_MINUTES.
@@ -61,6 +79,37 @@ export function PackPlanner() {
 
         <div className="mt-8">
           <div className="flex items-baseline justify-between gap-4">
+            <label htmlFor="planner-recordings" className="text-lg font-medium text-ink">
+              Recordings that adds up to
+            </label>
+            <output htmlFor="planner-recordings" className="text-3xl font-semibold tracking-[-0.03em] tabular-nums text-ink">
+              {recordings}
+            </output>
+          </div>
+          <input
+            id="planner-recordings"
+            type="range"
+            min={1}
+            max={40}
+            step={1}
+            value={recordings}
+            onChange={(event) => setRecordings(Number(event.target.value))}
+            className="zy-range mt-5 w-full"
+          />
+          <div className="mt-2 flex justify-between text-xs tabular-nums text-muted">
+            <span>1</span>
+            <span>20</span>
+            <span>40</span>
+          </div>
+          <p className="mt-4 rounded-card bg-white p-4 text-sm leading-relaxed text-body">
+            Each recording is its own job and rounds up to a whole minute, so{" "}
+            {recordings} of them average {estimate.sourceMinutes}{" "}
+            {estimate.sourceMinutes === 1 ? "minute" : "minutes"} each.
+          </p>
+        </div>
+
+        <div className="mt-8">
+          <div className="flex items-baseline justify-between gap-4">
             <label htmlFor="planner-clips" className="text-lg font-medium text-ink">
               Clips you ask for per job
             </label>
@@ -84,9 +133,21 @@ export function PackPlanner() {
             <span>20</span>
           </div>
           <p className="mt-4 rounded-card bg-white p-4 text-sm leading-relaxed text-body">
-            This slider changes nothing about the cost. Credits follow the length
-            of the source, so {clips} {clips === 1 ? "clip" : "clips"} and 20 clips
-            from the same recording cost the same.
+            {estimate.clipBudget > estimate.sourceMinutes ? (
+              <>
+                {clips} {clips === 1 ? "clip" : "clips"} at the longest clip setting
+                could add up to {estimate.clipBudget} minutes — more than the{" "}
+                {estimate.sourceMinutes}-minute average recording — so each job is
+                estimated at the clip minutes: {estimate.credits} credits in total.
+              </>
+            ) : (
+              <>
+                {clips} {clips === 1 ? "clip" : "clips"} at the longest clip setting
+                could add up to {estimate.clipBudget} minutes, no more than the{" "}
+                {estimate.sourceMinutes}-minute average recording, so the clip
+                count does not change the cost.
+              </>
+            )}
           </p>
         </div>
       </div>
@@ -110,15 +171,15 @@ export function PackPlanner() {
           <dl className="mt-6 divide-y divide-line rounded-card bg-white px-5 py-2">
             <div className="flex items-baseline justify-between gap-4 py-3">
               <dt className="text-sm text-muted">Credits needed</dt>
-              <dd className="text-base font-medium tabular-nums text-ink">{minutes}</dd>
+              <dd className="text-base font-medium tabular-nums text-ink">{estimate.credits}</dd>
             </div>
             <div className="flex items-baseline justify-between gap-4 py-3">
               <dt className="text-sm text-muted">Left over for later</dt>
               <dd className="text-base font-medium tabular-nums text-ink">{leftover}</dd>
             </div>
             <div className="flex items-baseline justify-between gap-4 py-3">
-              <dt className="text-sm text-muted">Cost per minute of source</dt>
-              <dd className="text-base font-medium tabular-nums text-ink">{formatMoney(perMinute)}</dd>
+              <dt className="text-sm text-muted">Cost per credit</dt>
+              <dd className="text-base font-medium tabular-nums text-ink">{formatMoney(perCredit)}</dd>
             </div>
             <div className="flex items-baseline justify-between gap-4 py-3">
               <dt className="text-sm text-muted">
@@ -131,9 +192,10 @@ export function PackPlanner() {
             </div>
           </dl>
           <p className="mt-3 text-sm leading-relaxed text-muted">
-            The last figure is an example, not a total: a job costs the same
-            whether it yields 1 clip or 20, so the cost of a clip falls as a
-            recording gets longer.
+            The last figure is an example, not a total: a {EXAMPLE_JOB_MINUTES}
+            -minute job costs {EXAMPLE_JOB_MINUTES} credits whether you ask for 1
+            clip or 20, because the clips can add up to at most 30 minutes, so
+            the cost of a clip falls as you ask for more.
           </p>
         </div>
 

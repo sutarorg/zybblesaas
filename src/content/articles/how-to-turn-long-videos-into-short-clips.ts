@@ -260,7 +260,7 @@ const article: Article = {
     {
       question: "How many clips should I take from one long video?",
       answer:
-        "As many as the recording supports, up to twenty per job. A dense hour-long interview may contain a dozen usable moments; a scripted talk may contain two. Produce more than you will post and choose from the set — the cost of a job follows the length of the source, not the number of clips.",
+        "As many as the recording supports, up to twenty per job. A dense hour-long interview may contain a dozen usable moments; a scripted talk may contain two. Produce more than you will post and choose from the set — the cost of a job is the greater of the length of the source and the total length of the clips, so for a standard source the number of clips does not change it unless the clips add up to more than the source.",
     },
     {
       question: "Should clips be vertical?",

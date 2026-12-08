@@ -129,7 +129,7 @@ const FAQ = [
   {
     question: "Why does a 61-second video cost two credits?",
     answer:
-      "Credits are counted in started minutes and rounded up, with a minimum of one. A video that runs past the first minute has started a second one.",
+      "Credits are counted in started minutes and rounded up, with a minimum of one. A video that runs past the first minute has started a second one. A job is charged the greater of its source minutes and the total minutes of its clips, so short sources with many long clips can cost more than the source alone.",
   },
   {
     question: "What if I do not like any of the clips?",
@@ -285,9 +285,10 @@ export default function HowItWorksPage() {
               <Pill tone="violet">One-time packs</Pill>
               <h3 className="mt-4 text-xl text-ink">The first run costs one credit per started minute</h3>
               <p className="mt-2.5 text-base leading-relaxed text-body">
-                A 30-minute recording is 30 credits. The Starter pack is $9 for
-                100 credits, so you can run three half-hour recordings before
-                deciding anything else.
+                A 30-minute standard recording is 30 credits, as long as its
+                clips add up to no more than 30 minutes. The Starter pack is $9
+                for 100 credits, so you can run three half-hour recordings
+                before deciding anything else.
               </p>
             </div>
             <div className="mt-6 flex items-center gap-2 text-sm text-muted">

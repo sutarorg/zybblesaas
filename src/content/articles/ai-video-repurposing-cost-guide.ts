@@ -60,7 +60,7 @@ const article: Article = {
     {
       type: "ul",
       items: [
-        "**Per minute of source** — Zybble, OpusClip and Vizard count the length of the video you upload. A 60-minute recording costs 60 units whether you ask for three clips or twenty.",
+        "**Per minute of source** — Zybble, OpusClip and Vizard count the length of the video you upload. A 60-minute recording costs 60 units whether you ask for three clips or twenty. Zybble adds one rule, set out below: the clip minutes are charged instead when they add up to more than the source.",
         "**Per clip produced** — Klap counts each generated short. The length of the source does not consume the plan; the number of shorts does.",
       ],
     },
@@ -81,7 +81,7 @@ const article: Article = {
     },
     {
       type: "p",
-      text: "Per-minute billing rewards asking for more clips than you need and choosing the best. Per-clip billing rewards precision. If you are the kind of person who generates twenty and keeps three, the per-minute model is cheaper for you — and if you generate exactly what you will post, the per-clip model may be.",
+      text: "Per-minute billing rewards asking for more clips than you need and choosing the best. Per-clip billing rewards precision. If you are the kind of person who generates twenty and keeps three, the per-minute model is cheaper for you — and if you generate exactly what you will post, the per-clip model may be. The table describes the model; Zybble is the one per-minute tool here that also charges the clip minutes when they come to more than the source, so on Zybble the reward applies to a standard source whose clips add up to no more than its length.",
     },
     {
       type: "h2",
@@ -130,6 +130,10 @@ const article: Article = {
     {
       type: "p",
       text: "Sources: [Zybble pricing](/pricing), [OpusClip pricing](https://www.opus.pro/pricing), [Vizard pricing](https://vizard.ai/pricing), [Klap pricing](https://klap.app/pricing). The Zybble column is a one-time cost, not a monthly one — see the six-month example below.",
+    },
+    {
+      type: "p",
+      text: "Added on 8 December 2026: 2short.ai, Descript, Riverside, Submagic and VEED now have their own pages in the [side-by-side comparison](/compare), with prices read from each vendor's own pages on that date. The four-vendor table above is unchanged.",
     },
     {
       type: "callout",
@@ -199,7 +203,7 @@ const article: Article = {
     },
     {
       type: "p",
-      text: "One credit covers one started minute of source video, rounded up, with a minimum of one credit per job. The number of clips does not change the cost.",
+      text: "One credit covers one started minute of source video, rounded up, with a minimum of one credit per job. A job is charged the greater of its source minutes and the total minutes of the clips it returns, so the number of clips does not change the cost unless the clips add up to more than the source. A source above 1080p, above 60 fps or at a high bitrate bills clip minutes at a higher rate.",
     },
     {
       type: "table",
@@ -207,8 +211,9 @@ const article: Article = {
       columns: ["Source", "Credits", "Notes"],
       rows: [
         ["A 61-second video", "2", "Started minutes round up"],
-        ["A 42-minute episode", "42", "The same for 3 clips or 20"],
+        ["A 42-minute episode", "42", "The same for 3 clips or 20: twenty clips of up to 90 seconds is at most 30 minutes"],
         ["A 2-hour livestream", "120", "The same for 3 clips or 20"],
+        ["A 10-minute video, 20 clips of 60 seconds", "20", "The clips add up to 20 minutes, more than the source, so the clip minutes are charged"],
         ["A 4-hour recording", "180", "Only the first 3 hours are processed and billed"],
       ],
     },
@@ -245,7 +250,7 @@ const article: Article = {
     {
       question: "What does one credit buy?",
       answer:
-        "On Zybble, one started minute of source video, rounded up, with a minimum of one credit per job. A 42-minute recording costs 42 credits whether you ask for three clips or twenty.",
+        "On Zybble, one started minute of source video, rounded up, with a minimum of one credit per job — or one minute of the clips the job returns, if the clips add up to more than the source. A 42-minute recording costs 42 credits whether you ask for three clips or twenty, because twenty clips of up to 90 seconds add up to at most 30 minutes.",
     },
     {
       question: "Do Zybble credits expire?",

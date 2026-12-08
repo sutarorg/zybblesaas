@@ -28,7 +28,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     id: "what-can-i-upload",
     category: "Uploading",
     question: "What can I upload?",
-    summary: "Video files up to 5 GB and 48 hours, in eight formats — and only the first three hours are processed.",
+    summary: "Video files up to 5 GB and 48 hours, in four formats — and only the first three hours are processed.",
     body: [
       "Accepted formats: MP4, MOV, WebM and MKV. The file can be up to 5 GB and up to 48 hours long.",
       "Only the first three hours of a source are processed. If your recording is longer, split it into parts and run each part as its own job.",
@@ -62,11 +62,11 @@ export const HELP_ARTICLES: HelpArticle[] = [
     id: "how-credits-are-calculated",
     category: "Credits and billing",
     question: "How is the credit cost calculated?",
-    summary: "One credit for each started minute of the source, with a minimum of one. The number of clips does not matter.",
+    summary: "One credit for each started minute of the source, or the total minutes of the clips, whichever is greater, with a minimum of one.",
     body: [
       "A 42-minute recording costs 42 credits. A 61-second video costs 2, because it has started a second minute. Every job costs at least 1 credit.",
-      "The cost is shown before you confirm the job, and nothing can be charged above the amount shown.",
-      "Asking for 20 clips instead of 3 does not change the cost: credits follow the length of the source, not the output.",
+      "The estimate is shown before you confirm the job, and nothing can be charged above the amount held for it.",
+      "A job costs the greater of its source minutes and the total minutes of the clips it returns. For a standard source — 1080p or lower, 60 fps or lower and a normal bitrate — asking for 20 clips instead of 3 does not change the cost unless the clips add up to more than the source. A source above 1080p, above 60 fps or at a high bitrate bills clip minutes at a higher rate.",
     ],
     links: [{ label: "Pricing", href: "/pricing" }],
   },
@@ -120,7 +120,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     summary: "Raise the longest clip length, ask for more clips, and add a prompt that names what you want.",
     body: [
       "The longest setting caps every clip. If it is too low, a complete thought has no room to finish. Raise it to 90 seconds.",
-      "Ask for more clips than you need so a truncated one can be discarded. The cost does not change with the number of clips.",
+      "Ask for more clips than you need so a truncated one can be discarded. For a standard source the extra clips do not raise the cost unless they add up to more than the source.",
       "A prompt such as “complete answers that restate the question” steers the selection toward passages that can end cleanly.",
     ],
     links: [{ label: "Prompt builder", href: "/ai-clip-generator#prompt" }],

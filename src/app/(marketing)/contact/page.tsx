@@ -192,9 +192,10 @@ export default function ContactPage({ searchParams }: { searchParams: SearchPara
 /**
  * The form, with the purchase intent honoured.
  *
- * A pack button points here while checkout is not connected (see `PAYMENTS`
- * in `content/site.ts`). The page says so plainly and names the pack in the
- * subject line, so the reply can be a payment link rather than a question.
+ * A pack button used to point here, before checkout was connected. A link
+ * saved from back then still arrives with `?intent=purchase&pack=<id>`, so
+ * the page says where a pack is bought now and keeps the form for a question
+ * about a payment.
  */
 async function PurchaseAwareForm({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
@@ -204,22 +205,23 @@ async function PurchaseAwareForm({ searchParams }: { searchParams: SearchParams 
 
   const pack = CREDIT_PACKS.find((entry) => entry.id === packId);
   const subject = pack
-    ? `Buy the ${pack.name} pack (${pack.credits} credits, $${pack.priceUsd})`
-    : "Buy a credit pack";
+    ? `Question about the ${pack.name} pack (${pack.credits} credits, $${pack.priceUsd})`
+    : "Question about a credit pack";
 
   return (
     <div className="flex flex-col gap-4">
-      <Callout tone="warning" title="Checkout is not connected yet">
+      <Callout title="Credit packs are bought on the pricing page">
         <p>
-          There is no card form on this site yet, so a pack cannot be bought
-          online. Send the message below and we will reply with a way to pay.
+          Sign in there and choose a pack: checkout opens with our payment
+          provider, and credits are added as soon as the payment is confirmed.{" "}
+          <Link href="/pricing">Go to the pricing page</Link>.
           {pack
-            ? ` You chose the ${pack.name} pack: ${pack.credits} credits for $${pack.priceUsd}, once.`
-            : " Tell us which pack you want, or ask us to recommend one."}
+            ? ` You were looking at the ${pack.name} pack: ${pack.credits} credits for $${pack.priceUsd}, once.`
+            : ""}
         </p>
         <p>
-          Nothing is charged by visiting this page, and credits are only added
-          after a payment is confirmed.
+          Nothing is charged by visiting this page. Writing about a payment
+          instead? Use the form below.
         </p>
       </Callout>
       <ContactForm initialSubject={subject} />

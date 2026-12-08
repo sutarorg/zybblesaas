@@ -46,7 +46,7 @@ const PLAN = [
   },
   {
     title: "Ask for more Shorts than you will post",
-    body: "A two-hour recording costs 120 credits whether you ask for five Shorts or twenty. Ask for fifteen, post the six that work.",
+    body: "A two-hour standard recording costs 120 credits whether you ask for five Shorts or twenty, as long as the Shorts add up to no more than two hours. Ask for fifteen, post the six that work.",
   },
   {
     title: "Keep the range under three minutes",
@@ -185,7 +185,8 @@ export default function LongVideoToShortsPage() {
             <p className="text-4xl font-semibold tracking-[-0.03em] tabular-nums text-ink">120</p>
             <p className="mt-2 text-base font-medium text-ink">credits for two hours</p>
             <p className="mt-1.5 text-sm leading-relaxed text-body">
-              One credit per started minute, whatever the number of Shorts.
+              One credit per started minute, as long as the Shorts add up to
+              no more than the source.
             </p>
           </Tile>
           <Tile>

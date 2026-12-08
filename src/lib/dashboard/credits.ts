@@ -3,10 +3,15 @@ import { RESERVATION_BUFFER } from "@/lib/clipsdk/billing";
 /**
  * Credit policy: estimation, reservation and settlement.
  *
- * ClipSDK bills on the **length of the source video**, not on the number of
- * clips returned — asking for 3 clips or 20 costs the same. The credit model
- * mirrors that, because a model that diverges from the provider's billing is
- * one that eventually overcharges or undercharges someone.
+ * A job costs the greater of two figures, which is what ClipSDK charges: one
+ * credit for each started minute of source, and the total minutes of the
+ * clips the job returns. Inside the standard envelope both are one credit
+ * per minute, so the number of clips only matters when the clips add up to
+ * more than the source. A source above 1920×1080, above 60 fps or at a high
+ * bitrate bills clip minutes at the higher rate. `estimateJob` in
+ * `@/lib/clipsdk/billing` is the one implementation; the wording here follows
+ * it, because a model that diverges from the provider's billing is one that
+ * eventually overcharges or undercharges someone.
  *
  * ⚠️ `creditsPerSourceMinute` is a commercial decision, not a measurement.
  * The value below gives Zybble a sane margin over the provider's published
@@ -56,8 +61,8 @@ export const CREDIT_POLICY = {
 export const CREDIT_RULES = [
   {
     id: "estimate",
-    title: "The estimate comes from the source length",
-    body: `One credit per started minute of the video you upload, rounded up. A 42-minute recording estimates at 42 credits whether you ask for 3 clips or 20 — the provider bills on length, not output, so Zybble does too. When a source is higher resolution, a higher frame rate or a high bitrate, the estimate uses the higher rate so the reservation is never too small.`,
+    title: "The estimate is the source minutes or the clip minutes, whichever is greater",
+    body: `One credit per started minute of the video you upload, rounded up, or the total minutes of the clips the job returns — whichever is greater. A 42-minute recording estimates at 42 credits when the clips could add up to no more than 42 minutes, which 20 clips of up to 90 seconds do not; a shorter recording with a larger clip budget estimates at the budget. When a source is higher resolution, a higher frame rate or a high bitrate, clip minutes are estimated at the higher rate so the reservation is never too small.`,
   },
   {
     id: "reservation",
@@ -67,7 +72,7 @@ export const CREDIT_RULES = [
   {
     id: "settlement",
     title: "You are charged on confirmed provider usage",
-    body: "When the job finishes, Zybble settles against the duration the provider confirms it processed. Anything reserved above that is released back to your balance immediately.",
+    body: "When the job finishes, Zybble settles against what the provider confirms: the minutes it processed, or the minutes of clips it returned, on whichever basis the provider reports. Anything reserved above that is released back to your balance immediately.",
   },
   {
     id: "overage",

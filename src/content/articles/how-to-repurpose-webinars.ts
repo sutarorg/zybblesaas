@@ -21,7 +21,7 @@ const article: Article = {
         "The Q&A is the best material: questions are repeated aloud, so each answer is self-contained.",
         "Decide the frame from the layout. A full-frame speaker crops to 9:16; a slide deck with a small tile belongs at 16:9.",
         "Aim the prompt at explanations and answers, and tell it to skip slide reading and housekeeping.",
-        "Ask for ten clips and keep four. The cost is set by the length of the webinar, not the number of clips.",
+        "Ask for ten clips and keep four. For a standard source the cost is set by the length of the webinar, not the number of clips, unless the clips add up to more than the webinar.",
         "Webinar clips are not only for short-form feeds: the same files work in follow-up emails and on product pages.",
       ],
     },
@@ -88,7 +88,7 @@ const article: Article = {
     },
     {
       type: "p",
-      text: "Then ask for ten clips between 20 and 60 seconds. A 60-minute webinar costs 60 credits whatever the number, so the extra six are free — and they are what lets you replace a clip a colleague rejects without a second job.",
+      text: "Then ask for ten clips between 20 and 60 seconds. A 60-minute standard webinar costs 60 credits whatever the number, as long as the clips add up to no more than an hour, so the extra six are free — and they are what lets you replace a clip a colleague rejects without a second job.",
     },
     {
       type: "h2",

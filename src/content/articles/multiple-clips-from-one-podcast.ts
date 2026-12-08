@@ -13,12 +13,12 @@ const article: Article = {
   body: [
     {
       type: "p",
-      text: "The most common way people use a clip generator is one clip at a time: upload, look, post, repeat. It works, and it is slow. A better approach is to treat each episode as a batch. The recording is already there, the cost is set by its length, and the marginal cost of asking for twelve clips instead of four is a few more minutes of watching.",
+      text: "The most common way people use a clip generator is one clip at a time: upload, look, post, repeat. It works, and it is slow. A better approach is to treat each episode as a batch. The recording is already there, the cost is set by its length, and for a standard source the marginal cost of asking for twelve clips instead of four is a few more minutes of watching.",
     },
     {
       type: "takeaways",
       items: [
-        "Request more clips than the deliverable. The cost follows the source length, not the number of clips.",
+        "Request more clips than the deliverable. The cost follows the source length, or the total length of the clips when that is more.",
         "Run the episode the day it is published, while you still remember what was good.",
         "Sort the results into keep, spare and reject — and hold the spares for a week that goes wrong.",
         "Use one prompt and one length range for every episode of a show, so the sets are comparable.",
@@ -32,7 +32,7 @@ const article: Article = {
     },
     {
       type: "p",
-      text: "Credits are counted on the source: one for each started minute, rounded up, with a minimum of one. The number of clips is a ceiling. So a 42-minute episode costs 42 credits whether you ask for three clips or twenty.",
+      text: "Credits are counted on the source: one for each started minute, rounded up, with a minimum of one. A job is charged the greater of its source minutes and the total minutes of the clips it returns. The number of clips is a ceiling. So a 42-minute episode costs 42 credits whether you ask for three clips or twenty, because twenty clips of up to 90 seconds add up to at most 30 minutes; a ten-minute episode asked for twenty 60-second clips would cost 20.",
     },
     {
       type: "table",
@@ -47,7 +47,7 @@ const article: Article = {
     },
     {
       type: "p",
-      text: "“Expect to keep” is a rough guide, not a promise. A dense, unscripted conversation yields more than a scripted monologue. The useful point is that the cost of asking for more is zero, so the only question is how much reviewing you are willing to do. See [pricing](/pricing) for the packs and the [repurposing calculator](/tools/video-repurposing-calculator) for a schedule-based estimate.",
+      text: "“Expect to keep” is a rough guide, not a promise. A dense, unscripted conversation yields more than a scripted monologue. The useful point is that for a standard source the cost of asking for more is zero, because the clips in this table could add up to no more than the episode, so the only question is how much reviewing you are willing to do. See [pricing](/pricing) for the packs and the [repurposing calculator](/tools/video-repurposing-calculator) for a schedule-based estimate.",
     },
     {
       type: "h2",
@@ -157,7 +157,7 @@ const article: Article = {
     {
       question: "Does asking for more clips cost more?",
       answer:
-        "No. Credits follow the length of the source video — one per started minute — so the number of clips you request does not change the cost. The only cost of a larger set is the time you spend reviewing it.",
+        "For a standard source, no. Credits are one per started minute of the source video, and a job is charged the greater of its source minutes and the total minutes of its clips — so the number of clips you request only changes the cost when the clips add up to more than the source. The only other cost of a larger set is the time you spend reviewing it.",
     },
     {
       question: "How many clips can one job return?",

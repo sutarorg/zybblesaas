@@ -26,7 +26,7 @@ export const FAQ_ITEMS: FaqItem[] = [
     id: "credit-calculation",
     question: "How are credits calculated?",
     answer:
-      "Credits are deducted for processing, based on the length of the video you upload and how many clips you generate from it. Every pack includes the same features, so credits are never spent unlocking functionality. Zybble shows the credit cost of a job before you confirm it, so you can see exactly what a generation will use.",
+      "Credits are deducted for processing. A job costs the greater of one credit for each started minute of the video you upload and the total minutes of the clips it returns; for a standard source the number of clips only matters when the clips add up to more than the source. Every pack includes the same features, so credits are never spent unlocking functionality. Zybble shows the estimated credit cost of a job before you confirm it, so you can see what a generation will use.",
   },
   {
     id: "clip-generation",

@@ -403,7 +403,6 @@ The in-app support widget. Requires an active session.
 // request
 {
   "message": "…",                 // 10–2000 characters
-  "replyEmail": "…",              // optional; the account address by default
   "pagePath": "/dashboard/clips"  // optional; where the message was written
 }
 
@@ -420,7 +419,9 @@ The in-app support widget. Requires an active session.
 }
 ```
 
-`deliveredToTeam` says whether the email to `CONTACT_INBOX_EMAIL` was sent;
+The reply goes to the address on the account; there is no field for a
+different one. `deliveredToTeam` says whether the email to
+`CONTACT_INBOX_EMAIL` was sent;
 `recorded` says whether the row was written to `support_messages`
 (`db/migrations/0016_support_messages.sql`). Either one being true is a
 success for the customer. Only when both failed does the request answer

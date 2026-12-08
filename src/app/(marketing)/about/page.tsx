@@ -64,8 +64,8 @@ const CHOICES = [
     body: "A recurring plan is a good deal for a tool you use every week and a bad one for a tool you use in bursts. Credits that do not expire fit how people actually repurpose: a season of episodes, then a quiet month.",
   },
   {
-    title: "Charging on the source, not on the output",
-    body: "One credit for each started minute of the video you upload, whatever number of clips you ask for. It is predictable, it matches what the processing costs, and it removes the incentive to ask for fewer clips than you want.",
+    title: "Charging by the minute, not by the clip",
+    body: "One credit for each started minute of the video you upload, or the total minutes of the clips it returns if they come to more. There is no per-clip price, so it is predictable, it matches what the processing costs, and it removes the incentive to ask for fewer clips than you want.",
   },
   {
     title: "No publishing, no scheduling, no account access",

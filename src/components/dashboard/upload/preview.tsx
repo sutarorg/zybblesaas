@@ -89,6 +89,17 @@ export function loopShare(seconds: number): string {
  */
 export const CAPTION_BASE_HEIGHT = 5;
 
+/**
+ * How much larger a preset tile draws its caption than the sample clip does.
+ *
+ * A tile is a thumbnail: at the size the clip itself uses, its caption is a
+ * few pixels tall and eight of them are hard to tell apart. So the type is
+ * drawn a little larger there, and only there — the sample clip still shows
+ * the size the finished clip will carry. The line stays inside the tile
+ * either way; `CaptionStage` widens its gutter to make room.
+ */
+export const TILE_CAPTION_SCALE = 1.2;
+
 export type CaptionWord = {
   text: string;
   /** Position in the whole sentence. */
@@ -543,10 +554,19 @@ function outline(color: string, width = 1): string {
 export function CaptionPreview({
   preset,
   style,
+  scale = 1,
   className,
 }: {
   preset: CaptionPreset;
   style: CaptionStyle;
+  /**
+   * Draws the caption this many times larger, for a thumbnail too small for
+   * the real size to be read. Both limits move with it — the height the
+   * provider's `size` asks for and the width the longest line fits into —
+   * and `CaptionStage` widens its side gutter so the line still ends inside
+   * the frame.
+   */
+  scale?: number;
   className?: string;
 }) {
   const look = PRESET_LOOK[preset];
@@ -589,7 +609,7 @@ export function CaptionPreview({
       aria-hidden="true"
       style={
         {
-          fontSize: `min(${(style.size * CAPTION_BASE_HEIGHT).toFixed(3)}cqh, ${fitted.toFixed(3)}cqw)`,
+          fontSize: `min(${(style.size * CAPTION_BASE_HEIGHT * scale).toFixed(3)}cqh, ${(fitted * scale).toFixed(3)}cqw)`,
           fontFamily: FONT_FAMILY[style.font],
           fontWeight: look.weight,
           fontStyle: look.italic ? "italic" : "normal",
@@ -705,23 +725,33 @@ const POSITION_CLASS = {
 export function CaptionStage({
   preset,
   style,
+  scale = 1,
   className,
 }: {
   preset: CaptionPreset;
   style: CaptionStyle;
+  /** See `CaptionPreview`. */
+  scale?: number;
   className?: string;
 }) {
+  // A caption line never wraps, so one drawn `scale` times larger is `scale`
+  // times as wide. The gutter at each side grows with it — the caption is
+  // fitted to the width left between the two — so the longest line ends
+  // inside the frame rather than being cut off at both edges.
+  const gutter = Math.max(6, ((1 - 1 / scale) / 2) * 100 + 0.25);
+
   return (
     <div
+      style={{ paddingInline: `${gutter.toFixed(2)}%` }}
       className={cn(
-        "absolute inset-x-0 flex h-full flex-col items-center px-[6%]",
+        "absolute inset-x-0 flex h-full flex-col items-center",
         POSITION_CLASS[style.position],
         // The caption sizes itself against this box — see CaptionPreview.
         "[container-type:size]",
         className,
       )}
     >
-      <CaptionPreview preset={preset} style={style} />
+      <CaptionPreview preset={preset} style={style} scale={scale} />
     </div>
   );
 }

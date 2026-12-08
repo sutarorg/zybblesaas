@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { SITE } from "@/content/site";
 import { ARTICLES } from "@/content/articles";
+import { COMPETITORS } from "@/content/pages/competitors";
 
 /**
  * Every public route. Keep this file, docs/ROUTE_MANIFEST.md and the
@@ -44,11 +45,12 @@ const SOLUTIONS: Entry[] = [
   { path: "/for-agencies", priority: 0.8, changeFrequency: "monthly" },
 ];
 
-const COMPARISON_SLUGS = [
-  "opusclip-alternative",
-  "klap-alternative",
-  "vizard-alternative",
-];
+/**
+ * The date the comparison pages were last changed: five vendors were added on
+ * 8 December 2026. The detail URLs themselves come from `COMPETITORS`, so a
+ * new comparison page is in the sitemap the moment its record exists.
+ */
+const COMPARISON_UPDATED = "2026-12-08";
 
 const TOOL_SLUGS = [
   "clip-duration-calculator",
@@ -72,11 +74,17 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const defaultModified = new Date("2026-12-03T00:00:00+00:00");
 
   const comparison: Entry[] = [
-    { path: "/compare", priority: 0.8, changeFrequency: "monthly" },
-    ...COMPARISON_SLUGS.map((slug) => ({
-      path: `/compare/${slug}`,
+    {
+      path: "/compare",
+      priority: 0.8,
+      changeFrequency: "monthly",
+      lastModified: COMPARISON_UPDATED,
+    },
+    ...COMPETITORS.map((competitor) => ({
+      path: `/compare/${competitor.slug}`,
       priority: 0.8,
       changeFrequency: "monthly" as const,
+      lastModified: COMPARISON_UPDATED,
     })),
   ];
 

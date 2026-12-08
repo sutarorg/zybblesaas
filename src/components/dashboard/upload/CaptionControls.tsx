@@ -19,7 +19,7 @@ import {
   Segmented,
   Toggle,
 } from "./controls";
-import { CaptionStage, PreviewFrame } from "./preview";
+import { CaptionStage, PreviewFrame, TILE_CAPTION_SCALE } from "./preview";
 import { SAMPLE_FRAME } from "./sample";
 
 /**
@@ -105,6 +105,7 @@ export function CaptionControls({
                       <CaptionStage
                         preset={preset.value}
                         style={CAPTION_PRESET_STYLES[preset.value]}
+                        scale={TILE_CAPTION_SCALE}
                       />
                     </PreviewFrame>
                     {checked ? (

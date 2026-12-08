@@ -120,6 +120,10 @@ const article: Article = {
       text: "Sources: [Zybble pricing](/pricing), [OpusClip pricing](https://www.opus.pro/pricing), [Klap pricing](https://klap.app/pricing), [Vizard pricing](https://vizard.ai/pricing). “Not stated in the plan cards” means the plan cards on the pricing page do not mention it; it is not a statement that the feature is absent.",
     },
     {
+      type: "p",
+      text: "Added on 8 December 2026: 2short.ai, Descript, Riverside, Submagic and VEED now have their own pages in the [side-by-side comparison](/compare), with figures read from each vendor's own pages on that date. The four-product table above is unchanged.",
+    },
+    {
       type: "h2",
       id: "billing-models",
       text: "Two billing models, two kinds of user",
@@ -131,7 +135,7 @@ const article: Article = {
     {
       type: "ul",
       items: [
-        "**Per minute of source** (Zybble, OpusClip, Vizard). The cost is predictable before you start, and asking for more clips does not cost more.",
+        "**Per minute of source** (Zybble, OpusClip, Vizard). The estimate is shown before you start, and asking for more clips does not cost more. Zybble adds one rule: a job is charged the greater of its source minutes and the total minutes of its clips, so there the clip count matters when the clips add up to more than the source.",
         "**Per clip produced** (Klap). The cost depends on how many shorts you generate, not on how long the source is. If you ask for twenty clips from a ten-minute video, that is twenty clips' worth of allowance.",
       ],
     },
@@ -230,7 +234,7 @@ const article: Article = {
     {
       question: "Is a per-minute or a per-clip plan cheaper?",
       answer:
-        "It depends on the recording. Per-minute plans cost the same whether a source yields two clips or twenty, so they favour dense sources and generous clip counts. Per-clip plans favour sources where you only want a few clips. Work out your own ratio before choosing.",
+        "It depends on the recording. Per-minute plans cost the same whether a source yields two clips or twenty, so they favour dense sources and generous clip counts — on Zybble, as long as the clips add up to no more than the source. Per-clip plans favour sources where you only want a few clips. Work out your own ratio before choosing.",
     },
     {
       question: "Do these tools work on videos without speech?",

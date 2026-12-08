@@ -44,8 +44,8 @@ export const CAPABILITY_LIST: Capability[] = [
   {
     id: "clips",
     label: "Multiple clips",
-    headline: "Several clips from one upload, at no extra cost.",
-    body: "You choose how many clips to ask for, between 1 and 20. Asking for more does not cost more: credits follow the length of the source recording, so a 42-minute interview costs the same whether you ask for three clips or twenty.",
+    headline: "Several clips from one upload, with no per-clip price.",
+    body: "You choose how many clips to ask for, between 1 and 20. A job is charged the greater of its source minutes and the total minutes of the clips it returns, so for a standard source asking for more does not cost more unless the clips add up to more than the source. A 42-minute interview with twenty clips of up to 90 seconds costs the same as one with three.",
     controls: [
       "Clip count: 1 to 20, five by default",
       "Shortest clip: 10 to 85 seconds, 20 by default",
@@ -152,7 +152,7 @@ export const FEATURES_FAQ = [
   {
     question: "Does asking for more clips cost more?",
     answer:
-      "No. Credits follow the length of the source recording — one credit for each started minute — so the number of clips you ask for does not change the cost of the job.",
+      "For a standard source, no — unless the clips add up to more than the source. Credits are one for each started minute of the source, and a job is charged the greater of its source minutes and the total minutes of its clips. A source above 1080p, above 60 fps or at a high bitrate bills clip minutes at a higher rate, so there the length of the clips decides the cost. The estimate is shown before you confirm.",
   },
   {
     question: "Can I edit a clip after it is generated?",

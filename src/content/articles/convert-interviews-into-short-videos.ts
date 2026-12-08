@@ -83,7 +83,7 @@ const article: Article = {
     },
     {
       type: "p",
-      text: "Interviewers often interrupt, and an interruption is a natural boundary that is not a natural ending. If a clip ends on the interviewer starting to speak, it is the wrong cut. Asking for more clips gives you alternatives at no extra cost.",
+      text: "Interviewers often interrupt, and an interruption is a natural boundary that is not a natural ending. If a clip ends on the interviewer starting to speak, it is the wrong cut. Asking for more clips gives you alternatives at no extra cost for a standard source, as long as the clips add up to no more than the recording.",
     },
     {
       type: "h2",
@@ -175,7 +175,7 @@ const article: Article = {
     {
       question: "How many clips should I expect from a one-hour interview?",
       answer:
-        "Ask for fifteen and expect to keep five to eight. A one-hour interview costs 60 credits whatever the number, so a larger set costs nothing but reviewing time.",
+        "Ask for fifteen and expect to keep five to eight. A one-hour standard interview costs 60 credits whatever the number, as long as the clips add up to no more than an hour, so a larger set costs nothing but reviewing time.",
     },
   ],
   related: [
