@@ -283,7 +283,7 @@ const article: Article = {
     {
       question: "How many clips can I get from one demo?",
       answer:
-        "A Zybble job can return between 1 and 20 clips from one recording, and asking for more does not cost more: credits follow the length of the source. A prompt of up to 500 characters can describe the moments you want. See [pricing](/pricing).",
+        "A Zybble job can return between 1 and 20 clips from one recording. Credits are one per started minute of the source, and a job is charged the greater of its source minutes and the total minutes of its clips, so for a standard source asking for more does not cost more unless the clips add up to more than the source. A prompt of up to 500 characters can describe the moments you want. See [pricing](/pricing).",
     },
   ],
   related: [

@@ -31,8 +31,8 @@ const STEPS = [
   {
     id: "cost",
     label: "Cost",
-    title: "Read the cost, then confirm",
-    body: "The job cost is one credit for each started minute of the source. A 42-minute recording costs 42 credits whether you ask for three clips or twenty. The figure is shown before you confirm, and nothing can be charged above it.",
+    title: "Read the estimate, then confirm",
+    body: "The estimate is one credit for each started minute of the source, or the total minutes of the clips if they could come to more. A 42-minute recording estimates at 42 credits whether you ask for three clips or twenty. The figure is shown before you confirm, and nothing can be charged above the credits held for the job.",
     detail: "A small buffer is held while the job runs and released when it finishes.",
   },
   {

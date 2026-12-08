@@ -1,5 +1,4 @@
-import { cache } from "react";
-import { currentUser } from "@/lib/authz";
+import { isSignedIn } from "@/lib/auth/session";
 import { ButtonLink } from "@/components/ui/Button";
 import { MobileHeaderActions } from "./MobileHeaderActions";
 
@@ -14,16 +13,13 @@ import { MobileHeaderActions } from "./MobileHeaderActions";
  * as slots: the logo and the links are prerendered, and only the button
  * arrives with the response.
  *
- * `cache` makes the two slots share one session read per request.
+ * `isSignedIn` is cached per request, so these two slots — and any other
+ * part of the page that asks — share one session read.
  */
-const signedIn = cache(async (): Promise<boolean> => {
-  const user = await currentUser().catch(() => null);
-  return user !== null;
-});
 
 /** Desktop: one button. */
 export async function HeaderAction() {
-  return (await signedIn()) ? (
+  return (await isSignedIn()) ? (
     <ButtonLink href="/dashboard" size="sm" className="font-bold">
       Dashboard
     </ButtonLink>
@@ -36,5 +32,5 @@ export async function HeaderAction() {
 
 /** Mobile sheet: the buttons, rendered on the client so they can close it. */
 export async function HeaderMobileActions() {
-  return <MobileHeaderActions signedIn={await signedIn()} />;
+  return <MobileHeaderActions signedIn={await isSignedIn()} />;
 }

@@ -245,7 +245,7 @@ export function DashboardShell({
         </div>
       </div>
 
-      <ChatWidget email={account?.email} />
+      <ChatWidget />
     </div>
   );
 

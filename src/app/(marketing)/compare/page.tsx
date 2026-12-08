@@ -5,8 +5,10 @@ import { breadcrumbSchema, graph } from "@/lib/schema";
 import { JsonLd } from "@/components/seo/JsonLd";
 import {
   COMPARISON_ROWS,
+  COMPARISON_TOOL_COUNT_LABEL,
   COMPETITORS,
-  COMPETITORS_VERIFIED_ON,
+  ZYBBLE_KEY,
+  ZYBBLE_VERIFIED_ON,
 } from "@/content/pages/competitors";
 import {
   Accordion,
@@ -85,17 +87,17 @@ const FAQ = [
   {
     question: "Are these figures fair to the other tools?",
     answer:
-      "They are read from each vendor's own pricing page, with the date shown. Where a vendor's pages disagree or a detail was not visible, the page says so rather than filling the gap. No third-party summaries were used.",
+      "They are read from each vendor's own pricing page, with the date shown, and where a detail comes from the vendor's help centre the comparison page for that vendor links to it. Where a vendor's pages disagree or a detail was not visible, the page says so rather than filling the gap. No third-party summaries were used.",
   },
   {
     question: "Which tool is cheapest?",
     answer:
-      "It depends on the pattern. For steady weekly use the four are within a few dollars of each other. For bursty use with quiet months, a one-time pack is far cheaper, because a subscription bills the same in a month with no processing. The cost guide works through both patterns.",
+      "It depends on the pattern. The entry subscriptions here run from $9.90 to $24 a month, and a one-time pack starts at $9. For bursty use with quiet months, a one-time pack is far cheaper, because a subscription bills the same in a month with no processing. The cost guide works through both patterns.",
   },
   {
     question: "Does any of them work on videos without speech?",
     answer:
-      "No. All four work from a transcript of the audio. Music videos, silent footage and montage edits have nothing for them to find.",
+      "No. Every product here works from words — a transcript of the audio, or captions that are already on the video. Music videos, silent footage and montage edits have nothing for them to find.",
   },
 ];
 
@@ -117,7 +119,7 @@ export default function ComparePage() {
           { label: "Compare" },
         ]}
         eyebrow="Compare"
-        title="Four tools."
+        title={`${COMPARISON_TOOL_COUNT_LABEL} tools.`}
         accent="One table. No adjectives."
         lede="The products in this category do the same core job and differ in how they charge, what they include and what they leave to you. This page puts the differences in one place, using figures from each vendor's own pricing page."
         actions={[
@@ -131,46 +133,74 @@ export default function ComparePage() {
         id="table"
         eyebrow="Side by side"
         title="The facts that decide the choice."
-        lede={`US list prices as published by each vendor on ${COMPETITORS_VERIFIED_ON}.`}
+        lede="US list prices as published by each vendor, read on the date under its name. Zybble’s column is checked against the product itself."
       >
-        <div className="overflow-x-auto rounded-tile bg-white">
-          <table className="w-full min-w-[52rem] border-collapse text-left">
+        {/*
+          Nine columns do not fit a laptop, so the table scrolls sideways inside
+          its own box and the first column stays put. The box is a labelled,
+          focusable region so that a keyboard can scroll it too.
+        */}
+        <div
+          className="overflow-x-auto rounded-tile bg-white"
+          role="region"
+          aria-label="Comparison table"
+          tabIndex={0}
+        >
+          <table className="w-full min-w-[104rem] border-separate border-spacing-0 text-left">
             <caption className="sr-only">
-              Comparison of Zybble, OpusClip, Klap and Vizard
+              Comparison of Zybble, {COMPETITORS.map((competitor) => competitor.name).join(", ")}
             </caption>
             <thead>
-              <tr className="border-b border-line bg-surface">
-                <th scope="col" className="px-5 py-4 text-sm font-semibold text-ink">
+              <tr>
+                <th
+                  scope="col"
+                  className="sticky left-0 z-10 w-[11rem] min-w-[11rem] border-b border-r border-line bg-surface px-5 py-4 text-sm font-semibold text-ink"
+                >
                   What to compare
                 </th>
-                <th scope="col" className="px-5 py-4 text-sm font-semibold text-violet">
+                <th
+                  scope="col"
+                  className="min-w-[10.5rem] border-b border-line bg-surface px-5 py-4 text-sm font-semibold text-violet"
+                >
                   Zybble
+                  <span className="mt-1 block text-xs font-normal text-muted">
+                    Checked {ZYBBLE_VERIFIED_ON}
+                  </span>
                 </th>
                 {COMPETITORS.map((competitor) => (
-                  <th key={competitor.slug} scope="col" className="px-5 py-4 text-sm font-semibold text-ink">
+                  <th
+                    key={competitor.slug}
+                    scope="col"
+                    className="min-w-[10.5rem] border-b border-line bg-surface px-5 py-4 text-sm font-semibold text-ink"
+                  >
                     {competitor.name}
+                    <span className="mt-1 block text-xs font-normal text-muted">
+                      Read {competitor.verifiedOn}
+                    </span>
                   </th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {COMPARISON_ROWS.map((row) => (
-                <tr key={row.label} className="border-t border-line">
-                  <th scope="row" className="px-5 py-4 align-top text-sm font-medium text-ink">
+                <tr key={row.label}>
+                  <th
+                    scope="row"
+                    className="sticky left-0 z-10 border-b border-r border-line bg-white px-5 py-4 align-top text-sm font-medium text-ink"
+                  >
                     {row.label}
                   </th>
-                  <td className="bg-violet-tint/40 px-5 py-4 align-top text-sm leading-relaxed text-ink">
-                    {row.zybble}
+                  <td className="border-b border-line bg-violet-tint/40 px-5 py-4 align-top text-sm leading-relaxed text-ink">
+                    {row.cells[ZYBBLE_KEY]}
                   </td>
-                  <td className="px-5 py-4 align-top text-sm leading-relaxed text-body">
-                    {row.opusclip}
-                  </td>
-                  <td className="px-5 py-4 align-top text-sm leading-relaxed text-body">
-                    {row.klap}
-                  </td>
-                  <td className="px-5 py-4 align-top text-sm leading-relaxed text-body">
-                    {row.vizard}
-                  </td>
+                  {COMPETITORS.map((competitor) => (
+                    <td
+                      key={competitor.slug}
+                      className="border-b border-line px-5 py-4 align-top text-sm leading-relaxed text-body"
+                    >
+                      {row.cells[competitor.slug]}
+                    </td>
+                  ))}
                 </tr>
               ))}
             </tbody>
@@ -179,20 +209,28 @@ export default function ComparePage() {
         <Callout title="Where the numbers come from" className="mt-6">
           <p>
             Each vendor’s own pricing page:{" "}
-            <a href="https://www.opus.pro/pricing" className="zy-link" rel="noreferrer" target="_blank">
-              OpusClip
-            </a>
-            ,{" "}
-            <a href="https://klap.app/pricing" className="zy-link" rel="noreferrer" target="_blank">
-              Klap
-            </a>{" "}
-            and{" "}
-            <a href="https://vizard.ai/pricing" className="zy-link" rel="noreferrer" target="_blank">
-              Vizard
-            </a>
-            . “Not stated in the plan cards” means the plan cards do not mention
-            it; it is not a claim that the feature is absent. Prices change
-            without notice and several vendors vary prices by region.
+            {COMPETITORS.map((competitor, index) => (
+              <span key={competitor.slug}>
+                {index > 0
+                  ? index === COMPETITORS.length - 1
+                    ? " and "
+                    : ", "
+                  : ""}
+                <a
+                  href={competitor.pricingUrl}
+                  className="zy-link"
+                  rel="noreferrer"
+                  target="_blank"
+                >
+                  {competitor.name}
+                </a>
+              </span>
+            ))}
+            . Where a detail comes from a vendor’s help centre, that vendor’s
+            comparison page links to it. “Not stated” means the vendor’s pages
+            do not mention it; it is not a claim that the feature is absent.
+            Prices change without notice and several vendors vary prices by
+            region.
           </p>
         </Callout>
       </Section>
@@ -256,7 +294,7 @@ export default function ComparePage() {
       <CtaBand
         title="The fairest test"
         accent="is your own recording."
-        body="Run one video you know well through Zybble and count the clips you would have chosen. One credit per started minute of source, and the credits do not expire."
+        body="Run one video you know well through Zybble and count the clips you would have chosen. One credit per started minute of source, or of the clips if they add up to more, and the credits do not expire."
         primary={{ label: "See the packs", href: "/pricing" }}
         secondary={{ label: "Read the cost guide", href: "/blog/ai-video-repurposing-cost-guide" }}
       />

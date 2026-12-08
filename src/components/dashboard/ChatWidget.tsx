@@ -12,8 +12,13 @@ import { Close, Messages } from "@/components/ui/Icons";
  * It is a message box rather than a live chat, and the header says where the
  * answer comes from: a message goes to `POST /api/support`, which records it
  * against the account and emails it to the team, and the reply arrives by
- * email at the address on the account or at one typed here. Nothing here
- * pretends to be an agent typing back.
+ * email at the address on the account. Nothing here pretends to be an agent
+ * typing back.
+ *
+ * There is no address to type and no other way to be answered: the reply
+ * goes to the account's own address, which is the one the customer signed in
+ * with, so a message can never be answered somewhere the account owner does
+ * not read.
  *
  * The panel is a dialog: Escape closes it, focus moves into the message box
  * when it opens, and the launcher reports its state. It is bounded by the
@@ -45,26 +50,14 @@ function shortReference(reference: string): string {
     : reference;
 }
 
-export function ChatWidget({
-  email,
-}: {
-  /** The signed-in address, when there is one. */
-  email?: string | null;
-}) {
+export function ChatWidget() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState("");
-  // What the customer has typed into the reply field. `null` means they have
-  // not touched it, so the signed-in address is shown instead — which also
-  // covers the account arriving after the widget has mounted.
-  const [typedReplyTo, setTypedReplyTo] = useState<string | null>(null);
   const [status, setStatus] = useState<Status>("idle");
   const [failure, setFailure] = useState<string | null>(null);
   const [sent, setSent] = useState<Sent | null>(null);
   const textarea = useRef<HTMLTextAreaElement>(null);
-
-  const replyTo = typedReplyTo ?? email ?? "";
-  const setReplyTo = setTypedReplyTo;
 
   useEffect(() => {
     if (open) textarea.current?.focus();
@@ -79,9 +72,9 @@ export function ChatWidget({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open]);
 
-  const valid =
-    message.trim().length >= 10 &&
-    /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(replyTo.trim());
+  // Only the message is needed: the reply goes to the address on the
+  // account, so there is no address to check here.
+  const valid = message.trim().length >= 10;
 
   async function send(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -96,7 +89,6 @@ export function ChatWidget({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           message: message.trim(),
-          replyEmail: replyTo.trim(),
           pagePath: pathname,
         }),
       });
@@ -161,7 +153,7 @@ export function ChatWidget({
             <div className="min-h-0 flex-1 overflow-y-auto p-4">
               <p className="text-base font-medium text-ink">Message sent</p>
               <p className="mt-1 text-sm leading-relaxed text-body">
-                {sent.message} We will reply to {replyTo.trim()}.
+                {sent.message} We will reply by email.
               </p>
               <p className="mt-2 text-sm text-muted">
                 Reference{" "}
@@ -186,24 +178,6 @@ export function ChatWidget({
               noValidate
               className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4"
             >
-              <div>
-                <label
-                  htmlFor="chat-reply-to"
-                  className="block text-sm font-medium text-ink"
-                >
-                  Reply to
-                </label>
-                <input
-                  id="chat-reply-to"
-                  type="email"
-                  value={replyTo}
-                  onChange={(event) => setReplyTo(event.target.value)}
-                  autoComplete="email"
-                  placeholder="you@example.com"
-                  className="mt-1.5 h-10 w-full rounded-control bg-surface px-3 text-sm text-ink placeholder:text-muted focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
-                />
-              </div>
-
               <div>
                 <label
                   htmlFor="chat-message"

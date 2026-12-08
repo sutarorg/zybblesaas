@@ -10,7 +10,15 @@ import { CREDIT_PACKS, pricePerCredit } from "@/content/pricing";
  * Turns a publishing schedule into a credit estimate. Each recording is its
  * own job, so each one rounds up to a whole minute — the difference matters
  * for short recordings, and the calculation here reflects it.
+ *
+ * A job is estimated at the greater of its source minutes and the most its
+ * clips could add up to, which is the number of clips times the longest clip
+ * allowed. That is the rule `estimateJob` applies in `@/lib/clipsdk/billing`;
+ * the longest clip is `CLIPSDK.maxSeconds.max` there, repeated here because
+ * this component runs in the browser and that module does not.
  */
+
+const LONGEST_CLIP_SECONDS = 90;
 
 export function RepurposingCalculator() {
   const [recordings, setRecordings] = useState(4);
@@ -19,19 +27,23 @@ export function RepurposingCalculator() {
   const [months, setMonths] = useState(3);
 
   const result = useMemo(() => {
-    const perRecording = Math.max(1, Math.ceil(length));
+    const sourceMinutes = Math.max(1, Math.ceil(length));
+    const clipBudget = Math.ceil((clips * LONGEST_CLIP_SECONDS) / 60);
+    const perRecording = Math.max(sourceMinutes, clipBudget);
     const perMonth = recordings * perRecording;
     const total = perMonth * months;
     const cover = cheapestCover(total);
     const totalClips = recordings * clips * months;
     return {
+      sourceMinutes,
+      clipBudget,
       perRecording,
       perMonth,
       total,
       cover,
       totalClips,
       costPerClip: totalClips > 0 ? cover.cost / totalClips : 0,
-      costPerMinute: total > 0 ? cover.cost / total : 0,
+      costPerCredit: total > 0 ? cover.cost / total : 0,
       months: Array.from({ length: months }, (_, index) => ({
         label: `Month ${index + 1}`,
         credits: perMonth,
@@ -89,7 +101,10 @@ export function RepurposingCalculator() {
           Each recording is a separate job, so each one rounds up to a whole
           minute: {recordings} × {result.perRecording} credits ={" "}
           <strong className="font-semibold tabular-nums text-ink">{result.perMonth}</strong>{" "}
-          credits a month. The clip count does not change that.
+          credits a month.{" "}
+          {result.clipBudget > result.sourceMinutes
+            ? `The clips could add up to ${result.clipBudget} minutes at the longest clip setting, more than the ${result.sourceMinutes}-minute source, so each job is estimated at the clip budget.`
+            : "The clip count does not change that, because the clips could add up to no more than the source."}
         </p>
       </div>
 
@@ -116,7 +131,7 @@ export function RepurposingCalculator() {
               label="Clips requested in total"
               value={result.totalClips.toLocaleString("en-GB")}
             />
-            <Row label="Cost per minute of source" value={formatMoney(result.costPerMinute)} />
+            <Row label="Cost per credit" value={formatMoney(result.costPerCredit)} />
             <Row label="Cost per clip requested" value={formatMoney(result.costPerClip)} />
           </dl>
 

@@ -193,7 +193,7 @@ const article: Article = {
     {
       question: "How many Shorts should I make from one long video?",
       answer:
-        "Ask for ten to fifteen and post the two or three that stand alone. The cost follows the length of the source, so a larger set costs nothing but reviewing time.",
+        "Ask for ten to fifteen and post the two or three that stand alone. For a standard source the cost follows the length of the source, so a larger set costs nothing but reviewing time.",
     },
     {
       question: "Does Zybble upload Shorts to my channel?",

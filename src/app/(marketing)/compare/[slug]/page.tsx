@@ -6,7 +6,7 @@ import { breadcrumbSchema, graph } from "@/lib/schema";
 import { JsonLd } from "@/components/seo/JsonLd";
 import {
   COMPETITORS,
-  COMPETITORS_VERIFIED_ON,
+  COMPARISON_TOOL_COUNT_WORD,
   ZYBBLE,
   competitorBySlug,
 } from "@/content/pages/competitors";
@@ -28,6 +28,13 @@ import { ScalesIllustration } from "@/components/pages/illustrations";
 import { ChevronRight } from "@/components/ui/Icons";
 
 type Params = { slug: string };
+
+/**
+ * Close the slug parameter. A slug that `generateStaticParams` did not build
+ * is answered with a 404 before the page runs; without this, Cache Components
+ * streams the shell and commits a 200 first. See `SEO_TECHNICAL_CHECKLIST.md`.
+ */
+export const unstable_paramMatching = { slug: "not-found" } as const;
 
 export function generateStaticParams(): Params[] {
   return COMPETITORS.map((competitor) => ({ slug: competitor.slug }));
@@ -116,7 +123,7 @@ export default async function CompareDetailPage({
           <Link href="/pricing" className="zy-link">
             Zybble’s pricing page
           </Link>{" "}
-          on {COMPETITORS_VERIFIED_ON}. US list prices; they change without notice.
+          on {competitor.verifiedOn}. US list prices; they change without notice.
         </p>
       </Section>
 
@@ -236,6 +243,31 @@ export default async function CompareDetailPage({
               </li>
             ))}
           </ul>
+
+          <div className="mt-6 border-t border-line pt-5">
+            <h3 className="text-sm font-semibold uppercase tracking-[0.06em] text-muted">
+              Sources
+            </h3>
+            <ul className="mt-3 flex flex-col gap-2 text-sm leading-relaxed text-body">
+              <li>
+                <a
+                  href={competitor.pricingUrl}
+                  className="zy-link"
+                  rel="noreferrer"
+                  target="_blank"
+                >
+                  {competitor.name} pricing page
+                </a>
+              </li>
+              {(competitor.sources ?? []).map((source) => (
+                <li key={source.url}>
+                  <a href={source.url} className="zy-link" rel="noreferrer" target="_blank">
+                    {source.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
         </Tile>
       </Section>
 
@@ -269,7 +301,7 @@ export default async function CompareDetailPage({
             className="group flex h-full flex-col rounded-tile bg-surface p-6 transition-colors duration-150 hover:bg-surface-2"
           >
             <span className="flex items-center gap-1.5 text-lg font-semibold text-ink group-hover:text-violet">
-              All four, side by side
+              All {COMPARISON_TOOL_COUNT_WORD}, side by side
               <ChevronRight className="size-4 text-muted transition-transform duration-200 group-hover:translate-x-0.5" />
             </span>
             <span className="mt-2 text-base leading-relaxed text-body">

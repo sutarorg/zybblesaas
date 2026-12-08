@@ -1,8 +1,8 @@
 # Route Manifest
 
-All 44 public marketing routes, 6 authentication routes, 13 dashboard
+All 49 public marketing routes, 6 authentication routes, 13 dashboard
 routes, 19 administration routes, 30 route handlers under `/api` and the
-utility outputs. `next build` generates 110 static pages.
+utility outputs. `next build` generates 113 static pages.
 
 Every page under the marketing, dashboard and administration layouts is
 Partial Prerender, because each of those layouts reads the session — the
@@ -17,8 +17,9 @@ added the authentication group. Phase 4 added the dashboard group. Phase 5
 added the administration group.
 
 The 39 public pages were rebuilt in December 2026 at the same URLs, with new
-copy and components; five more blog articles were added on 8 December 2026,
-which is what takes the public total to 44. They share one page kit
+copy and components; five more blog articles and five more comparison pages
+were added on 8 December 2026, which is what takes the public total to 49.
+They share one page kit
 (`src/components/pages/kit.tsx`),
 one set of drawings (`src/components/pages/illustrations.tsx`) and structured
 content in `src/content/pages/` and `src/content/articles/`. The tables below
@@ -57,7 +58,7 @@ and not the others is a bug.
 | `/pricing` | `AI Video Repurposing Pricing` | Explore affordable one time credit packs for turning long videos into short clips with AI powered highlight detection, captions and video reframing. | Hero · 3 packs (`#packs`) · credit planner (`#planner`) · credit rules (`#credits`) · no subscription (`#no-subscription`) · refund summary (`#refunds`) · FAQ · CTA |
 | `/about` | `About Us` | Learn about Zybble and our mission to help creators and teams turn long recordings into valuable short form video content with AI. | Hero · essay · 4 principles · decisions that shaped the product · what is not on the page · facts · related · CTA |
 | `/blog` | `Blog` | Explore practical advice on AI video clipping, podcast repurposing, short form content creation, automatic captions and efficient video editing workflows. | Hero · category chips · featured article · grid (`#articles`) · CTA |
-| `/contact` | `Contact Us` | Contact the Zybble team for assistance with video uploads, credit packs, AI clip generation, exports, account questions and billing enquiries. | Hero · form (`#write`) · 4 routing topics (`#support`) · FAQ · CTA. `?intent=purchase&pack=<id>` shows the checkout notice and names the pack in the subject line |
+| `/contact` | `Contact Us` | Contact the Zybble team for assistance with video uploads, credit packs, AI clip generation, exports, account questions and billing enquiries. | Hero · form (`#write`) · 4 routing topics (`#support`) · FAQ · CTA. A link saved from before checkout was connected (`?intent=purchase&pack=<id>`) shows a note pointing at `/pricing` and names the pack in the subject line |
 | `/guides` | `Guides` | Explore practical video repurposing guides to upload long recordings, find engaging highlights and create better short form videos. | Hero · 4 reading paths (`#start-here`, `#by-format`, `#choosing-tools`, `#after-the-cut`) · CTA |
 | `/tutorials` | `Tutorials` | Learn how to upload recordings, understand generation credits, preview AI clips, customize captions and export finished videos with Zybble. | Hero · 7 interactive tutorials (`#tutorials`) · related · CTA |
 | `/help-center` | `Help Center` | Find answers about getting started, video uploads, generation credits, automatic captions, clip exports, account management and billing. | Hero · search and topic browser (`#browse`): 5 topics, 20 answers · tutorials link · CTA |
@@ -88,17 +89,28 @@ owner before launch.
 
 | Route | Title | Description | Notes |
 | --- | --- | --- | --- |
-| `/compare` | `Compare AI Video Tools` | Compare popular AI video clipping tools by pricing, billing models, clip generation, captions, editing capabilities and supported workflows. | Four-way table, 9 rows, source note with the verification date, three competitor cards, what Zybble does not have, how to run a fair test, FAQ |
+| `/compare` | `Compare AI Video Tools` | Compare popular AI video clipping tools by pricing, billing models, clip generation, captions, editing capabilities and supported workflows. | Nine-way table, 8 rows, a verification date under each product's name, source note linking every vendor's pricing page, eight competitor cards, what Zybble does not have, how to run a fair test, FAQ. The table scrolls sideways inside its own focusable region and keeps the first column in place |
 | `/compare/opusclip-alternative` | `OpusClip Alternative` | Compare Zybble and OpusClip across pricing, billing models, AI highlight detection, short video generation, captions and content repurposing workflows. | Generated from `generateStaticParams`. Short version (`#summary`), both plan tables (`#plans`), when each is the better choice, deep dive (`#deep-dive`), caveats, FAQ |
 | `/compare/klap-alternative` | `Klap Alternative` | Explore how Zybble compares with Klap in video clipping, credit usage, pricing, AI highlight detection, speaker reframing and short form video exports. | Same structure; deep dive is per-clip billing worked through |
 | `/compare/vizard-alternative` | `Vizard Alternative` | Compare Zybble and Vizard to understand their pricing, billing models, video clipping workflows, captions and export capabilities. | Same structure; deep dive is rollover and tiers |
+| `/compare/2short-ai-alternative` | `2short.ai Alternative` | Compare Zybble and 2short.ai on pricing, monthly analysis hours versus one-time credit packs, caption requirements, languages and clip exports. | Same structure, plus a Sources list; deep dive is what each product states about its billing unit and what it leaves open |
+| `/compare/descript-alternative` | `Descript Alternative` | Compare Zybble and Descript on pricing, per-person media hours and AI credits versus one-time packs, what Create clips costs, exports and seats. | Same structure, plus a Sources list; deep dive is the two allowances side by side |
+| `/compare/riverside-alternative` | `Riverside Alternative` | Compare Zybble and Riverside on pricing, recording and Magic Clips versus one-time credit packs, track download limits, publishing and exports. | Same structure, plus a Sources list; deep dive is one hour of conversation under each product |
+| `/compare/submagic-alternative` | `Submagic Alternative` | Compare Zybble and Submagic on pricing, per-member credits versus one-time packs, what Magic Clips costs, caption styles, publishing and exports. | Same structure, plus a Sources list; deep dive is what one month of credits covers on each plan |
+| `/compare/veed-alternative` | `VEED Alternative` | Compare Zybble and VEED on pricing, per-seat subscriptions and AI credits versus one-time packs, the Clips tool, export resolution and captions. | Same structure, plus a Sources list; deep dive is the Creator plan's meters next to a one-time pack |
 
-Unknown slugs under `/compare/` return a real 404.
+Unknown slugs under `/compare/` return a real 404. The route sets
+`export const unstable_paramMatching = { slug: "not-found" } as const`, so a
+slug that `generateStaticParams` did not build is a 404 on its first request.
 
-Competitor figures come from `src/content/pages/competitors.ts` and are dated
-`COMPETITORS_VERIFIED_ON` (3 December 2026). The pages show the date, link to
-each vendor's pricing page and say when something was not stated rather than
-guessing. There are no comparative adjectives.
+Competitor figures come from `src/content/pages/competitors.ts`. Each record
+carries its own `verifiedOn` date: the three original vendors are dated
+`COMPETITORS_VERIFIED_ON` (3 December 2026) and the five added on 8 December
+2026 carry that date. Zybble's own column is dated `ZYBBLE_VERIFIED_ON`
+(8 December 2026). The pages show the date, link to each vendor's pricing
+page and say when something was not stated rather than guessing. The five new
+pages also list the vendor pages each figure was read from. There are no
+comparative adjectives.
 
 ### Free tools
 
@@ -197,7 +209,7 @@ fetching, and every route will redirect to `/login` once middleware exists.
 
 | Route | File | Title | Render | Purpose |
 | --- | --- | --- | --- | --- |
-| `/dashboard` | `(dashboard)/dashboard/page.tsx` | `Dashboard` | Static | Overview: 4 stats, recent generations, recent projects |
+| `/dashboard` | `(dashboard)/dashboard/page.tsx` | `Dashboard` | Static | Overview: 4 stats, recent generations, recent projects (at most 2) · payment confirmation panel when returning from checkout (`?order=<id>&from=checkout`) |
 | `/dashboard/projects` | `…/projects/page.tsx` | `Projects · Zybble` | Static | Card grid, search + 4 sorts |
 | `/dashboard/projects/new` | `…/projects/new/page.tsx` | `New clips · Zybble` | Static | New clips: source, generation settings, cost, submit |
 | `/dashboard/projects/[projectId]` | `…/projects/[projectId]/page.tsx` | `Project · Zybble` | PPR, `instant = false` | Source videos, generations, clips, settings, delete |
@@ -216,12 +228,11 @@ shell commits a 200 before `notFound()` can run, which would turn an unknown
 or unowned id into a soft 404. They block instead and keep the correct status
 code.
 
-`/blog/[slug]` does not use `instant = false`. It sets
+`/blog/[slug]` and `/compare/[slug]` do not use `instant = false`. Both set
 `export const unstable_paramMatching = { slug: "not-found" } as const`, so a
 slug that `generateStaticParams` did not build is a 404 on its first request;
-`instant = false` alone still answered that first request with a 200.
-`/compare/[slug]` has neither export and answers an unknown slug with a soft
-200. See `SEO_TECHNICAL_CHECKLIST.md` for the measurements.
+`instant = false` alone still answered that first request with a 200. See
+`SEO_TECHNICAL_CHECKLIST.md` for the measurements.
 
 `searchParams` is read inside each page's `<Suspense>` boundary, never at the
 top of the component. Reading it at the top opts the route out of
@@ -345,7 +356,7 @@ cannot drift apart.
 | Where | Routes it covers |
 | --- | --- |
 | Each page's `export const metadata` | The 26 static public routes |
-| `COMPARE_META` in `src/content/pages/compare.ts` | The three `/compare/[slug]` pages |
+| `COMPARE_META` in `src/content/pages/compare.ts` | The eight `/compare/[slug]` pages |
 | `ARTICLE_META` in `src/content/articles/meta.ts` | The fifteen `/blog/[slug]` pages |
 
 The comparison and article entries are separate from the page copy on purpose:
@@ -420,27 +431,29 @@ One primary action, repeated and never competing with itself:
 
 ```
 any page → "Get started" → /signup
-any page → "Buy N credits" → pack button → PAYMENTS flag
+any page → "Buy N credits" → pack button → PackAction
 ```
 
-The pack buttons on `/` and `/pricing` are driven by `PAYMENTS` in
-`src/content/site.ts`:
+The pack buttons on `/` and `/pricing` are `PackAction`
+(`src/components/marketing/PackAction.tsx`):
 
-- `checkoutReady: false` (today) — `/api/checkout` answers 503
-  `not_configured` until the payment product ids are set, so a button goes to
-  `/contact?intent=purchase&pack=<id>`. That page says checkout is not
-  connected, names the pack and puts it in the subject line.
-- `checkoutReady: true` — the same buttons go to `/dashboard/credits`, where
-  the purchase is made.
+- signed out — the button is a link to `/signup`. A purchase needs an
+  account, because the credits have to land in one.
+- signed in — the button posts the pack slug to `POST /api/checkout` and
+  sends the browser to the Dodo Payments checkout. A successful payment
+  returns to `/dashboard?order=<id>&from=checkout`, where the confirmation
+  panel waits for the webhook to grant the credits and then refreshes the
+  balance.
 
-There is deliberately no third state: a button never opens a checkout that
-cannot start, and it never loops between `/pricing` and `/dashboard/credits`.
+Until the payment product ids are set in the environment `/api/checkout`
+answers 503 `not_configured`, and the button says so on the card rather than
+leading anywhere else.
 
 ## Routes intentionally absent
 
 | Route | Status |
 | --- | --- |
-| `/youtube-to-shorts` | **Deferred.** The upload workflow now accepts a YouTube link, because ClipSDK documents it as a source — but *marketing* a YouTube workflow is a separate decision that needs Terms of Service review. Nothing links to it. |
+| `/youtube-to-shorts` | **Deferred.** The upload workflow accepts a YouTube link, because ClipSDK documents it as a source. The owner approved mentioning link import on 8 December 2026, and the features, help-centre, how-it-works, privacy and terms pages and four comparison pages do; a dedicated route for it is still not built, and nothing links to one. |
 | `/login`, `/signup` | **Built**, remade December 2026. The backend is Supabase Auth and needs the environment configured |
 | `/dashboard/*` | **Built.** Gated by `app/(dashboard)/layout.tsx`, which resolves the session on every request and shows `SignInRequired` when there is none |
 | `/admin/*` | **Built.** Gated by `app/(admin)/layout.tsx` on an active `admin_roles` grant; `/api/admin/*` requires a permission per action. The operational reads are not implemented, so the pages show their unavailable state |

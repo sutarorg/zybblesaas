@@ -43,7 +43,7 @@ export const TUTORIALS: Tutorial[] = [
       },
       {
         title: "Read the cost, then confirm",
-        body: "The job cost is one credit for each started minute of the source. A 42-minute recording is 42 credits, whatever the number of clips.",
+        body: "The estimate is one credit for each started minute of the source, or the total minutes of the clips if they come to more. A 42-minute recording with twenty clips of up to 90 seconds estimates at 42 credits.",
         note: "A buffer of up to five credits is held while the job runs and released when it settles.",
       },
       {
@@ -73,7 +73,7 @@ export const TUTORIALS: Tutorial[] = [
       },
       {
         title: "Ask for more clips than the first time",
-        body: "The cost is the same whatever the number, so ask for ten or fifteen and choose from a wider set.",
+        body: "For a standard source the cost is the same unless the clips add up to more than the source, so ask for ten or fifteen and choose from a wider set.",
       },
       {
         title: "Widen the length range if clips ended early",
@@ -150,7 +150,7 @@ export const TUTORIALS: Tutorial[] = [
       },
       {
         title: "Ask for ten clips, 20 to 60 seconds",
-        body: "A 60-minute webinar costs 60 credits whatever the number. The Q&A and the recap usually supply the keepers.",
+        body: "A 60-minute standard webinar costs 60 credits whatever the number, as long as the clips add up to no more than an hour. The Q&A and the recap usually supply the keepers.",
       },
       {
         title: "Sort the results into three piles",

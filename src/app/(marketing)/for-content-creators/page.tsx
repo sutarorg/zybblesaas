@@ -86,7 +86,7 @@ const FAQ = [
   {
     question: "Is one credit a minute of the video I upload or of the clips I get?",
     answer:
-      "Of the video you upload. A 60-minute recording costs 60 credits whether it yields two usable clips or fifteen. That is why asking for more clips than you need costs nothing extra.",
+      "Of the video you upload, unless the clips add up to more. A job is charged the greater of its source minutes and the total minutes of the clips it returns, so a 60-minute standard recording costs 60 credits whether it yields two usable clips or fifteen. That is why asking for more clips than you need usually costs nothing extra.",
   },
   {
     question: "Do I need to post every day?",
@@ -193,7 +193,7 @@ export default function ForContentCreatorsPage() {
         id="cadence"
         eyebrow="The numbers"
         title="What a publishing rhythm costs."
-        lede="Credits follow the length of what you upload. The table assumes one credit per started minute and shows the cheapest way to cover each rhythm."
+        lede="Credits follow the length of what you upload. The table assumes one credit per started minute of standard source and shows the cheapest way to cover each rhythm."
       >
         <DataTable caption={CADENCE.caption} columns={CADENCE.columns} rows={CADENCE.rows} />
         <Callout title="The back catalogue is the cheapest content you own" className="mt-6">

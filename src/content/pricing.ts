@@ -85,11 +85,11 @@ export const CREDIT_EXPLAINER = {
     },
     {
       title: "Longer source videos use more credits",
-      body: "Cost scales with the length of the video you upload, so a short interview costs less than a two-hour recording. Asking for more clips from the same recording does not cost more — processing is billed on the source, not on the output.",
+      body: "Cost scales with the length of the video you upload, so a short interview costs less than a two-hour recording. A job costs the greater of its source minutes and the total minutes of the clips it returns, so asking for more clips from the same recording only costs more when the clips add up to more than the source — or when the source is above 1080p, above 60 fps or at a high bitrate, where clip minutes cost more.",
     },
     {
-      title: "You see the cost before you confirm",
-      body: "The credit cost of a job is shown in the app before processing starts, so a generation never spends more than you agreed to.",
+      title: "You see the estimate before you confirm",
+      body: "The estimated credit cost of a job is shown in the app before processing starts, together with the credits held for it. The hold is released down to what the job used, so a generation never spends more than you agreed to.",
     },
     {
       title: "Buy again whenever you need to",

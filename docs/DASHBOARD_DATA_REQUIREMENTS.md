@@ -259,7 +259,7 @@ Everything else in `components/dashboard/` is production code.
 | Credits per source minute | Pricing, estimates, every cost figure | `CREDIT_POLICY.creditsPerSourceMinute`, then set `rateConfirmedBy` / `rateConfirmedAt` |
 | Reservation buffer (currently 10 %, capped at 5) | How often a job is under-reserved and Zybble absorbs the gap | `CREDIT_POLICY` |
 | Source retention period | Privacy policy and the deletion copy | Privacy policy + `deleteAccount` |
-| Whether linked imports are offered publicly | A YouTube workflow is marketed separately from supporting one | `URL_IMPORT.enabled`, `DEFERRED_ROUTES` |
+| Whether to build a dedicated route for linked imports (mentioning link import in marketing copy was approved on 8 December 2026) | A YouTube workflow is marketed separately from supporting one | `URL_IMPORT.enabled`, `DEFERRED_ROUTES` |
 | Refund handling for failed jobs beyond credit release | Refund policy | Refund policy |
 
 None of these can be settled by engineering. All of them are visible in the

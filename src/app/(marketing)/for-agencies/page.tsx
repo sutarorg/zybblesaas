@@ -39,7 +39,7 @@ const WORKFLOW = [
   },
   {
     title: "Ask for more clips than the deliverable",
-    body: "If the deliverable is four clips, ask for ten. The cost does not change, and the extra six are what lets you replace a clip the client rejects without a second job.",
+    body: "If the deliverable is four clips, ask for ten. For a standard source the cost does not change unless the clips add up to more than the source, and the extra six are what lets you replace a clip the client rejects without a second job.",
   },
   {
     title: "Review internally, then send a short list",
@@ -108,7 +108,7 @@ const FAQ = [
   {
     question: "Is the cost predictable for a retainer?",
     answer:
-      "Yes, as long as the source lengths are. Credits are one per started minute of source, so a client who sends four one-hour recordings a month costs about 240 credits whatever the number of clips. Unused credits carry over, so a light month is not a wasted one.",
+      "Yes, as long as the source lengths are. Credits are one per started minute of source, and a job is charged the greater of its source minutes and the total minutes of its clips, so a client who sends four one-hour standard recordings a month costs about 240 credits whatever the number of clips. Unused credits carry over, so a light month is not a wasted one.",
   },
   {
     question: "What about rights and client footage?",
@@ -236,7 +236,7 @@ export default function ForAgenciesPage() {
       <Section
         eyebrow="Cost"
         title="What a client costs you."
-        lede="Credits follow the length of the source, so a retainer with stable recording lengths has a stable cost."
+        lede="Credits follow the length of the source, so a retainer with stable recording lengths has a stable cost. The table assumes standard sources, whose clips add up to no more than the recording."
       >
         <DataTable caption={CLIENT_COSTS.caption} columns={CLIENT_COSTS.columns} rows={CLIENT_COSTS.rows} />
         <div className="mt-6 grid gap-4 lg:grid-cols-3 lg:gap-5">

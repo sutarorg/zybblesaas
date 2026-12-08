@@ -297,7 +297,7 @@ offered for a recording longer than ten minutes. The provider requires it to
 be at least as long as the shortest clip asked for, which the form's schema
 enforces.
 
-`toProviderRequest()` in `lib/dashboard/clipsdk.ts` is the only place that
+`toProviderRequest()` in `lib/clipsdk/request.ts` is the only place that
 turns the form's `GenerationParams` into the provider's request, and the
 orchestrator stores the parameters verbatim alongside it. A preset is sent
 as a preset; a customised style is sent as the full style. There is no
@@ -469,10 +469,14 @@ constants.
 > states that a change applies to jobs started afterwards, never
 > retroactively.
 
-ClipSDK bills on source length, not output count. The public pricing copy in
-`content/pricing.ts` previously said cost scaled with "the number of clips you
-generate"; that sentence has been corrected so the marketing site and the
-in-product estimator agree.
+ClipSDK bills a job on the greater of two figures: the source minutes and the
+total minutes of the clips returned. Inside the standard envelope (at most
+1920×1080, 60 fps and a normal bitrate) both are one credit per minute, so
+the number of clips only matters when the clips add up to more than the
+source; an elevated source bills clip minutes at the higher rate. The public
+copy in `content/pricing.ts`, `content/pages/*`, the marketing pages and the
+articles says the same, so the marketing site and the in-product estimator
+agree. `estimateJob` in `lib/clipsdk/billing.ts` is the one implementation.
 
 ---
 
@@ -577,15 +581,16 @@ panel that sends a message to the team. It is a form, not a chat: the copy
 says "We reply by email. There is no live chat." — there is no agent on the
 other end, and a typing indicator would be a lie.
 
-`POST /api/support` takes `{ message, replyEmail?, pagePath? }`. It requires
-an active account, is rate limited to 5 messages per 10 minutes per user,
-validates the reply address, inserts the message into `support_messages`
-(`db/migrations/0016_support_messages.sql`), and emails `CONTACT_INBOX_EMAIL`
-through Resend with `replyTo` set to the customer's address and an
-idempotency key. A message that could be stored but not emailed is still a
-success for the customer — the record is flagged for review. Only when
-neither path worked does the request fail, with a reference and nothing
-else.
+`POST /api/support` takes `{ message, pagePath? }`. It requires an active
+account, is rate limited to 5 messages per 10 minutes per user, inserts the
+message into `support_messages` (`db/migrations/0016_support_messages.sql`),
+and emails `CONTACT_INBOX_EMAIL` through Resend with `replyTo` set to the
+account's own address and an idempotency key. There is no field for a
+different address: the panel has no "Reply to" box, so a message can only
+be answered where the account owner reads. A message that could be stored
+but not emailed is still a success for the customer — the record is flagged
+for review. Only when neither path worked does the request fail, with a
+reference and nothing else.
 
 The success panel shows a reference short enough to quote (the first eight
 characters of the row id, or the server's `XXXX-XXXX`).
@@ -596,17 +601,21 @@ characters of the row id, or the server's `XXXX-XXXX`).
 
 **Buying.** The three packs on `/dashboard/credits` and the "Top up" button
 on `/dashboard/purchases` post to `POST /api/checkout` with a pack slug.
-The server validates the pack against the catalogue, creates a `pending`
-row in `checkout_orders`, asks Dodo Payments for a checkout session and
-returns its URL. If the provider refuses, the row is closed as `failed`
-before the error is returned — an order with no session can never be paid
-and must not sit pending on the customer's list — and the panel shows
-"The payment provider did not accept that request. Nothing was charged."
+So does each pack button on the public site (`PackAction`), for a visitor
+who is signed in; a signed-out visitor is sent to `/signup` first. The
+server validates the pack against the catalogue, creates a `pending` row in
+`checkout_orders`, asks Dodo Payments for a checkout session and returns its
+URL. If the provider refuses, the row is closed as `failed` before the error
+is returned — an order with no session can never be paid and must not sit
+pending on the customer's list — and the panel shows "The payment provider
+did not accept that request. Nothing was charged."
 
-**Returning.** Dodo appends `status`, `payment_id` and `email` to the return
-URL. `CheckoutReturn` treats all three as a hint and polls
-`GET /api/checkout/[orderId]`, which reads the order from the database. It
-never grants credits. The four outcomes read:
+**Returning.** A successful payment returns to
+`/dashboard?order=<id>&from=checkout`, where the same `CheckoutReturn` panel
+waits for the webhook and then refreshes the balance. Dodo appends `status`,
+`payment_id` and `email` to the return URL. `CheckoutReturn` treats all
+three as a hint and polls `GET /api/checkout/[orderId]`, which reads the
+order from the database. It never grants credits. The four outcomes read:
 
 | State | Text |
 | --- | --- |

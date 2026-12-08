@@ -193,7 +193,7 @@ are listed in §15 rather than reported as verified.
 ## 10. Contact email delivery test
 
 **Not run.** No Resend key and no verified sending domain. The implementation
-stores the message, emails `tejassutar.business@gmail.com` through
+stores the message, emails `zybblesupport@gmail.com` through
 `CONTACT_INBOX_EMAIL`, sends the sender an acknowledgement, and reports
 `deliveredToTeam` separately from `received` so a failed send is never
 reported as success.

@@ -31,8 +31,9 @@ import { classifyStoreError } from "@/lib/storage/errors";
  * never returned in a response, for the same reason the contact form does
  * not return it: a published inbox is a spam target.
  *
- * The reply goes to the address on the account unless the customer typed a
- * different one. The message body is never logged.
+ * The reply goes to the address on the account. There is no field for a
+ * different one: a message can only be answered where the account owner
+ * reads. The message body is never logged.
  */
 
 const MAX_MESSAGE = 2000;
@@ -44,8 +45,6 @@ const schema = z.object({
     .trim()
     .min(10, "Give us a little more detail — at least a sentence.")
     .max(MAX_MESSAGE, `That message is longer than ${MAX_MESSAGE} characters.`),
-  /** Defaults to the address on the account. */
-  replyEmail: z.string().trim().max(254).optional(),
   /** Where in the application the message was written from. */
   pagePath: z.string().trim().max(300).optional(),
 });
@@ -77,7 +76,10 @@ export async function POST(request: Request) {
     }
 
     const message = sanitise(parsed.data.message);
-    const replyEmail = sanitise(parsed.data.replyEmail || user.email);
+    // The account's own address, and the only one a reply can go to. A
+    // browser that still sends `replyEmail` (a page cached before the field
+    // was removed) has it ignored rather than refused.
+    const replyEmail = sanitise(user.email);
     const pagePath = parsed.data.pagePath
       ? sanitise(parsed.data.pagePath)
       : null;
@@ -86,7 +88,7 @@ export async function POST(request: Request) {
       return fail(
         400,
         "invalid_request",
-        "Enter an email address we can reply to.",
+        "This account has no email address we can reply to.",
       );
     }
 

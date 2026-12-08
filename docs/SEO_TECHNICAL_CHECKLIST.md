@@ -3,15 +3,18 @@
 Status of every technical item, with how it was verified. Nothing is ticked
 that was not actually checked against the rendered HTML.
 
-Automated by `qa/seo.mjs`, which audits all 39 public routes and fails the run
-on any violation. Last run: **0 problems**.
+The checks below were run against the rendered HTML of the production build.
+The `qa/` scripts named in earlier versions of this file are not in the
+repository, so the route counts in the verification block at the end are
+out of date and the commands there will not run as written.
 
-The five articles added on 8 December 2026 took the public routes to 44. All
-44 were crawled against the production build that day: every one returns 200
-with a unique title and description, a self-referencing canonical, one `<h1>`,
-an `og:image` and `twitter:card`. The figures in the rows below are measured,
-not carried over. `qa/seo.mjs` has not been re-run with the five new routes
-in its list.
+The five articles added on 8 December 2026 took the public routes to 44; the
+five comparison pages added the same day took them to 49. On 8 December 2026
+the nine comparison routes were requested over HTTP against the production
+build — all 200 — and the metadata of all 49 public pages was read from that
+build's own HTML: every one has a unique title and description, a
+self-referencing canonical, one `<h1>`, an `og:image` and `twitter:card`. The
+figures in the rows below are measured, not carried over.
 
 ---
 
@@ -20,9 +23,9 @@ in its list.
 | Item | Status | How |
 | --- | --- | --- |
 | Googlebot not blocked | ✅ | `app/robots.ts` allows `/`; verified in the rendered `robots.txt` |
-| All public pages return HTTP 200 | ✅ | 44/44 routes, crawled 8 December 2026 |
-| Unknown routes return a real 404 | ⚠️ | `/blog/<unknown>` and `/not-a-page` return 404, on the first request. `/compare/<unknown>` still returns a soft 200 (see below) |
-| Content in the server HTML | ✅ | 110 build outputs prerendered; all 44 public routes are `○ (Static)` or `◐ (Partial Prerender)`, none `ƒ` |
+| All public pages return HTTP 200 | ✅ | 49/49 — the 44 earlier routes were crawled on 8 December 2026 and the five new comparison pages were requested the same day; all returned 200 |
+| Unknown routes return a real 404 | ✅ | `/blog/<unknown>` and `/not-a-page` return 404 on the first request. `/compare/<unknown>` now does too: three consecutive requests, each 404 (see below) |
+| Content in the server HTML | ✅ | 113 build outputs prerendered; all 49 public routes are `○ (Static)` or `◐ (Partial Prerender)`, none `ƒ` |
 | `robots.txt` references the sitemap | ✅ | Absolute URL from `metadataBase` |
 | Private app routes disallowed in advance | ✅ | `/app/`, `/api/`, `/account/`, `/billing/`, `/checkout/`, `/login`, `/signup`, `/reset-password` |
 | Private routes excluded from the sitemap | ✅ | Sitemap is generated only from the public content modules |
@@ -51,9 +54,11 @@ Verified on 8 December 2026 against the production build: five unknown slugs,
 each on its first request, returned 404 with `noindex`, in the browser and
 over plain HTTP.
 
-`/compare/[slug]` has no such export and returns a soft 200 for an unknown
-slug, every time. The fix is the same one line, with `slug` as the parameter,
-in `src/app/(marketing)/compare/[slug]/page.tsx`.
+`/compare/[slug]` now sets the same export. Measured on 8 December 2026
+against the production build: `/compare/capcut-alternative` returned 404 on
+three consecutive requests, `/compare/veed` and `/compare/VEED-Alternative`
+returned 404, each answer carried `noindex` and no canonical, and the build no
+longer emits a fallback shell for the route.
 
 ---
 
@@ -62,15 +67,15 @@ in `src/app/(marketing)/compare/[slug]/page.tsx`.
 | Item | Status | How |
 | --- | --- | --- |
 | `metadataBase` set once | ✅ | Root layout, from `NEXT_PUBLIC_SITE_URL` |
-| Unique `<title>` per route | ✅ | 44 unique titles across 44 routes |
+| Unique `<title>` per route | ✅ | 49 unique titles across 49 routes |
 | All titles ≤ 70 characters | ✅ | Longest is 51 characters |
-| Unique meta description per route | ✅ | 44 unique descriptions |
+| Unique meta description per route | ✅ | 49 unique descriptions |
 | Descriptions in range | ✅ | Min 129, max 162 characters |
-| Self-referencing canonical on every route | ✅ | 44/44 |
+| Self-referencing canonical on every route | ✅ | 49/49 |
 | No canonical inherited from a layout | ✅ | Declared per page via `pageMetadata()` |
-| Open Graph title, description, URL, type | ✅ | 44/44; `og:title` and `og:description` equal the page's own, `og:url` equals the canonical |
-| `og:image` on every route | ✅ | 44/44 — re-declared in `pageMetadata()` because a page-level `openGraph` object replaces the parent's |
-| `twitter:card = summary_large_image` | ✅ | 44/44 |
+| Open Graph title, description, URL, type | ✅ | 49/49; `og:title` and `og:description` equal the page's own, `og:url` equals the canonical |
+| `og:image` on every route | ✅ | 49/49 — re-declared in `pageMetadata()` because a page-level `openGraph` object replaces the parent's |
+| `twitter:card = summary_large_image` | ✅ | 49/49 |
 | Article dates in OG | ✅ | `article:published_time` / `article:modified_time` on all 15 articles, from the article's own dates |
 | Static metadata where fixed | ✅ | All non-dynamic routes |
 | `generateMetadata` where data-driven | ✅ | `/blog/[slug]`, `/compare/[slug]` |
@@ -84,9 +89,9 @@ script, emitted server-side.
 
 | Type | Pages | Notes |
 | --- | --- | --- |
-| `Organization` | 44 | Root layout; stable `@id` referenced by everything else |
-| `WebSite` | 44 | Root layout. No `SearchAction` — the sitelinks search box was retired and there is no internal search endpoint |
-| `BreadcrumbList` | 43 | Every page with a visible breadcrumb, and only those: 43 of the 44 public routes; `/` has none |
+| `Organization` | 49 | Root layout; stable `@id` referenced by everything else |
+| `WebSite` | 49 | Root layout. No `SearchAction` — the sitelinks search box was retired and there is no internal search endpoint |
+| `BreadcrumbList` | 48 | Every page with a visible breadcrumb, and only those: 48 of the 49 public routes; `/` has none |
 | `BlogPosting` | 15 | Author and publisher are the Organization |
 | `SoftwareApplication` | 2 | `/` and `/pricing`; `AggregateOffer` over the three real packs |
 
@@ -108,7 +113,7 @@ appear.
 
 | Item | Status | How |
 | --- | --- | --- |
-| Exactly one `<h1>` per page | ✅ | 44/44 in the server HTML; the 15 articles and both indexes also checked at 1280 px and 390 px |
+| Exactly one `<h1>` per page | ✅ | 49/49 in the server HTML; the comparison hub was also checked at 1440 px, 768 px and 390 px, and the eight comparison pages at 1440 px and 390 px |
 | No skipped heading levels | ✅ | Audited; one violation found on `/pricing` and fixed |
 | `<main>` landmark on every page | ✅ | Root layout |
 | Visible breadcrumbs match `BreadcrumbList` | ✅ | Required by Google's structured data policy |
@@ -126,7 +131,7 @@ appear.
 
 | Item | Status | Detail |
 | --- | --- | --- |
-| Static rendering for stable content | ✅ | All 47 build outputs prerendered |
+| Static rendering for stable content | ✅ | All 113 build outputs prerendered |
 | Minimal client JavaScript | ✅ | Six client components site-wide: header, clip carousel, contact form, three calculators, plus two tiny analytics hooks |
 | Responsive images | ✅ | `next/image` with per-breakpoint `sizes` |
 | Lazy loading below the fold | ✅ | Default; `priority` only on the LCP candidate of each page that has one |
@@ -149,7 +154,7 @@ Search Console is the only thing that will confirm it.
 | --- | --- | --- |
 | WCAG AA contrast on all text | ✅ | `qa/contrast.mjs` across all 39 routes: 0 failures, measured against composited painted backgrounds |
 | Interactive targets ≥ 24 × 24 px | ✅ | `qa/interactions.mjs` |
-| No horizontal scroll at any breakpoint | ✅ | 360 / 390 / 430 / 768 / 1024 / 1280 / 1440 |
+| No horizontal scroll at any breakpoint | ✅ | 360 / 390 / 430 / 768 / 1024 / 1280 / 1440. The nine-column table on `/compare` scrolls inside its own focusable region; the page itself measured no overflow at 390, 768 and 1440 px |
 | Reduced motion honoured | ✅ | Verified with the browser preference set |
 | Visible focus on every control | ✅ | Single global `:focus-visible` treatment |
 | Form fields labelled, errors announced | ✅ | Contact form and all three calculators |
@@ -162,7 +167,7 @@ Search Console is the only thing that will confirm it.
 cd /home/user/workspace/zybble
 npx tsc --noEmit                    # 0 errors
 npx eslint src --max-warnings=0     # 0 errors, 0 warnings
-npm run build                       # 47 routes, all prerendered
+npm run build                       # 113 static pages, all prerendered
 
 cd /home/user/workspace
 node qa/seo.mjs                     # 39 routes — 0 problems

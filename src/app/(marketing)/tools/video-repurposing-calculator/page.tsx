@@ -45,8 +45,8 @@ const RULES = [
     body: "Ten five-minute recordings cost 50 credits, not 50 exactly — each is its own job, so each rounds up. For very short recordings, the rounding is most of the cost.",
   },
   {
-    title: "The clip count is free",
-    body: "Asking for twenty clips instead of five does not change the cost. Generate more than you need and choose the best; the only cost is the watching.",
+    title: "More clips, usually no more cost",
+    body: "A job is charged the greater of its source minutes and the total minutes of the clips it returns, so asking for twenty clips instead of five does not change the cost of a standard source unless the clips add up to more than the source. Generate more than you need and choose the best; the only cost is the watching.",
   },
   {
     title: "Nothing expires",
@@ -77,7 +77,7 @@ export default function RepurposingCalculatorPage() {
         eyebrow="Free tool"
         title="What will a publishing schedule"
         accent="actually cost?"
-        lede="Set how many recordings you run a month, how long they are, and how many months you are planning. The calculator works out the credits, the cheapest pack combination and the cost per minute and per clip."
+        lede="Set how many recordings you run a month, how long they are, and how many months you are planning. The calculator works out the credits, the cheapest pack combination and the cost per credit and per clip."
       />
 
       <Section id="calculator" title="Calculate." lede="Everything runs in your browser; nothing is uploaded.">

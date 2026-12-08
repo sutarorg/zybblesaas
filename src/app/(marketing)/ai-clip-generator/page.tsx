@@ -87,7 +87,7 @@ const FAQ = [
   {
     question: "What is the best number of clips to ask for?",
     answer:
-      "More than you will post. The cost does not change, so the question is how much reviewing you are willing to do. For a one-hour recording, ten to fifteen is a sensible request; for a twenty-minute one, five to eight.",
+      "More than you will post. For a standard source the cost does not change unless the clips add up to more than the source, so the question is how much reviewing you are willing to do. For a one-hour recording, ten to fifteen is a sensible request; for a twenty-minute one, five to eight.",
   },
   {
     question: "Should I write a prompt for every job?",
@@ -239,8 +239,9 @@ export default function AiClipGeneratorPage() {
             <Pill tone="violet">Try 2</Pill>
             <h3 className="mt-4 text-xl text-ink">Ask for double</h3>
             <p className="mt-2.5 text-base leading-relaxed text-body">
-              If half the set is unusable, ask for twice as many next time. The
-              cost is the same and the reviewing takes a few more minutes.
+              If half the set is unusable, ask for twice as many next time. For
+              a standard source the cost is the same and the reviewing takes a
+              few more minutes.
             </p>
           </Tile>
           <Tile>

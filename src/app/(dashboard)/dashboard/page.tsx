@@ -17,6 +17,7 @@ import {
   StatCard,
 } from "@/components/dashboard/Primitives";
 import { QueryView } from "@/components/dashboard/QueryView";
+import { CheckoutReturn } from "@/components/dashboard/CheckoutReturn";
 import { GenerationRow, ProjectCard } from "@/components/dashboard/Records";
 import {
   Film,
@@ -49,6 +50,13 @@ export default async function OverviewPage({ searchParams }: PageProps) {
         }
       />
 
+      {/* Read inside its own boundary: this is the one part of the page that
+          depends on the address, and only for a customer coming back from
+          checkout. */}
+      <Suspense fallback={null}>
+        <ReturnSection searchParams={searchParams} />
+      </Suspense>
+
       <Suspense fallback={<SkeletonStats />}>
         <SummarySection searchParams={searchParams} />
       </Suspense>
@@ -62,6 +70,36 @@ export default async function OverviewPage({ searchParams }: PageProps) {
         </Suspense>
       </div>
     </>
+  );
+}
+
+/* ------------------------------------------------------ back from checkout */
+
+/** The last value of a parameter, so a repeated one cannot be spoofed. */
+function last(value: string | string[] | undefined): string | null {
+  if (Array.isArray(value)) return value[value.length - 1] ?? null;
+  return value ?? null;
+}
+
+/**
+ * The confirmation panel for a customer the payment provider has sent back.
+ *
+ * A redirect says a browser arrived; it does not say money moved. The panel
+ * asks the server what the order's state is and waits for the signed webhook
+ * that grants the credits, then refreshes the balance above it.
+ */
+async function ReturnSection({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
+  const params = await searchParams;
+  const orderId = last(params.order);
+  if (!orderId || last(params.from) !== "checkout") return null;
+  if (!/^[0-9a-f-]{36}$/i.test(orderId)) return null;
+
+  return (
+    <CheckoutReturn orderId={orderId} providerStatus={last(params.status)} />
   );
 }
 
@@ -224,7 +262,9 @@ async function RecentProjects({
       >
         {(projects) => (
           <div className="grid gap-4">
-            {projects.slice(0, 3).map((project) => (
+            {/* Two at most. The card is a glance at where things live, and
+                the full list is one click away. */}
+            {projects.slice(0, 2).map((project) => (
               <ProjectCard key={project.id} project={project} />
             ))}
           </div>

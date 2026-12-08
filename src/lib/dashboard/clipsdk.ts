@@ -289,10 +289,13 @@ export function sourceFormatLabel(): string {
  * Importing from a third-party platform relies on ClipSDK's arrangement with
  * that platform, not Zybble's.
  *
- * NOTE FOR THE OWNER: the upload screen accepts these links. Whether Zybble
- * should *market* a YouTube workflow is a separate decision that is still
- * open (docs/ZYBBLE_MASTER_SPEC.md §5, item 11) — no marketing page
- * advertises link import until it is made.
+ * NOTE: the upload screen accepts every link in this list. The owner has
+ * approved mentioning link import in marketing copy (8 December 2026), so the
+ * public pages describe it — the features and help pages, the OpusClip
+ * comparison and the 2short.ai, Submagic and VEED comparisons. That copy
+ * names YouTube, TikTok and Twitch links and direct file links; keep it in
+ * step with this list. A linked video cannot be measured before the job
+ * starts, so `estimateLinkedJob` holds the three-hour maximum.
  */
 export const URL_IMPORT = {
   enabled: true,

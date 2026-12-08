@@ -532,7 +532,7 @@ The domain part must match a verified domain exactly, or delivery returns 403.
 
 1. Deploy and open **/contact**.
 2. Fill in the form and submit.
-3. Check **`tejassutar.business@gmail.com`** — the message should arrive within
+3. Check **`zybblesupport@gmail.com`** — the message should arrive within
    a minute.
 4. Check your own inbox for the acknowledgement.
 5. Check `/admin/contact-submissions`: the row should show **Delivered**.

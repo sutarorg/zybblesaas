@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { pageMetadata } from "@/lib/seo";
 import {
   breadcrumbSchema,
@@ -14,9 +15,9 @@ import {
   pricePerCredit,
 } from "@/content/pricing";
 import { FAQ_ITEMS } from "@/content/faq";
-import { buyCreditsHref, packHref } from "@/content/site";
 import { CREDIT_POLICY, CREDIT_RULES } from "@/lib/dashboard/credits";
-import { ButtonLink } from "@/components/ui/Button";
+import { isSignedIn } from "@/lib/auth/session";
+import { PackAction } from "@/components/marketing/PackAction";
 import {
   Accordion,
   Callout,
@@ -47,7 +48,6 @@ const NEVER_CHARGED = [
   "A seat or team-member fee",
   "An overage for a job that ran over its estimate",
   "A fee to download the clips you generated",
-  "A higher price for more clips from the same recording",
 ];
 
 const PACK_FACTS: Record<string, string> = {
@@ -148,21 +148,19 @@ export default function PricingPage() {
               </div>
 
               <div className="mt-8">
-                <ButtonLink
-                  href={packHref(pack.id)}
+                <PackAction
+                  pack={pack}
                   variant={pack.highlighted ? "primary" : "secondary"}
                   size="lg"
                   className="w-full"
-                >
-                  Buy {pack.credits} credits
-                </ButtonLink>
+                />
               </div>
             </article>
           ))}
         </div>
         <p className="mt-6 text-center text-base text-body">
-          Prices are in US dollars. The cost of a job is shown before you
-          confirm it, and a failed job releases the credits it held.
+          Prices are in US dollars. The estimated cost of a job is shown before
+          you confirm it, and a failed job releases the credits it held.
         </p>
       </Section>
 
@@ -171,7 +169,7 @@ export default function PricingPage() {
         eyebrow="Planner"
         title="How many credits"
         accent="do you actually need?"
-        lede="One credit covers a started minute of source video. Move the first slider to the amount of video you plan to run."
+        lede="One credit covers a started minute of source video, as long as the clips add up to no more than the source. Set the minutes you plan to run and how many recordings that is; the clip count only changes the answer when the clips could add up to more than a recording."
       >
         <PackPlanner />
       </Section>
@@ -224,14 +222,23 @@ export default function PricingPage() {
                   </dd>
                 </div>
                 <div className="flex justify-between gap-4">
-                  <dt className="text-muted">Clips per job</dt>
-                  <dd className="font-medium tabular-nums text-ink">No effect</dd>
+                  <dt className="text-muted">Clip minutes</dt>
+                  <dd className="font-medium text-ink">
+                    Counted only if they cost more than the source
+                  </dd>
                 </div>
               </dl>
               <p className="mt-5 text-sm leading-relaxed text-muted">
-                A 61-second video costs 2 credits. A 42-minute video costs 42.
-                A source longer than three hours is billed only for the three
-                hours that are processed.
+                A job costs the greater of its source minutes and the total
+                minutes of the clips it returns. For a standard source — 1080p
+                or lower, 60 fps or lower and a normal bitrate — both are one
+                credit per minute, so the number of clips only matters when the
+                clips add up to more than the source. A source above 1080p,
+                above 60 fps or at a high bitrate bills clip minutes at a
+                higher rate. A 61-second video costs 2 credits. A 42-minute
+                video costs 42, as long as its clips add up to no more than 42
+                minutes. A source longer than three hours is billed only for
+                the three hours that are processed.
               </p>
             </Tile>
           </div>
@@ -322,13 +329,32 @@ export default function PricingPage() {
         />
       </Section>
 
-      <CtaBand
-        title="Buy once."
-        accent="Use it whenever you like."
-        body="The Starter pack is $9 for 100 credits — enough for a hundred minutes of source video, with the complete product included."
-        primary={{ label: "Buy credits", href: buyCreditsHref }}
-        secondary={{ label: "Estimate your credits", href: "#planner" }}
-      />
+      {/* No pack is named here, so a signed-in visitor is sent to the credits
+          page — the same three packs, each with its own checkout button. The
+          session is read inside the boundary so the page stays static. */}
+      <Suspense fallback={<CreditsBand href="/signup" />}>
+        <SignedInCreditsBand />
+      </Suspense>
     </>
+  );
+}
+
+async function SignedInCreditsBand() {
+  return (
+    <CreditsBand
+      href={(await isSignedIn()) ? "/dashboard/credits#top-up" : "/signup"}
+    />
+  );
+}
+
+function CreditsBand({ href }: { href: string }) {
+  return (
+    <CtaBand
+      title="Buy once."
+      accent="Use it whenever you like."
+      body="The Starter pack is $9 for 100 credits — enough for a hundred minutes of source video, with the complete product included."
+      primary={{ label: "Buy credits", href }}
+      secondary={{ label: "Estimate your credits", href: "#planner" }}
+    />
   );
 }

@@ -1,14 +1,24 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
+  CAPTION_BASE_HEIGHT,
   CAPTION_TIMING,
+  CaptionStage,
   captionTimeline,
   loopShare,
+  TILE_CAPTION_SCALE,
   WORDS,
   type CaptionPage,
   type CaptionWord,
 } from "@/components/dashboard/upload/preview";
+import {
+  CAPTION_PRESET_STYLES,
+  CLIPSDK,
+  type CaptionPreset,
+} from "@/lib/dashboard/clipsdk";
 
 /**
  * The caption preview's motion.
@@ -385,5 +395,78 @@ describe("caption preview timing", () => {
     expect(still).toMatch(
       /\.zy-cap-word\s*\{[^}]*display:\s*inline-block/,
     );
+  });
+});
+
+describe("the caption a preset tile draws", () => {
+  /** The two limits the renderer puts on the type, in container units. */
+  function limits(markup: string): { height: number; width: number } {
+    const match = /font-size:\s*min\(([\d.]+)cqh,\s*([\d.]+)cqw\)/.exec(markup);
+    if (!match) throw new Error(`No caption size in: ${markup}`);
+    return { height: Number(match[1]), width: Number(match[2]) };
+  }
+
+  /** The gutter at each side of the stage, as a share of the frame's width. */
+  function gutter(markup: string): number {
+    const match = /padding-inline:\s*([\d.]+)%/.exec(markup);
+    if (!match) throw new Error(`No gutter in: ${markup}`);
+    return Number(match[1]) / 100;
+  }
+
+  function stage(preset: CaptionPreset, scale?: number): string {
+    return renderToStaticMarkup(
+      createElement(CaptionStage, {
+        preset,
+        style: CAPTION_PRESET_STYLES[preset],
+        scale,
+      }),
+    );
+  }
+
+  // A tile's frame is 4:5, so for a frame W wide the stage is 1.25W tall and
+  // its content is W less the two gutters. What the browser draws is the
+  // smaller of the two limits, in units of W.
+  const FRAME_HEIGHT = 1.25;
+  function drawn(markup: string): number {
+    const { height, width } = limits(markup);
+    return Math.min(
+      (height / 100) * FRAME_HEIGHT,
+      (width / 100) * (1 - 2 * gutter(markup)),
+    );
+  }
+
+  it("leaves the sample clip's caption at the size the clip will carry", () => {
+    for (const preset of CLIPSDK.captionPresets) {
+      const markup = stage(preset.value);
+      expect(gutter(markup)).toBe(0.06);
+      expect(limits(markup).height).toBeCloseTo(
+        CAPTION_PRESET_STYLES[preset.value].size * CAPTION_BASE_HEIGHT,
+        3,
+      );
+    }
+  });
+
+  it("draws every tile's caption larger, and keeps the line inside the frame", () => {
+    for (const preset of CLIPSDK.captionPresets) {
+      const sample = stage(preset.value);
+      const tile = stage(preset.value, TILE_CAPTION_SCALE);
+
+      // Both limits move with the scale, so what is drawn is larger by a
+      // visible margin — whichever of the two is the one that binds.
+      expect(limits(tile).height).toBeCloseTo(
+        limits(sample).height * TILE_CAPTION_SCALE,
+        2,
+      );
+      expect(limits(tile).width).toBeCloseTo(
+        limits(sample).width * TILE_CAPTION_SCALE,
+        2,
+      );
+      expect(drawn(tile) / drawn(sample)).toBeGreaterThan(1.1);
+
+      // The gutter widens with it, so a line fitted to the width still ends
+      // inside the frame rather than being cut off at both edges.
+      expect(gutter(tile)).toBeGreaterThan(gutter(sample));
+      expect(TILE_CAPTION_SCALE * (1 - 2 * gutter(tile))).toBeLessThanOrEqual(1);
+    }
   });
 });

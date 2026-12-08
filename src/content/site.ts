@@ -28,7 +28,7 @@ export const SITE = {
    * contact form delivers to (see `CONTACT.inbox` below), so a message sent
    * either way reaches the same place.
    */
-  supportEmail: "tejassutar.business@gmail.com",
+  supportEmail: "zybblesupport@gmail.com",
 } as const;
 
 /**
@@ -47,41 +47,19 @@ export const CONTACT = {
    * when the form cannot reach Web3Forms. Keep it equal to
    * `SITE.supportEmail` above.
    */
-  inbox: "tejassutar.business@gmail.com",
+  inbox: "zybblesupport@gmail.com",
 } as const;
 
 /**
- * Purchase gate.
+ * Buying credits.
  *
- * `/api/checkout` exists and is correct, but it answers 503 `not_configured`
- * until the payment product ids are set. Until then a pack button must not
- * lead to a checkout that cannot start, and it must not loop between the
- * pricing page and the credits page either. So it goes to the contact form
- * with the pack named, where a person can send a payment link.
- *
- * Flip `checkoutReady` when the product ids are set: every pack button on the
- * site then points at the account's credits page, which is where the purchase
- * is made.
+ * There is no purchase gate here any more. A pack's call to action is
+ * `components/marketing/PackAction.tsx`: it sends a signed-out visitor to
+ * the sign-up page and starts a Dodo Payments checkout for a signed-in one.
+ * `/api/checkout` still answers 503 `not_configured` until the payment
+ * product ids are set in the environment, and the button says so rather than
+ * leading anywhere else.
  */
-export const PAYMENTS = {
-  checkoutReady: false,
-  /** Where a pack button goes once checkout is live. */
-  checkoutHref: "/dashboard/credits",
-  /** Where it goes until then. */
-  fallbackHref: "/contact?intent=purchase",
-} as const;
-
-/** Destination of a "Buy N credits" button. */
-export function packHref(packId: string): string {
-  return PAYMENTS.checkoutReady
-    ? PAYMENTS.checkoutHref
-    : `${PAYMENTS.fallbackHref}&pack=${packId}`;
-}
-
-/** Destination of a generic "Buy credits" call to action. */
-export const buyCreditsHref = PAYMENTS.checkoutReady
-  ? PAYMENTS.checkoutHref
-  : PAYMENTS.fallbackHref;
 
 /**
  * Capability gate.

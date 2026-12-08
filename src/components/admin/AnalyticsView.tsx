@@ -152,7 +152,7 @@ export function AnalyticsView() {
             ],
             [
               "Processing cost per clip",
-              "The provider bills on source length, not clip count, so a per-clip figure would be a derived number presented as a measurement.",
+              "The provider bills a job on the greater of its source minutes and its clip minutes, so a per-clip figure would be a derived number presented as a measurement.",
             ],
           ].map(([title, detail]) => (
             <li key={title} className="flex gap-2.5">
