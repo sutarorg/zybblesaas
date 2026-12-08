@@ -13,9 +13,8 @@ const CATEGORIES = ["All", "Guide", "Explainer", "Comparison", "Pricing"] as con
  * The blog index.
  *
  * One featured article at full width, then the rest as cards. The category
- * filter is a row of chips rather than a sidebar, because there are four
- * categories and ten articles — a sidebar would give the filter more weight
- * than the writing.
+ * filter is a row of chips rather than a sidebar, because the filter is a
+ * light control and a sidebar would give it more weight than the writing.
  */
 export function ArticleGrid({ articles }: { articles: Article[] }) {
   const [category, setCategory] = useState<(typeof CATEGORIES)[number]>("All");

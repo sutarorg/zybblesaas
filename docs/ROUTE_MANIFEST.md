@@ -1,8 +1,8 @@
 # Route Manifest
 
-All 39 public marketing routes, 6 authentication routes, 13 dashboard
+All 44 public marketing routes, 6 authentication routes, 13 dashboard
 routes, 19 administration routes, 30 route handlers under `/api` and the
-utility outputs. `next build` generates 105 static pages.
+utility outputs. `next build` generates 110 static pages.
 
 Every page under the marketing, dashboard and administration layouts is
 Partial Prerender, because each of those layouts reads the session — the
@@ -17,7 +17,9 @@ added the authentication group. Phase 4 added the dashboard group. Phase 5
 added the administration group.
 
 The 39 public pages were rebuilt in December 2026 at the same URLs, with new
-copy and components. They share one page kit (`src/components/pages/kit.tsx`),
+copy and components; five more blog articles were added on 8 December 2026,
+which is what takes the public total to 44. They share one page kit
+(`src/components/pages/kit.tsx`),
 one set of drawings (`src/components/pages/illustrations.tsx`) and structured
 content in `src/content/pages/` and `src/content/articles/`. The tables below
 describe the pages as they are now.
@@ -56,7 +58,7 @@ and not the others is a bug.
 | `/about` | `About Us` | Learn about Zybble and our mission to help creators and teams turn long recordings into valuable short form video content with AI. | Hero · essay · 4 principles · decisions that shaped the product · what is not on the page · facts · related · CTA |
 | `/blog` | `Blog` | Explore practical advice on AI video clipping, podcast repurposing, short form content creation, automatic captions and efficient video editing workflows. | Hero · category chips · featured article · grid (`#articles`) · CTA |
 | `/contact` | `Contact Us` | Contact the Zybble team for assistance with video uploads, credit packs, AI clip generation, exports, account questions and billing enquiries. | Hero · form (`#write`) · 4 routing topics (`#support`) · FAQ · CTA. `?intent=purchase&pack=<id>` shows the checkout notice and names the pack in the subject line |
-| `/guides` | `Guides` | Explore practical video repurposing guides to upload long recordings, find engaging highlights and create better short form videos. | Hero · 3 reading paths (`#start-here`, `#by-format`, `#choosing-tools`) · CTA |
+| `/guides` | `Guides` | Explore practical video repurposing guides to upload long recordings, find engaging highlights and create better short form videos. | Hero · 4 reading paths (`#start-here`, `#by-format`, `#choosing-tools`, `#after-the-cut`) · CTA |
 | `/tutorials` | `Tutorials` | Learn how to upload recordings, understand generation credits, preview AI clips, customize captions and export finished videos with Zybble. | Hero · 7 interactive tutorials (`#tutorials`) · related · CTA |
 | `/help-center` | `Help Center` | Find answers about getting started, video uploads, generation credits, automatic captions, clip exports, account management and billing. | Hero · search and topic browser (`#browse`): 5 topics, 20 answers · tutorials link · CTA |
 | `/privacy` | `Privacy Policy` | Read how Zybble collects, processes, stores and protects account information, uploaded videos, generated clips and personal data. | Hero · draft notice · 12 sections · sticky TOC |
@@ -126,6 +128,11 @@ FAQ accordion, related reading and `BlogPosting` structured data.
 | `/blog/how-to-repurpose-youtube-videos` | Guide | 9 min |
 | `/blog/how-to-repurpose-webinars` | Guide | 9 min |
 | `/blog/how-to-add-captions-to-short-videos` | Guide | 9 min |
+| `/blog/short-form-video-seo` | Guide | 13 min |
+| `/blog/short-form-video-series` | Guide | 12 min |
+| `/blog/short-form-video-analytics` | Explainer | 13 min |
+| `/blog/multilingual-short-video-localization` | Guide | 13 min |
+| `/blog/product-demo-and-testimonial-videos` | Guide | 14 min |
 | `/blog/best-ai-video-repurposing-tools` | Comparison | 11 min |
 | `/blog/ai-video-repurposing-cost-guide` | Pricing | 11 min |
 
@@ -204,10 +211,17 @@ fetching, and every route will redirect to `/login` once middleware exists.
 | `/dashboard/settings/profile` | `…/settings/profile/page.tsx` | `Profile · Zybble` | Static | Name, email, verification status |
 | `/dashboard/settings/security` | `…/settings/security/page.tsx` | `Security · Zybble` | Static | Password, sessions, account deletion |
 
-The three dynamic routes set `export const instant = false` for the same
-reason `/blog/[slug]` and `/compare/[slug]` do: streaming the shell commits
-a 200 before `notFound()` can run, turning an unknown or unowned id into a
-soft 404. They block instead and keep the correct status code.
+The three dynamic routes set `export const instant = false`: streaming the
+shell commits a 200 before `notFound()` can run, which would turn an unknown
+or unowned id into a soft 404. They block instead and keep the correct status
+code.
+
+`/blog/[slug]` does not use `instant = false`. It sets
+`export const unstable_paramMatching = { slug: "not-found" } as const`, so a
+slug that `generateStaticParams` did not build is a 404 on its first request;
+`instant = false` alone still answered that first request with a 200.
+`/compare/[slug]` has neither export and answers an unknown slug with a soft
+200. See `SEO_TECHNICAL_CHECKLIST.md` for the measurements.
 
 `searchParams` is read inside each page's `<Suspense>` boundary, never at the
 top of the component. Reading it at the top opts the route out of
@@ -332,7 +346,7 @@ cannot drift apart.
 | --- | --- |
 | Each page's `export const metadata` | The 26 static public routes |
 | `COMPARE_META` in `src/content/pages/compare.ts` | The three `/compare/[slug]` pages |
-| `ARTICLE_META` in `src/content/articles/meta.ts` | The ten `/blog/[slug]` pages |
+| `ARTICLE_META` in `src/content/articles/meta.ts` | The fifteen `/blog/[slug]` pages |
 
 The comparison and article entries are separate from the page copy on purpose:
 a change to the title tag does not move the H1 or the lede.

@@ -3,6 +3,7 @@ import { pageMetadata } from "@/lib/seo";
 import { breadcrumbSchema, graph } from "@/lib/schema";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { ARTICLES } from "@/content/articles";
+import { numberWord, numberWordLower } from "@/lib/number-words";
 import { ArticleGrid } from "@/components/pages/ArticleGrid";
 import { CtaBand, PageHero, Section } from "@/components/pages/kit";
 import { CompassIllustration } from "@/components/pages/illustrations";
@@ -36,7 +37,7 @@ export default function BlogIndexPage() {
         eyebrow="Blog"
         title="How to get better clips"
         accent="out of the recordings you already have."
-        lede="Ten guides and explainers, written for people who have to make the decision rather than read the brochure: which moments to cut, how to frame them, what captions to use, and what the tools cost."
+        lede={`${numberWord(ARTICLES.length)} guides and explainers, written for people who have to make the decision rather than read the brochure: which moments to cut, how to frame them, what captions to use, how people find them, and what the tools cost.`}
         actions={[
           { label: "Start with the basics", href: "/blog/how-to-turn-long-videos-into-short-clips" },
           { label: "See the tools", href: "/tools" },
@@ -51,7 +52,7 @@ export default function BlogIndexPage() {
       <CtaBand
         eyebrow="Reading is the cheap part"
         title="One recording will teach you"
-        accent="more than ten guides."
+        accent={`more than ${numberWordLower(ARTICLES.length)} guides.`}
         body="Pick an episode you know well, run it once with the default settings, and see which clips you would have chosen yourself. One credit per started minute of source."
         primary={{ label: "See the packs", href: "/pricing" }}
         secondary={{ label: "Read how it works", href: "/how-it-works" }}

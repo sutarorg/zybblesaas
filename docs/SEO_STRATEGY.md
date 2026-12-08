@@ -67,7 +67,7 @@ the cheapest way to be genuinely useful to someone who has never heard of us.
 │  ├─ /tools/video-aspect-ratio-calculator
 │  ├─ /tools/clip-duration-calculator
 │  └─ /tools/video-repurposing-calculator
-└─ /blog                            10 articles across 4 categories
+└─ /blog                            15 articles across 4 categories
 ```
 
 Every leaf links up to its hub, sideways to two or three genuine neighbours,

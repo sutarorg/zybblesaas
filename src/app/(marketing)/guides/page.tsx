@@ -3,7 +3,8 @@ import Link from "next/link";
 import { pageMetadata } from "@/lib/seo";
 import { breadcrumbSchema, graph } from "@/lib/schema";
 import { JsonLd } from "@/components/seo/JsonLd";
-import { getArticle } from "@/content/articles";
+import { ARTICLES, getArticle } from "@/content/articles";
+import { numberWord, numberWordLower } from "@/lib/number-words";
 import {
   Callout,
   CardGrid,
@@ -99,6 +100,34 @@ const PATHS: Path[] = [
       },
     ],
   },
+  {
+    id: "after-the-cut",
+    eyebrow: "Path 4",
+    title: "After the clip exists",
+    lede: "What happens once the cut is made: being found by search, building a series, reading the numbers, reaching another language, and answering a buyer's questions.",
+    steps: [
+      {
+        slug: "short-form-video-seo",
+        why: "The words people type, and where each platform reads them.",
+      },
+      {
+        slug: "short-form-video-series",
+        why: "Turning several clips from one recording into an order.",
+      },
+      {
+        slug: "short-form-video-analytics",
+        why: "The five numbers that decide the next clip.",
+      },
+      {
+        slug: "multilingual-short-video-localization",
+        why: "Subtitles, burned-in captions and dubbing, with the review step.",
+      },
+      {
+        slug: "product-demo-and-testimonial-videos",
+        why: "One clip per buyer question, with permission and disclosure.",
+      },
+    ],
+  },
 ];
 
 const REFERENCE = [
@@ -140,9 +169,9 @@ export default function GuidesPage() {
           { label: "Guides" },
         ]}
         eyebrow="Guides"
-        title="Ten articles."
-        accent="Three ways through them."
-        lede="A blog is a pile; a guide is a route. These three paths take you through the same ten articles in the order that makes sense for what you are trying to do."
+        title={`${numberWord(ARTICLES.length)} articles.`}
+        accent={`${numberWord(PATHS.length)} ways through them.`}
+        lede={`A blog is a pile; a guide is a route. These ${numberWordLower(PATHS.length)} paths take you through the same ${numberWordLower(ARTICLES.length)} articles in the order that makes sense for what you are trying to do.`}
         actions={[
           { label: "Start with path 1", href: "#start-here" },
           { label: "See every article", href: "/blog" },
@@ -213,8 +242,9 @@ export default function GuidesPage() {
             Each path is a reading order, not a prerequisite list. Path 1 assumes
             nothing. Path 2 assumes you have a recording in mind. Path 3 is for
             the point where the tool works and you are deciding what to pay for
-            it. If you are in a hurry, read the first article of the path that
-            matches your situation and stop there.
+            it. Path 4 is for after the cut: getting the clip found, measured,
+            translated or onto a product page. If you are in a hurry, read the
+            first article of the path that matches your situation and stop there.
           </p>
         </Callout>
       </Section>
@@ -222,7 +252,7 @@ export default function GuidesPage() {
       <CtaBand
         title="Reading is optional."
         accent="One recording is the real tutorial."
-        body="Upload something you know well, leave the settings alone, and compare the clips to the ones you would have chosen. Ten minutes, and it teaches more than ten articles."
+        body={`Upload something you know well, leave the settings alone, and compare the clips to the ones you would have chosen. Ten minutes, and it teaches more than ${numberWordLower(ARTICLES.length)} articles.`}
         primary={{ label: "See the packs", href: "/pricing" }}
         secondary={{ label: "Open the tutorials", href: "/tutorials" }}
       />

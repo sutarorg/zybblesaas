@@ -6,6 +6,13 @@ that was not actually checked against the rendered HTML.
 Automated by `qa/seo.mjs`, which audits all 39 public routes and fails the run
 on any violation. Last run: **0 problems**.
 
+The five articles added on 8 December 2026 took the public routes to 44. All
+44 were crawled against the production build that day: every one returns 200
+with a unique title and description, a self-referencing canonical, one `<h1>`,
+an `og:image` and `twitter:card`. The figures in the rows below are measured,
+not carried over. `qa/seo.mjs` has not been re-run with the five new routes
+in its list.
+
 ---
 
 ## Crawling and indexing
@@ -13,9 +20,9 @@ on any violation. Last run: **0 problems**.
 | Item | Status | How |
 | --- | --- | --- |
 | Googlebot not blocked | ✅ | `app/robots.ts` allows `/`; verified in the rendered `robots.txt` |
-| All public pages return HTTP 200 | ✅ | 39/39 routes, audited |
-| Unknown routes return a real 404 | ✅ | `/blog/nope`, `/compare/nope-alternative`, `/not-a-page` all return 404 — not a soft 200 |
-| Content in the server HTML | ✅ | 47 routes prerendered; `next build` reports `○ (Static)` for every one |
+| All public pages return HTTP 200 | ✅ | 44/44 routes, crawled 8 December 2026 |
+| Unknown routes return a real 404 | ⚠️ | `/blog/<unknown>` and `/not-a-page` return 404, on the first request. `/compare/<unknown>` still returns a soft 200 (see below) |
+| Content in the server HTML | ✅ | 110 build outputs prerendered; all 44 public routes are `○ (Static)` or `◐ (Partial Prerender)`, none `ƒ` |
 | `robots.txt` references the sitemap | ✅ | Absolute URL from `metadataBase` |
 | Private app routes disallowed in advance | ✅ | `/app/`, `/api/`, `/account/`, `/billing/`, `/checkout/`, `/login`, `/signup`, `/reset-password` |
 | Private routes excluded from the sitemap | ✅ | Sitemap is generated only from the public content modules |
@@ -25,9 +32,28 @@ on any violation. Last run: **0 problems**.
 Cache Components with Partial Prefetching asks for `params` to be awaited
 inside `<Suspense>`. Doing that streams the response, so the 200 status is
 committed before `notFound()` runs — every unknown slug became a soft 404.
-Both dynamic segments therefore export `instant = false`, which accepts a
-blocking render and keeps the correct status code. Every real slug is
-prerendered by `generateStaticParams`, so nothing is lost.
+
+`/blog/[slug]` closes the parameter instead:
+
+```ts
+export const unstable_paramMatching = { slug: "not-found" } as const;
+```
+
+A slug that `generateStaticParams` did not build is answered with a 404 before
+the page runs. Two things that look like the fix are not: `instant = false`
+still answers the first request to an unknown slug from the route's empty
+prerendered shell with a 200 (only the second request returns 404), and
+`dynamicParams = false` is rejected at build time under `cacheComponents`.
+The export is `unstable_` in Next 16.4; if a later version renames it the build
+fails loudly and the line comes out.
+
+Verified on 8 December 2026 against the production build: five unknown slugs,
+each on its first request, returned 404 with `noindex`, in the browser and
+over plain HTTP.
+
+`/compare/[slug]` has no such export and returns a soft 200 for an unknown
+slug, every time. The fix is the same one line, with `slug` as the parameter,
+in `src/app/(marketing)/compare/[slug]/page.tsx`.
 
 ---
 
@@ -36,16 +62,16 @@ prerendered by `generateStaticParams`, so nothing is lost.
 | Item | Status | How |
 | --- | --- | --- |
 | `metadataBase` set once | ✅ | Root layout, from `NEXT_PUBLIC_SITE_URL` |
-| Unique `<title>` per route | ✅ | 39 unique titles across 39 routes |
-| All titles ≤ 70 characters | ✅ | Audited |
-| Unique meta description per route | ✅ | 39 unique descriptions |
-| Descriptions in range | ✅ | Min 101, max 178 characters |
-| Self-referencing canonical on every route | ✅ | 39/39 |
+| Unique `<title>` per route | ✅ | 44 unique titles across 44 routes |
+| All titles ≤ 70 characters | ✅ | Longest is 51 characters |
+| Unique meta description per route | ✅ | 44 unique descriptions |
+| Descriptions in range | ✅ | Min 129, max 162 characters |
+| Self-referencing canonical on every route | ✅ | 44/44 |
 | No canonical inherited from a layout | ✅ | Declared per page via `pageMetadata()` |
-| Open Graph title, description, URL, type | ✅ | 39/39 |
-| `og:image` on every route | ✅ | 39/39 — re-declared in `pageMetadata()` because a page-level `openGraph` object replaces the parent's |
-| `twitter:card = summary_large_image` | ✅ | 39/39 |
-| Article dates in OG | ✅ | `publishedTime` / `modifiedTime` on all 10 articles |
+| Open Graph title, description, URL, type | ✅ | 44/44; `og:title` and `og:description` equal the page's own, `og:url` equals the canonical |
+| `og:image` on every route | ✅ | 44/44 — re-declared in `pageMetadata()` because a page-level `openGraph` object replaces the parent's |
+| `twitter:card = summary_large_image` | ✅ | 44/44 |
+| Article dates in OG | ✅ | `article:published_time` / `article:modified_time` on all 15 articles, from the article's own dates |
 | Static metadata where fixed | ✅ | All non-dynamic routes |
 | `generateMetadata` where data-driven | ✅ | `/blog/[slug]`, `/compare/[slug]` |
 
@@ -58,11 +84,11 @@ script, emitted server-side.
 
 | Type | Pages | Notes |
 | --- | --- | --- |
-| `Organization` | 39 | Root layout; stable `@id` referenced by everything else |
-| `WebSite` | 39 | Root layout. No `SearchAction` — the sitelinks search box was retired and there is no internal search endpoint |
-| `BreadcrumbList` | 26 | Every page with a visible breadcrumb, and only those |
-| `BlogPosting` | 10 | Author and publisher are the Organization |
-| `SoftwareApplication` | 4 | `AggregateOffer` over the three real packs |
+| `Organization` | 44 | Root layout; stable `@id` referenced by everything else |
+| `WebSite` | 44 | Root layout. No `SearchAction` — the sitelinks search box was retired and there is no internal search endpoint |
+| `BreadcrumbList` | 43 | Every page with a visible breadcrumb, and only those: 43 of the 44 public routes; `/` has none |
+| `BlogPosting` | 15 | Author and publisher are the Organization |
+| `SoftwareApplication` | 2 | `/` and `/pricing`; `AggregateOffer` over the three real packs |
 
 ### Deliberately absent
 
@@ -82,7 +108,7 @@ appear.
 
 | Item | Status | How |
 | --- | --- | --- |
-| Exactly one `<h1>` per page | ✅ | 39/39, at every breakpoint tested |
+| Exactly one `<h1>` per page | ✅ | 44/44 in the server HTML; the 15 articles and both indexes also checked at 1280 px and 390 px |
 | No skipped heading levels | ✅ | Audited; one violation found on `/pricing` and fixed |
 | `<main>` landmark on every page | ✅ | Root layout |
 | Visible breadcrumbs match `BreadcrumbList` | ✅ | Required by Google's structured data policy |

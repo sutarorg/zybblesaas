@@ -7,6 +7,11 @@ import convertInterviewsIntoShortVideos from "./convert-interviews-into-short-vi
 import howToRepurposeYoutubeVideos from "./how-to-repurpose-youtube-videos";
 import howToRepurposeWebinars from "./how-to-repurpose-webinars";
 import howToAddCaptionsToShortVideos from "./how-to-add-captions-to-short-videos";
+import shortFormVideoSeo from "./short-form-video-seo";
+import shortFormVideoSeries from "./short-form-video-series";
+import shortFormVideoAnalytics from "./short-form-video-analytics";
+import multilingualShortVideoLocalization from "./multilingual-short-video-localization";
+import productDemoAndTestimonialVideos from "./product-demo-and-testimonial-videos";
 import bestAiVideoRepurposingTools from "./best-ai-video-repurposing-tools";
 import aiVideoRepurposingCostGuide from "./ai-video-repurposing-cost-guide";
 
@@ -14,7 +19,8 @@ import aiVideoRepurposingCostGuide from "./ai-video-repurposing-cost-guide";
  * The article registry.
  *
  * Order is editorial: the general guide first, the explainer second, then the
- * format-specific guides, then the comparison and the cost guide.
+ * format-specific guides, then the topic guides (search, series, analytics,
+ * languages, product clips), then the comparison and the cost guide.
  */
 export const ARTICLES: Article[] = [
   howToTurnLongVideosIntoShortClips,
@@ -25,6 +31,11 @@ export const ARTICLES: Article[] = [
   howToRepurposeYoutubeVideos,
   howToRepurposeWebinars,
   howToAddCaptionsToShortVideos,
+  shortFormVideoSeo,
+  shortFormVideoSeries,
+  shortFormVideoAnalytics,
+  multilingualShortVideoLocalization,
+  productDemoAndTestimonialVideos,
   bestAiVideoRepurposingTools,
   aiVideoRepurposingCostGuide,
 ];

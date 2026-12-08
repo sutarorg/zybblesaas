@@ -33,6 +33,20 @@ export function generateStaticParams(): Params[] {
   return ARTICLE_SLUGS.map((slug) => ({ slug }));
 }
 
+/**
+ * The registry is the whole set: a slug that `generateStaticParams` did not
+ * build is not an article, and is answered with a 404 before the page runs.
+ *
+ * Without this the route falls back to rendering an unknown slug, and with
+ * Partial Prefetching that fallback is answered from an empty prerendered
+ * shell which commits a 200 before `notFound()` can run: the first request
+ * to an unknown slug is a soft 404, and only the second returns 404.
+ * `dynamicParams = false` is rejected under `cacheComponents`, and
+ * `instant = false` does not change the first response, so this is the
+ * config that does. It is `unstable_` in Next 16.4.
+ */
+export const unstable_paramMatching = { slug: "not-found" } as const;
+
 export async function generateMetadata({
   params,
 }: {
@@ -48,6 +62,8 @@ export async function generateMetadata({
     keywords: meta?.keywords,
     path: `/blog/${article.slug}`,
     ogType: "article",
+    publishedTime: article.published,
+    modifiedTime: article.updated,
   });
 }
 
