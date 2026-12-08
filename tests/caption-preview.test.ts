@@ -4,17 +4,21 @@ import { describe, expect, it } from "vitest";
 import {
   CAPTION_TIMING,
   captionTimeline,
+  loopShare,
   WORDS,
+  type CaptionPage,
+  type CaptionWord,
 } from "@/components/dashboard/upload/preview";
 
 /**
  * The caption preview's motion.
  *
- * The renderer (`preview.tsx`) owns the timing in seconds; the keyframes
- * live in `app/globals.css`, where keyframe selectors must be literal
- * percentages. Nothing but this test keeps the two in step, so a change to
- * either one alone fails here rather than producing a preview whose pages
- * overlap, or whose last word is still on screen when the first returns.
+ * The renderer (`preview.tsx`) owns the timing in seconds and hands each
+ * page and word its moments as shares of one loop. The stylesheet
+ * (`app/globals.css`) runs the clock and works out what is on screen from
+ * it. Nothing but this test keeps the two in step, so a change to either one
+ * alone fails here rather than producing a preview whose pages overlap, whose
+ * words show before they are spoken, or that goes dark after one loop.
  */
 
 const css = readFileSync(
@@ -24,9 +28,22 @@ const css = readFileSync(
 
 /** The keyframe selectors of one `@keyframes` block, in source order. */
 function selectors(name: string): number[] {
-  const block = new RegExp(`@keyframes ${name}\\s*\\{([\\s\\S]*?)\\n\\}`).exec(css);
-  if (!block) throw new Error(`No @keyframes ${name} in globals.css`);
-  return [...block[1].matchAll(/^\s*([\d.]+)%/gm)].map((match) =>
+  const at = css.indexOf(`@keyframes ${name}`);
+  if (at === -1) throw new Error(`No @keyframes ${name} in globals.css`);
+  const open = css.indexOf("{", at);
+  let depth = 0;
+  let end = css.length;
+  for (let i = open; i < css.length; i += 1) {
+    if (css[i] === "{") depth += 1;
+    else if (css[i] === "}") {
+      depth -= 1;
+      if (depth === 0) {
+        end = i;
+        break;
+      }
+    }
+  }
+  return [...css.slice(open, end).matchAll(/^\s*([\d.]+)%/gm)].map((match) =>
     Number(match[1]),
   );
 }
@@ -49,10 +66,57 @@ function mediaBlock(query: string, selector: string): string {
   throw new Error("Unbalanced @media block");
 }
 
-/** One decimal place, the precision the stylesheet is written at. */
-function percent(seconds: number): number {
-  return Math.round((seconds / CAPTION_TIMING.cycle) * 1000) / 10;
+/** The declarations of the `.zy-cap` rule itself. */
+function captionRule(): string {
+  const block = /\.zy-cap\s*\{([^}]*)\}/.exec(css);
+  if (!block) throw new Error("No .zy-cap rule in globals.css");
+  return block[1];
 }
+
+/** A custom property declared on `.zy-cap`. */
+function declared(name: string): string {
+  const match = new RegExp(`${name}:\\s*([^;]+);`).exec(captionRule());
+  if (!match) throw new Error(`No ${name} on .zy-cap in globals.css`);
+  return match[1].trim();
+}
+
+/** The declarations of the first rule for `selector` inside `block`. */
+function rule(block: string, selector: string, skip = 0): string {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const pattern = new RegExp(`(?<![\\w-])${escaped}\\s*\\{([^}]*)\\}`, "g");
+  const matches = [...block.matchAll(pattern)];
+  const match = matches[skip];
+  if (!match) throw new Error(`No ${selector} rule #${skip + 1}`);
+  return match[1];
+}
+
+/** The class the renderer puts on a caption whose browser can run the clock. */
+const CLOCK = ".zy-cap--clock";
+
+const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
+
+/** The stylesheet's timing, read once: the numbers the browser computes with. */
+const ENTER = Number(declared("--zy-cap-enter"));
+const EXIT = Number(declared("--zy-cap-exit"));
+
+/**
+ * What the stylesheet computes, mirrored: the same formulas over the same
+ * numbers, so the properties asserted below are the ones the browser draws.
+ * `clock` is what `--zy-cap-t` reads at a moment, 0 to 1.
+ */
+function wordOpacity(clock: number, word: CaptionWord): number {
+  return clamp01((clock - Number(loopShare(word.at))) / ENTER);
+}
+
+function pageOpacity(clock: number, page: CaptionPage): number {
+  const q = clamp01((Number(loopShare(page.out)) - clock) / EXIT);
+  const r = clamp01((clock - Number(loopShare(page.start))) * 1000);
+  return Math.min(q, r);
+}
+
+/** The clock at `seconds`, on whichever loop that is. */
+const clockAt = (seconds: number) =>
+  (seconds % CAPTION_TIMING.cycle) / CAPTION_TIMING.cycle;
 
 describe("caption preview timing", () => {
   const t = CAPTION_TIMING;
@@ -61,44 +125,161 @@ describe("caption preview timing", () => {
     expect(WORDS.length).toBe(7);
   });
 
-  it("the reveal and exit keyframes match the constants", () => {
-    expect(selectors("zy-cap-in")).toEqual([0, percent(t.enter), 100]);
-    expect(selectors("zy-cap-out")).toEqual([0, percent(t.exit), 100]);
-    expect(selectors("zy-cap-flicker")).toEqual([
-      0,
-      percent(t.flickerOn),
-      percent(t.flickerDip),
-      percent(t.enter),
-      100,
-    ]);
+  it("the stylesheet's constants are these seconds, as shares of the loop", () => {
+    expect(declared("--zy-cap-cycle")).toBe(`${t.cycle}s`);
+    expect(Number(declared("--zy-cap-enter"))).toBe(Number(loopShare(t.enter)));
+    expect(Number(declared("--zy-cap-exit"))).toBe(Number(loopShare(t.exit)));
+    expect(Number(declared("--zy-cap-step"))).toBe(Number(loopShare(t.step)));
+    expect(Number(declared("--zy-cap-settle"))).toBe(
+      Number(loopShare(t.settle)),
+    );
+    expect(Number(declared("--zy-cap-flicker-on"))).toBe(
+      Number(loopShare(t.flickerOn)),
+    );
+    expect(Number(declared("--zy-cap-flicker-dip"))).toBe(
+      Number(loopShare(t.flickerDip)),
+    );
     // The dip is a blink, not a second fade: it sits inside the fade-in.
     expect(t.flickerOn).toBeLessThan(t.flickerDip);
     expect(t.flickerDip).toBeLessThan(t.enter);
   });
 
-  it("the word being spoken is highlighted for one step", () => {
-    expect(selectors("zy-cap-active")).toEqual([
-      0,
-      percent(t.step),
-      percent(t.step + t.settle),
-      100,
-    ]);
-    expect(selectors("zy-cap-active-box")).toEqual(
-      selectors("zy-cap-active"),
+  it("the loop is one clock, and every page and word reads it", () => {
+    // A registered number, so it can be animated; inherited, so that one
+    // clock on the caption drives every page and word — including the ones
+    // a change of words per line adds halfway through a loop.
+    expect(css).toMatch(
+      /@property --zy-cap-t\s*\{[^}]*syntax:\s*"<number>"[^}]*inherits:\s*true/,
     );
+    expect(selectors("zy-cap-clock")).toEqual([0, 100]);
+    // One animation for the whole caption — no per-word or per-page
+    // keyframes, which is what used to hide a caption after its first loop.
+    expect(
+      [...css.matchAll(/@keyframes (zy-cap-[\w-]+)/g)].map((match) => match[1]),
+    ).toEqual(["zy-cap-clock"]);
+
+    const motion = mediaBlock(
+      "prefers-reduced-motion: no-preference",
+      `${CLOCK} .zy-cap-page {`,
+    );
+    // Only the caption is animated; the pages and words read its clock.
+    expect(motion).toMatch(
+      /\.zy-cap\.zy-cap--clock\s*\{[^}]*animation:\s*zy-cap-clock var\(--zy-cap-cycle\) linear infinite/,
+    );
+    expect([...motion.matchAll(/animation:/g)]).toHaveLength(1);
+    // A word's opacity is a function of the clock and the word's own moment;
+    // a page's is a function of the clock and the page's start and exit.
+    const page = rule(motion, `${CLOCK} .zy-cap-page`);
+    const word = rule(motion, `${CLOCK} .zy-cap-word`);
+    for (const part of [
+      "--zy-cap-t",
+      "--zy-cap-out",
+      "--zy-cap-exit",
+      "--zy-cap-start",
+    ]) {
+      expect(page).toContain(`var(${part})`);
+    }
+    expect(page).toMatch(/opacity:\s*min\(/);
+    for (const part of ["--zy-cap-t", "--zy-cap-in", "--zy-cap-enter"]) {
+      expect(word).toContain(`var(${part})`);
+    }
+    expect(word).toMatch(/opacity:\s*var\(--zy-cap-p\)/);
   });
 
-  it("on a page of one word, the word stays highlighted until it leaves", () => {
-    const page = captionTimeline(WORDS, 1)[0];
-    expect(selectors("zy-cap-active-one")).toEqual([
-      0,
-      percent(page.out),
-      percent(page.out + t.settle),
-      100,
-    ]);
-    expect(selectors("zy-cap-active-box-one")).toEqual(
-      selectors("zy-cap-active-one"),
+  it("a word is hidden until it is spoken, on every loop", () => {
+    for (let maxWords = 1; maxWords <= 8; maxWords += 1) {
+      const pages = captionTimeline(WORDS, maxWords);
+      // Two loops, a hundredth of a second at a time.
+      for (let step = 0; step <= 1400; step += 1) {
+        const seconds = step / 100;
+        const clock = clockAt(seconds);
+        const onScreen = pages.filter((page) => pageOpacity(clock, page) > 0);
+
+        // Never two pages at once, and never a page in the beat between two.
+        expect(onScreen.length).toBeLessThanOrEqual(1);
+        for (const page of onScreen) {
+          expect(seconds % t.cycle).toBeGreaterThanOrEqual(page.start - 1e-9);
+          expect(seconds % t.cycle).toBeLessThan(page.out + t.exit + 1e-9);
+          for (const word of page.words) {
+            const opacity = wordOpacity(clock, word);
+            // Nothing of a word shows before its own moment...
+            if (opacity > 0) {
+              expect(seconds % t.cycle).toBeGreaterThanOrEqual(word.at - 1e-9);
+            }
+            // ...and it is all there by `enter` later.
+            if (seconds % t.cycle >= word.at + t.enter + 1e-9) {
+              expect(opacity).toBe(1);
+            }
+          }
+        }
+
+        // Every loop is the same as the first: this is the property a
+        // keyframe animation with a delay could not give.
+        const again = pages.filter(
+          (page) => pageOpacity(clockAt(seconds + t.cycle), page) > 0,
+        );
+        expect(again).toEqual(onScreen);
+      }
+    }
+  });
+
+  it("the neon tube catches, dips and settles", () => {
+    const [page] = captionTimeline(WORDS, 3);
+    const word = page.words[0];
+    const on = Number(declared("--zy-cap-flicker-on"));
+    const dip = Number(declared("--zy-cap-flicker-dip"));
+    const enter = Number(declared("--zy-cap-enter"));
+    const at = Number(loopShare(word.at));
+    // The stylesheet's formula: the tube is fully on by `flickerOn`, dips to
+    // a fifth at `flickerDip`, and is steady again by `enter`.
+    const tube = (clock: number) => {
+      const d = clamp01(
+        Math.min(
+          (clock - at - on) / (dip - on),
+          1 - (clock - at - dip) / (enter - dip),
+        ),
+      );
+      return clamp01((clock - at) / on) * (1 - 0.8 * d);
+    };
+    expect(tube(at)).toBe(0);
+    expect(tube(at + on)).toBeCloseTo(1, 5);
+    expect(tube(at + dip)).toBeCloseTo(0.2, 5);
+    expect(tube(at + enter)).toBeCloseTo(1, 5);
+    expect(tube(at + enter + 0.5)).toBe(1);
+  });
+
+  it("the word being spoken is highlighted for one step, then settles", () => {
+    const motion = mediaBlock(
+      "prefers-reduced-motion: no-preference",
+      `${CLOCK} .zy-cap-word {`,
     );
+    const active = rule(motion, `${CLOCK} .zy-cap-word--active`);
+    // The highlight holds from the word's moment for one step, and settles
+    // over `settle`: h falls from 1 to 0 across that window.
+    expect(active).toContain(
+      "--zy-cap-hold: calc(var(--zy-cap-in) + var(--zy-cap-step))",
+    );
+    expect(active).toContain("var(--zy-cap-settle)");
+    expect(active).toMatch(/color:\s*color-mix\(/);
+
+    const [page] = captionTimeline(WORDS, 3);
+    const word = page.words[1];
+    const at = Number(loopShare(word.at));
+    const step = Number(declared("--zy-cap-step"));
+    const settle = Number(declared("--zy-cap-settle"));
+    const h = (clock: number) => clamp01(1 - (clock - at - step) / settle);
+    expect(h(at)).toBe(1);
+    expect(h(at + step)).toBe(1);
+    expect(h(at + step + settle / 2)).toBeCloseTo(0.5, 5);
+    expect(h(at + step + settle)).toBeCloseTo(0, 10);
+    expect(h(at + step + settle + 0.01)).toBe(0);
+
+    // On a page of one word it holds until the page leaves instead.
+    const single = rule(
+      motion,
+      `${CLOCK} .zy-cap-word--one.zy-cap-word--active`,
+    );
+    expect(single).toContain("--zy-cap-hold: var(--zy-cap-out)");
   });
 
   it("every page is readable, and no two pages are on screen together", () => {
@@ -148,16 +329,38 @@ describe("caption preview timing", () => {
     }
   });
 
-  it("animates only when motion is allowed", () => {
+  it("animates only when motion is allowed and the browser can run the clock", () => {
     const motion = mediaBlock(
       "prefers-reduced-motion: no-preference",
-      ".zy-cap-word {",
+      `${CLOCK} .zy-cap-word {`,
     );
-    expect(motion).toMatch(/\.zy-cap-word\s*\{[^}]*animation-name:/);
-    expect(motion).toMatch(/\.zy-cap-page\s*\{[^}]*grid-area:\s*1\s*\/\s*1/);
-    // Outside that block there is no caption animation at all: without
-    // motion the caption is the whole sentence, a page per line.
-    const outside = css.replace(motion, "");
-    expect(outside).not.toMatch(/\.zy-cap[^{]*\{[^}]*animation/);
+    expect(motion).toMatch(
+      /\.zy-cap\.zy-cap--clock\s*\{[^}]*animation:/,
+    );
+    expect(motion).toMatch(
+      /\.zy-cap--clock \.zy-cap-page\s*\{[^}]*grid-area:\s*1\s*\/\s*1/,
+    );
+
+    // Every rule that reads the clock is written under `zy-cap--clock`, the
+    // class the renderer adds only where a registered custom property can be
+    // animated. Without it — as without motion — nothing is hidden and the
+    // caption is the whole sentence, a page per line.
+    const selectors = [
+      ...motion
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .matchAll(/(?:^|\})\s*([^@{}]+?)\s*\{/g),
+    ].map((match) => match[1].trim());
+    expect(selectors.length).toBeGreaterThanOrEqual(7);
+    for (const selector of selectors) {
+      expect(selector.startsWith(".zy-cap")).toBe(true);
+      expect(selector).toContain("--clock");
+    }
+    const still = css.replace(motion, "");
+    expect(still).not.toMatch(/\.zy-cap[^{]*\{[^}]*animation/);
+    expect(still).not.toMatch(/\.zy-cap[^{]*\{[^}]*opacity:\s*0/);
+    // A word is an inline block so that it can be transformed.
+    expect(still).toMatch(
+      /\.zy-cap-word\s*\{[^}]*display:\s*inline-block/,
+    );
   });
 });
