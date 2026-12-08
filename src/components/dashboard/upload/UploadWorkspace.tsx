@@ -37,7 +37,7 @@ import { useTopUp } from "../TopUpModal";
 import { Dropzone, type SelectedSource } from "./Dropzone";
 import { GenerationConfigPanel, creditsPerMinute } from "./GenerationConfigPanel";
 import { ClipPreview } from "./preview";
-import { SAMPLE_FRAME } from "./sample";
+import { FRAMING_NOTE, SAMPLE_FRAME } from "./sample";
 import {
   Alert,
   Check,
@@ -1179,6 +1179,12 @@ function SampleClipPanel({
 
   const rate = creditsPerMinute();
   const { openTopUp } = useTopUp();
+  // The form only ever offers the three framings; anything else a stored
+  // job carries is drawn as the default.
+  const framing =
+    params.reframe === "center" || params.reframe === "none"
+      ? params.reframe
+      : "auto";
 
   return (
     <div className="overflow-hidden rounded-card bg-rail text-rail-text shadow-sm">
@@ -1203,9 +1209,12 @@ function SampleClipPanel({
 
         {/* The frame is cut to the aspect ratio the job will use, so the
             panel shows the shape of the clip rather than the shape of the
-            recording it came from. */}
+            recording it came from — and the picture is cut the way the
+            chosen framing cuts it. */}
         <ClipPreview
           aspect={params.aspect}
+          reframe={params.reframe}
+          follow
           backdrop={SAMPLE_FRAME.src}
           backdropAlt={SAMPLE_FRAME.alt}
           eager
@@ -1214,6 +1223,10 @@ function SampleClipPanel({
           captionStyle={params.captionStyle}
           className="mt-4 w-full"
         />
+
+        <p className="mt-2 text-xs leading-snug text-rail-muted">
+          {FRAMING_NOTE[framing]}
+        </p>
 
         <dl className="mt-4 flex flex-col gap-3">
           <Row
@@ -1240,15 +1253,16 @@ function SampleClipPanel({
           />
         </dl>
 
-        <p className="mt-4 text-sm leading-relaxed text-rail-muted">
-          {sourceReady
-            ? verdict
-            : !hasSource
-              ? "The cost comes from the length of the video, so it appears once you choose one."
+        {/* Nothing to say about the cost until there is a video to cost. */}
+        {sourceReady || hasSource ? (
+          <p className="mt-4 text-sm leading-relaxed text-rail-muted">
+            {sourceReady
+              ? verdict
               : !durationKnown
                 ? "Your browser could not read the length of this file, so there is no estimate yet. Uploading measures it, and the figure is confirmed before anything runs."
                 : "An estimate from the file in your browser. Uploading measures it, and the figure is confirmed before anything runs."}
-        </p>
+          </p>
+        ) : null}
 
         {windowed ? (
           <p className="mt-3 flex items-start gap-1.5 rounded-tile bg-white/8 p-3 text-sm leading-relaxed text-rail-text">

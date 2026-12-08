@@ -489,36 +489,44 @@
    Caption preview — a page of words at a time
    ==========================================================================
 
-   The caption renderer (`components/dashboard/upload/preview.tsx`) sets five
-   custom properties on each word: when it appears (`--zy-cap-in-at`), when
-   its page leaves (`--zy-cap-out-at`), the transform it arrives from
-   (`--zy-cap-from`), the transform it leaves by (`--zy-cap-to`) and, where
-   the preset picks out the word being spoken, the colours for that
-   (`--zy-cap-active`, `--zy-cap-base`, `--zy-cap-box`). The timeline itself
-   is here, once, for every preset and for both places a caption is drawn.
+   The caption renderer (`components/dashboard/upload/preview.tsx`) sets, on
+   each page and each word, when it happens as a share of one loop: a page
+   starts at `--zy-cap-start` and leaves at `--zy-cap-out`, a word appears at
+   `--zy-cap-in`. The loop itself is one animation — a clock that runs
+   `--zy-cap-t` from 0 to 1 — and everything a caption does is worked out
+   from that number in the rules below.
 
-   Two animations per word, each one loop long. The first reveals the word at
-   its own moment and holds it; the second clears the page at the page's
-   moment. The second is listed after the first, so while it is in effect it
-   wins, and it is filled `forwards` only, so before its delay it does not
-   exist and the first animation's value stands.
+   A clock, rather than a keyframe animation per word, because a keyframe
+   animation with a delay can only hide a word before its first appearance.
+   Once it loops it is in effect all the time, so a word that hid itself
+   until its own moment stayed visible until then on every loop but the
+   first, and a page that hid itself at its exit hid the whole of the next
+   loop. The preview looked right for seven seconds and then went dark.
 
-   The arithmetic, from CAPTION_TIMING in that file — the test suite
-   recomputes it and fails if the two disagree. One loop is 7s:
+   With a clock, the state of a caption at any moment is a function of that
+   moment: every loop is the same as the first, and a word is hidden until
+   the moment it is spoken on every one of them.
 
-     enter         0.16 / 7  =  2.3%
-     exit          0.15 / 7  =  2.1%
-     flicker on    0.06 / 7  =  0.9%
-     flicker dip   0.09 / 7  =  1.3%
-     word current  0.32 / 7  =  4.6%   settles at 0.37s  =  5.3%
-     one-word page 0.75 / 7  = 10.7%   settles at 0.80s  = 11.4%
+   The timing, as shares of the loop, is in the constants below: the renderer
+   owns the seconds (`CAPTION_TIMING`), the test suite recomputes these from
+   it, and fails if the two disagree.
 
-   The last two rows are the highlight: a word is the current word for one
-   `step`, except on a page of a single word, where it is the current word
-   until the page leaves (7 words → 1s a page → 0.75s visible).
+   There is one clock for a whole caption. It runs on the caption itself and
+   is inherited, so that every page and word reads the same number — and a
+   page or a word that is added later, when the number of words per line
+   changes, is in step with the rest from its first frame.
 
-   Without motion the caption is the whole sentence, a page per line, and
-   nothing below applies. */
+   The clock is a registered custom property, and every current browser can
+   animate one. The renderer adds `zy-cap--clock` when it can, and all of
+   the rules below are written under that class, so that a browser which
+   cannot — like `prefers-reduced-motion` — is left with the caption as it
+   is: the whole sentence, a page per line. */
+@property --zy-cap-t {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
 .zy-cap {
   display: grid;
   grid-template-columns: auto;
@@ -526,6 +534,23 @@
   align-items: center;
   text-align: center;
   line-height: 1.15;
+
+  /* 7s loop; enter 0.16s; exit 0.15s; a word is current for 0.32s and
+     settles over 0.05s; the neon tube catches at 0.06s and dips until
+     0.09s. */
+  --zy-cap-cycle: 7s;
+  --zy-cap-enter: 0.0229;
+  --zy-cap-exit: 0.0214;
+  --zy-cap-step: 0.0457;
+  --zy-cap-settle: 0.0071;
+  --zy-cap-flicker-on: 0.0086;
+  --zy-cap-flicker-dip: 0.0129;
+}
+
+/* A word is an inline block, so that it can be transformed: an entrance is
+   a scale or a move, and a transform does not apply to an inline box. */
+.zy-cap-word {
+  display: inline-block;
 }
 
 .zy-cap-word--box {
@@ -536,170 +561,158 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Every page in the same cell: one page on screen at a time. */
-  .zy-cap {
+  /* Every page in the same cell: one page on screen at a time. The caption
+     itself runs the clock; nothing else is animated. */
+  .zy-cap.zy-cap--clock {
     grid-template-rows: minmax(0, 1fr);
+    animation: zy-cap-clock var(--zy-cap-cycle) linear infinite;
   }
 
-  .zy-cap-page {
+  .zy-cap--clock .zy-cap-page {
     grid-area: 1 / 1;
+
+    /* q: 1 while the page is on screen, falling to 0 across its exit. */
+    --zy-cap-q: clamp(
+      0,
+      calc((var(--zy-cap-out) - var(--zy-cap-t)) / var(--zy-cap-exit)),
+      1
+    );
+    /* r: 0 until the page starts. Its first word arrives with it, and
+       nothing of a page — a plate, most of all — may show before then. */
+    --zy-cap-r: clamp(
+      0,
+      calc((var(--zy-cap-t) - var(--zy-cap-start)) * 1000),
+      1
+    );
+
+    opacity: min(var(--zy-cap-q), var(--zy-cap-r));
+    scale: calc(1 + (var(--zy-cap-to-scale, 1) - 1) * (1 - var(--zy-cap-q)));
+    translate: calc(var(--zy-cap-to-x, 0em) * (1 - var(--zy-cap-q)))
+      calc(var(--zy-cap-to-y, 0em) * (1 - var(--zy-cap-q)));
   }
 
-  .zy-cap-word {
-    animation-name: zy-cap-in, zy-cap-out;
-    animation-duration: var(--zy-cap-cycle, 7s);
-    animation-timing-function: var(--ease-out-soft), linear;
-    animation-iteration-count: infinite;
-    animation-fill-mode: both, forwards;
-    animation-delay: var(--zy-cap-in-at, 0s), var(--zy-cap-out-at, 0s);
+  .zy-cap--clock .zy-cap-word {
+    /* p: 0 until the word is spoken, 1 once it has arrived. */
+    --zy-cap-p: clamp(
+      0,
+      calc((var(--zy-cap-t) - var(--zy-cap-in)) / var(--zy-cap-enter)),
+      1
+    );
+
+    opacity: var(--zy-cap-p);
+    /* The entrance a preset gives its words. */
+    scale: calc(1 + (var(--zy-cap-from-scale, 1) - 1) * (1 - var(--zy-cap-p)));
+    translate: calc(var(--zy-cap-from-x, 0em) * (1 - var(--zy-cap-p)))
+      calc(var(--zy-cap-from-y, 0em) * (1 - var(--zy-cap-p)));
+    rotate: calc(var(--zy-cap-from-rotate, 0deg) * (1 - var(--zy-cap-p)));
   }
 
   /* A neon tube catching: on, a blink, then steady. */
-  .zy-cap-word--flicker {
-    animation-name: zy-cap-flicker, zy-cap-out;
+  .zy-cap--clock .zy-cap-word--flicker {
+    /* d: 1 in the blink, back to 0 by the time the word has arrived. */
+    --zy-cap-d: clamp(
+      0,
+      min(
+        calc(
+          (var(--zy-cap-t) - var(--zy-cap-in) - var(--zy-cap-flicker-on)) /
+            (var(--zy-cap-flicker-dip) - var(--zy-cap-flicker-on))
+        ),
+        calc(
+          1 - (var(--zy-cap-t) - var(--zy-cap-in) - var(--zy-cap-flicker-dip)) /
+            (var(--zy-cap-enter) - var(--zy-cap-flicker-dip))
+        )
+      ),
+      1
+    );
+
+    opacity: calc(
+      clamp(
+          0,
+          calc((var(--zy-cap-t) - var(--zy-cap-in)) / var(--zy-cap-flicker-on)),
+          1
+        ) *
+        (1 - 0.8 * var(--zy-cap-d))
+    );
   }
 
-  /* The word being spoken, in the highlight colour; then the caption colour. */
-  .zy-cap-word--active {
-    animation-name: zy-cap-in, zy-cap-out, zy-cap-active;
-    animation-fill-mode: both, forwards, both;
-    animation-delay: var(--zy-cap-in-at, 0s), var(--zy-cap-out-at, 0s),
-      var(--zy-cap-in-at, 0s);
+  /* The word being spoken, in the highlight colour; then the caption
+     colour. h: 1 while the word is the current one, 0 once it has settled. */
+  .zy-cap--clock .zy-cap-word--active {
+    --zy-cap-hold: calc(var(--zy-cap-in) + var(--zy-cap-step));
+    --zy-cap-h: clamp(
+      0,
+      calc(1 - (var(--zy-cap-t) - var(--zy-cap-hold)) / var(--zy-cap-settle)),
+      1
+    );
+
+    color: color-mix(
+      in srgb,
+      var(--zy-cap-active) calc(var(--zy-cap-h) * 100%),
+      var(--zy-cap-base)
+    );
   }
 
-  .zy-cap-word--flicker.zy-cap-word--active {
-    animation-name: zy-cap-flicker, zy-cap-out, zy-cap-active;
-  }
-
-  .zy-cap-word--one.zy-cap-word--active {
-    animation-name: zy-cap-in, zy-cap-out, zy-cap-active-one;
-  }
-
-  .zy-cap-word--flicker.zy-cap-word--one.zy-cap-word--active {
-    animation-name: zy-cap-flicker, zy-cap-out, zy-cap-active-one;
+  /* On a page of one word there is no next word to become current, so the
+     word being spoken is the current one until its page leaves. */
+  .zy-cap--clock .zy-cap-word--one.zy-cap-word--active {
+    --zy-cap-hold: var(--zy-cap-out);
   }
 
   /* The box behind the word being spoken, drawn under the text. */
-  .zy-cap-word--box::before {
+  .zy-cap--clock .zy-cap-word--box::before {
     content: "";
     position: absolute;
     inset: 0;
     z-index: -1;
     border-radius: inherit;
-    animation: zy-cap-active-box var(--zy-cap-cycle, 7s) linear infinite both;
-    animation-delay: var(--zy-cap-in-at, 0s);
-  }
-
-  .zy-cap-word--box.zy-cap-word--one::before {
-    animation-name: zy-cap-active-box-one;
-  }
-}
-
-@keyframes zy-cap-in {
-  0% {
-    opacity: 0;
-    transform: var(--zy-cap-from, none);
-  }
-  2.3% {
-    opacity: 1;
-    transform: none;
-  }
-  100% {
-    opacity: 1;
-    transform: none;
+    background-color: color-mix(
+      in srgb,
+      var(--zy-cap-box) calc(var(--zy-cap-h) * 100%),
+      transparent
+    );
   }
 }
 
-@keyframes zy-cap-out {
+@keyframes zy-cap-clock {
   0% {
-    opacity: 1;
-    transform: none;
-  }
-  2.1% {
-    opacity: 0;
-    transform: var(--zy-cap-to, none);
+    --zy-cap-t: 0;
   }
   100% {
-    opacity: 0;
-    transform: var(--zy-cap-to, none);
+    --zy-cap-t: 1;
   }
 }
 
-@keyframes zy-cap-flicker {
+/* ==========================================================================
+   Sample clip — a crop that follows the speaker
+   ==========================================================================
+
+   The sample picture has two speakers and an empty middle, and "Follow the
+   speaker" is drawn by moving the crop from one to the other: `preview.tsx`
+   sets the two positions for the chosen aspect ratio as `--zy-frame-a` and
+   `--zy-frame-b`. The crop rests on each speaker for most of the loop and
+   travels between them, the way the provider's does when the speaker
+   changes. Without motion it rests on the first speaker. */
+@keyframes zy-frame-follow {
   0% {
-    opacity: 0;
+    object-position: var(--zy-frame-a);
   }
-  0.9% {
-    opacity: 1;
+  36% {
+    object-position: var(--zy-frame-a);
   }
-  1.3% {
-    opacity: 0.2;
+  50% {
+    object-position: var(--zy-frame-b);
   }
-  2.3% {
-    opacity: 1;
+  86% {
+    object-position: var(--zy-frame-b);
   }
   100% {
-    opacity: 1;
+    object-position: var(--zy-frame-a);
   }
 }
 
-@keyframes zy-cap-active {
-  0% {
-    color: var(--zy-cap-active);
-  }
-  4.6% {
-    color: var(--zy-cap-active);
-  }
-  5.3% {
-    color: var(--zy-cap-base);
-  }
-  100% {
-    color: var(--zy-cap-base);
-  }
-}
-
-@keyframes zy-cap-active-one {
-  0% {
-    color: var(--zy-cap-active);
-  }
-  10.7% {
-    color: var(--zy-cap-active);
-  }
-  11.4% {
-    color: var(--zy-cap-base);
-  }
-  100% {
-    color: var(--zy-cap-base);
-  }
-}
-
-@keyframes zy-cap-active-box {
-  0% {
-    background-color: var(--zy-cap-box);
-  }
-  4.6% {
-    background-color: var(--zy-cap-box);
-  }
-  5.3% {
-    background-color: transparent;
-  }
-  100% {
-    background-color: transparent;
-  }
-}
-
-@keyframes zy-cap-active-box-one {
-  0% {
-    background-color: var(--zy-cap-box);
-  }
-  10.7% {
-    background-color: var(--zy-cap-box);
-  }
-  11.4% {
-    background-color: transparent;
-  }
-  100% {
-    background-color: transparent;
+@media (prefers-reduced-motion: no-preference) {
+  .zy-frame-follow {
+    animation: zy-frame-follow 9s ease-in-out infinite;
   }
 }
 

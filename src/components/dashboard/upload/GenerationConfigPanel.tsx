@@ -8,7 +8,7 @@ import { RATE_TABLE } from "@/lib/clipsdk/billing";
 import { pluralise } from "@/lib/dashboard/format";
 import { Field, OptionCard, RangeField, Toggle } from "./controls";
 import { CaptionControls } from "./CaptionControls";
-import { aspectRatioCss, SAMPLE_FRAME } from "./sample";
+import { aspectRatioCss, cropPosition, SAMPLE_FRAME, SAMPLE_SPEAKERS } from "./sample";
 
 /**
  * The settings a job is submitted with.
@@ -256,7 +256,9 @@ export function ClipLength({
  * A 9:16 clip is a tall slice out of a wide recording; 16:9 keeps the whole
  * thing. Each tile draws the identical sample frame, cropped to the ratio it
  * offers, so the four options differ in nothing but the shape of the crop —
- * which is the only thing choosing one changes.
+ * which is the only thing choosing one changes. The crop keeps a speaker in
+ * the middle of it, so every tile shows a person rather than the gap
+ * between the two.
  */
 function AspectGraphic({ aspect }: { aspect: string }) {
   const wide = aspect === "16:9";
@@ -279,7 +281,8 @@ function AspectGraphic({ aspect }: { aspect: string }) {
           alt=""
           fill
           sizes="(min-width: 640px) 12rem, 45vw"
-          className="object-cover object-center"
+          style={{ objectPosition: cropPosition(aspect, SAMPLE_SPEAKERS[0]) }}
+          className="object-cover"
         />
       </span>
     </div>

@@ -1,14 +1,20 @@
 "use client";
 
 import Image from "next/image";
-import type { CSSProperties, ReactNode } from "react";
+import {
+  Fragment,
+  useSyncExternalStore,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import { cn } from "@/lib/cn";
 import type {
   CaptionPreset,
   CaptionStyle,
   FontValue,
+  ReframeValue,
 } from "@/lib/dashboard/clipsdk";
-import { aspectRatioCss } from "./sample";
+import { aspectRatioCss, cropPosition, SAMPLE_SPEAKERS } from "./sample";
 
 /**
  * Illustrative previews of the caption styles.
@@ -41,10 +47,11 @@ const KEYWORD = "best";
  * it evenly; a page is gone `gap` before the next one starts, so two pages
  * are never on screen together.
  *
- * The keyframes live in `app/globals.css`, where keyframe selectors have to
- * be literal percentages. These constants are the arithmetic behind those
- * percentages, and `tests/caption-preview.test.ts` recomputes them from
- * here and fails if the stylesheet and this file disagree.
+ * `app/globals.css` runs one clock for the loop and works out what every
+ * page and word is doing from it, in shares of the loop rather than in
+ * seconds. These constants are the seconds behind those shares, and
+ * `tests/caption-preview.test.ts` recomputes the stylesheet's constants from
+ * here and fails if the two disagree.
  */
 export const CAPTION_TIMING = {
   /** Length of one loop. */
@@ -63,6 +70,14 @@ export const CAPTION_TIMING = {
   flickerOn: 0.06,
   flickerDip: 0.09,
 } as const;
+
+/**
+ * A moment in seconds, as the share of one loop the stylesheet's clock reads
+ * at that moment.
+ */
+export function loopShare(seconds: number): string {
+  return (seconds / CAPTION_TIMING.cycle).toFixed(4);
+}
 
 /**
  * How tall the type is at `size: 1`, as a percentage of the frame's height.
@@ -133,6 +148,8 @@ export function PreviewFrame({
   backdrop,
   backdropAlt = "",
   eager = false,
+  reframe = "auto",
+  follow = false,
   children,
   className,
 }: {
@@ -150,14 +167,49 @@ export function PreviewFrame({
    * the page's largest paint; the small preset tiles are not.
    */
   eager?: boolean;
+  /**
+   * How the picture is cut to the frame — the provider's `reframe`.
+   *
+   *   `auto`    a crop that keeps the speaker in the middle of the picture;
+   *   `center`  a crop on the middle of the picture;
+   *   `none`    no crop at all: the whole picture, fitted to the frame.
+   */
+  reframe?: ReframeValue | string;
+  /**
+   * With `auto`, whether the crop travels between the two speakers of the
+   * sample picture. The sample clip does, because that is what the provider
+   * does when the speaker changes; the small tiles rest on one speaker.
+   */
+  follow?: boolean;
   children?: ReactNode;
   className?: string;
 }) {
+  const framing: ReframeValue =
+    reframe === "center" || reframe === "none" ? reframe : "auto";
+  const picture =
+    framing === "none"
+      ? { fit: "object-contain object-center", at: undefined }
+      : framing === "center"
+        ? { fit: "object-cover object-center", at: undefined }
+        : {
+            fit: cn("object-cover", follow && "zy-frame-follow"),
+            at: {
+              objectPosition: cropPosition(aspect, SAMPLE_SPEAKERS[0]),
+              "--zy-frame-a": cropPosition(aspect, SAMPLE_SPEAKERS[0]),
+              "--zy-frame-b": cropPosition(aspect, SAMPLE_SPEAKERS[1]),
+            } as CSSProperties,
+          };
+
   return (
     <div
       style={{ aspectRatio: aspectRatioCss(aspect) }}
       className={cn(
-        "relative overflow-hidden rounded-[0.75rem] bg-[linear-gradient(165deg,#2b3140_0%,#171b26_52%,#0b0d13_100%)]",
+        "relative overflow-hidden rounded-[0.75rem]",
+        // A full frame leaves bars where the crop would be, and bars are
+        // black; a crop has no bars to show.
+        framing === "none" && backdrop
+          ? "bg-black"
+          : "bg-[linear-gradient(165deg,#2b3140_0%,#171b26_52%,#0b0d13_100%)]",
         className,
       )}
     >
@@ -169,7 +221,8 @@ export function PreviewFrame({
             fill
             sizes="(min-width: 1280px) 30rem, 100vw"
             loading={eager ? "eager" : "lazy"}
-            className="object-cover object-center"
+            style={picture.at}
+            className={picture.fit}
           />
           {/* A scrim, so a caption stays readable over any part of the
               picture — the same thing a clip editor does before burning
@@ -236,9 +289,9 @@ type PresetLook = {
   italic?: boolean;
   tracking?: string;
   /** The transform a word arrives from. */
-  from: string;
-  /** The transform a word leaves by. */
-  to: string;
+  from: Motion;
+  /** The transform the page leaves by. */
+  to: Motion;
   /** Which reveal the words use. */
   reveal: "in" | "flicker";
   /** The word being spoken is drawn in the highlight colour. */
@@ -249,62 +302,73 @@ type PresetLook = {
   plate?: boolean;
 };
 
+/**
+ * A transform, in the parts the stylesheet animates: `scale`, `translate`
+ * (an `x` and a `y`) and `rotate`. Absent parts do not move.
+ */
+type Motion = {
+  scale?: number;
+  x?: string;
+  y?: string;
+  rotate?: string;
+};
+
 const PRESET_LOOK: Record<CaptionPreset, PresetLook> = {
   bold: {
     weight: 800,
     tracking: "-0.01em",
-    from: "scale(0.55)",
-    to: "scale(1.06)",
+    from: { scale: 0.55 },
+    to: { scale: 1.06 },
     reveal: "in",
     activeColor: true,
   },
   karaoke: {
     weight: 700,
-    from: "translateY(0.18em)",
-    to: "translateY(-0.1em)",
+    from: { y: "0.18em" },
+    to: { y: "-0.1em" },
     reveal: "in",
     activeColor: true,
   },
   minimal: {
     weight: 500,
-    from: "none",
-    to: "none",
+    from: {},
+    to: {},
     reveal: "in",
     plate: true,
   },
   punch: {
     weight: 400,
     italic: true,
-    from: "scale(1.5) rotate(-4deg)",
-    to: "scale(0.94)",
+    from: { scale: 1.5, rotate: "-4deg" },
+    to: { scale: 0.94 },
     reveal: "in",
   },
   boxed: {
     weight: 700,
-    from: "translateY(0.3em)",
-    to: "translateY(-0.12em)",
+    from: { y: "0.3em" },
+    to: { y: "-0.12em" },
     reveal: "in",
     activeBox: true,
   },
   neon: {
     weight: 400,
     tracking: "0.02em",
-    from: "none",
-    to: "none",
+    from: {},
+    to: {},
     reveal: "flicker",
     activeColor: true,
   },
   clean: {
     weight: 600,
-    from: "translateX(-0.35em)",
-    to: "translateX(0.2em)",
+    from: { x: "-0.35em" },
+    to: { x: "0.2em" },
     reveal: "in",
     activeColor: true,
   },
   flash: {
     weight: 400,
-    from: "scale(1.45)",
-    to: "scale(0.9)",
+    from: { scale: 1.45 },
+    to: { scale: 0.9 },
     reveal: "in",
   },
 };
@@ -404,6 +468,42 @@ function wordLook(
   }
 }
 
+/**
+ * A word's look without its colour.
+ *
+ * A highlighted word's colour is drawn by the stylesheet, which mixes the
+ * highlight into the caption colour while the word is being spoken. An
+ * inline `color` would sit on top of that and the highlight would never
+ * show, so a highlighted word does not carry one; it inherits the caption's
+ * colour instead, which is the same value.
+ */
+function withoutColour(look: CSSProperties): CSSProperties {
+  const { color: _ignored, ...rest } = look;
+  return rest;
+}
+
+/**
+ * Whether the browser can run the stylesheet's caption clock.
+ *
+ * The clock is a registered custom property (`@property` in
+ * `app/globals.css`), which every current browser can animate. One that
+ * cannot would leave the caption hidden, so there the caption is simply
+ * shown, as it is without motion.
+ */
+function supportsClock(): boolean {
+  return (
+    typeof CSS !== "undefined" && typeof CSS.registerProperty === "function"
+  );
+}
+
+/**
+ * The answer never changes while the page is open, so there is nothing to
+ * subscribe to.
+ */
+function subscribeToNothing(): () => void {
+  return () => {};
+}
+
 function outline(color: string, width = 1): string {
   const w = `${width}px`;
   return `0 0 2px ${color}, 0 ${w} 0 ${color}, ${w} 0 0 ${color}, -${w} 0 0 ${color}, 0 -${w} 0 ${color}`;
@@ -418,10 +518,10 @@ function outline(color: string, width = 1): string {
  * larger sample frame without measuring anything; the parent only has to be
  * a size container (`CaptionStage`).
  *
- * The motion is CSS. Each word carries the moment it appears and the moment
- * its page leaves, and one shared timeline in `app/globals.css` does the
- * rest. With `prefers-reduced-motion` nothing is animated and the whole
- * sentence is simply there, a page per line.
+ * The motion is CSS. Each page and each word carries its moments as shares
+ * of one loop, and `app/globals.css` runs the clock and works out from it
+ * what is on screen. With `prefers-reduced-motion` nothing is animated and
+ * the whole sentence is simply there, a page per line.
  */
 export function CaptionPreview({
   preset,
@@ -458,6 +558,15 @@ export function CaptionPreview({
   // The size at which the longest page is exactly as wide as the frame.
   const fitted = 100 / (longest * em + padding);
 
+  // Rendered with the clock on the server and in the first client render,
+  // so a browser that can run it never sees the caption change shape; one
+  // that cannot drops to the still caption as soon as it hydrates.
+  const clocked = useSyncExternalStore(
+    subscribeToNothing,
+    supportsClock,
+    () => true,
+  );
+
   return (
     <p
       aria-hidden="true"
@@ -468,17 +577,31 @@ export function CaptionPreview({
           fontWeight: look.weight,
           fontStyle: look.italic ? "italic" : "normal",
           letterSpacing: look.tracking ?? "normal",
-          "--zy-cap-cycle": `${CAPTION_TIMING.cycle}s`,
+          // The caption's colour, for every word that does not set its own.
+          color: style.textColor,
         } as CSSProperties
       }
-      className={cn(
-        "zy-cap",
-        look.plate && "rounded-[0.3em] bg-black/60 px-[0.6em] py-[0.3em]",
-        className,
-      )}
+      className={cn("zy-cap", clocked && "zy-cap--clock", className)}
     >
       {timeline.map((page, pageIndex) => (
-        <span key={pageIndex} className="zy-cap-page whitespace-nowrap">
+        <span
+          key={pageIndex}
+          style={
+            {
+              "--zy-cap-start": loopShare(page.start),
+              "--zy-cap-out": loopShare(page.out),
+              "--zy-cap-to-scale": look.to.scale ?? 1,
+              "--zy-cap-to-x": look.to.x ?? "0em",
+              "--zy-cap-to-y": look.to.y ?? "0em",
+            } as CSSProperties
+          }
+          // A plate belongs to the page, so it comes and goes with the words
+          // on it; on the caption itself it sat there empty between pages.
+          className={cn(
+            "zy-cap-page whitespace-nowrap",
+            look.plate && "rounded-[0.3em] bg-black/60 px-[0.6em] py-[0.3em]",
+          )}
+        >
           {page.words.map((word, position) => {
             const { base, active, gradient } = wordLook(
               preset,
@@ -498,40 +621,47 @@ export function CaptionPreview({
             // `pop_in` gives a preset that has no entrance of its own a
             // small one; it does not replace the entrance a preset has.
             const from =
-              look.from === "none" && style.popIn ? "scale(0.7)" : look.from;
+              Object.keys(look.from).length === 0 && style.popIn
+                ? { scale: 0.7 }
+                : look.from;
 
             return (
-              <span
-                key={position}
-                style={
-                  {
-                    ...base,
-                    "--zy-cap-in-at": `${word.at.toFixed(3)}s`,
-                    "--zy-cap-out-at": `${page.out.toFixed(3)}s`,
-                    "--zy-cap-from": from,
-                    "--zy-cap-to": look.to,
-                    ...(highlight
-                      ? {
-                          "--zy-cap-active": active,
-                          "--zy-cap-base": String(base.color ?? ""),
-                        }
-                      : {}),
-                    ...(look.activeBox && highlight
-                      ? { "--zy-cap-box": style.highlightColor }
-                      : {}),
-                  } as CSSProperties
-                }
-                className={cn(
-                  "zy-cap-word",
-                  single && "zy-cap-word--one",
-                  look.reveal === "flicker" && "zy-cap-word--flicker",
-                  highlight && "zy-cap-word--active",
-                  look.activeBox && highlight && "zy-cap-word--box",
-                )}
-              >
-                {word.text}
-                {position < page.words.length - 1 ? " " : ""}
-              </span>
+              <Fragment key={position}>
+                <span
+                  style={
+                    {
+                      ...(highlight ? withoutColour(base) : base),
+                      "--zy-cap-in": loopShare(word.at),
+                      "--zy-cap-from-scale": from.scale ?? 1,
+                      "--zy-cap-from-x": from.x ?? "0em",
+                      "--zy-cap-from-y": from.y ?? "0em",
+                      "--zy-cap-from-rotate": from.rotate ?? "0deg",
+                      ...(highlight
+                        ? {
+                            "--zy-cap-active": active,
+                            "--zy-cap-base": String(base.color ?? ""),
+                          }
+                        : {}),
+                      ...(look.activeBox && highlight
+                        ? { "--zy-cap-box": style.highlightColor }
+                        : {}),
+                    } as CSSProperties
+                  }
+                  className={cn(
+                    "zy-cap-word",
+                    single && "zy-cap-word--one",
+                    look.reveal === "flicker" && "zy-cap-word--flicker",
+                    highlight && "zy-cap-word--active",
+                    look.activeBox && highlight && "zy-cap-word--box",
+                  )}
+                >
+                  {word.text}
+                </span>
+                {/* The space between two words belongs to the page, not to
+                    a word: a word is an inline block, and a space at the
+                    end of one would be dropped. */}
+                {position < page.words.length - 1 ? " " : null}
+              </Fragment>
             );
           })}
         </span>
@@ -585,6 +715,8 @@ export function ClipPreview({
   backdrop,
   backdropAlt,
   eager = false,
+  reframe,
+  follow = false,
   caption,
   captionPreset,
   captionStyle,
@@ -596,6 +728,10 @@ export function ClipPreview({
   backdropAlt?: string;
   /** See `PreviewFrame`. */
   eager?: boolean;
+  /** How the picture is cut to the frame; see `PreviewFrame`. */
+  reframe?: ReframeValue | string;
+  /** Whether the crop travels between the speakers; see `PreviewFrame`. */
+  follow?: boolean;
   caption: boolean;
   captionPreset: CaptionPreset;
   captionStyle: CaptionStyle;
@@ -607,6 +743,8 @@ export function ClipPreview({
       backdrop={backdrop}
       backdropAlt={backdropAlt}
       eager={eager}
+      reframe={reframe}
+      follow={follow}
       className={className}
     >
       {caption ? (
