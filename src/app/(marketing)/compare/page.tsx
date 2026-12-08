@@ -11,15 +11,16 @@ import {
   ZYBBLE_VERIFIED_ON,
 } from "@/content/pages/competitors";
 import {
-  Accordion,
   Callout,
   CardGrid,
   CtaBand,
+  FaqSection,
   NumberedSteps,
   PageHero,
   Section,
   Tile,
 } from "@/components/pages/kit";
+import { ScrollTable } from "@/components/pages/ScrollTable";
 import { ScalesIllustration } from "@/components/pages/illustrations";
 import { ChevronRight } from "@/components/ui/Icons";
 
@@ -137,15 +138,12 @@ export default function ComparePage() {
       >
         {/*
           Nine columns do not fit a laptop, so the table scrolls sideways inside
-          its own box and the first column stays put. The box is a labelled,
-          focusable region so that a keyboard can scroll it too.
+          its own box and the first column stays put.
         */}
-        <div
-          className="overflow-x-auto rounded-tile bg-white"
-          role="region"
-          aria-label="Comparison table"
-          tabIndex={0}
-        >
+        <p className="mb-3 text-sm text-muted sm:hidden">
+          Swipe the table sideways to see all {COMPETITORS.length + 1} tools.
+        </p>
+        <ScrollTable label="Comparison table">
           <table className="w-full min-w-[104rem] border-separate border-spacing-0 text-left">
             <caption className="sr-only">
               Comparison of Zybble, {COMPETITORS.map((competitor) => competitor.name).join(", ")}
@@ -154,7 +152,7 @@ export default function ComparePage() {
               <tr>
                 <th
                   scope="col"
-                  className="sticky left-0 z-10 w-[11rem] min-w-[11rem] border-b border-r border-line bg-surface px-5 py-4 text-sm font-semibold text-ink"
+                  className="sticky left-0 z-10 w-[8.5rem] min-w-[8.5rem] border-b border-r border-line bg-surface px-4 py-4 text-sm font-semibold text-ink sm:w-[11rem] sm:min-w-[11rem] sm:px-5"
                 >
                   What to compare
                 </th>
@@ -186,7 +184,7 @@ export default function ComparePage() {
                 <tr key={row.label}>
                   <th
                     scope="row"
-                    className="sticky left-0 z-10 border-b border-r border-line bg-white px-5 py-4 align-top text-sm font-medium text-ink"
+                    className="sticky left-0 z-10 border-b border-r border-line bg-white px-4 py-4 align-top text-sm font-medium text-ink sm:px-5"
                   >
                     {row.label}
                   </th>
@@ -205,7 +203,7 @@ export default function ComparePage() {
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollTable>
         <Callout title="Where the numbers come from" className="mt-6">
           <p>
             Each vendor’s own pricing page:{" "}
@@ -287,9 +285,7 @@ export default function ComparePage() {
         <NumberedSteps items={FAIR_TEST} />
       </Section>
 
-      <Section id="faq" eyebrow="FAQ" title="Questions about the comparison.">
-        <Accordion items={FAQ} className="max-w-[56rem]" />
-      </Section>
+      <FaqSection id="faq" title="Questions about the comparison." items={FAQ} />
 
       <CtaBand
         title="The fairest test"

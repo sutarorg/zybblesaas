@@ -5,12 +5,12 @@ import { breadcrumbSchema, graph } from "@/lib/schema";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { PLATFORM_SPECS, PLATFORM_SPECS_VERIFIED_ON } from "@/content/platforms";
 import {
-  Accordion,
   Callout,
   CardGrid,
   CheckList,
   CtaBand,
   DataTable,
+  FaqSection,
   NumberedSteps,
   PageHero,
   RelatedLinks,
@@ -270,9 +270,7 @@ export default function LongVideoToShortsPage() {
         </p>
       </Section>
 
-      <Section id="faq" eyebrow="FAQ" title="Questions about Shorts.">
-        <Accordion items={FAQ} className="max-w-[56rem]" />
-      </Section>
+      <FaqSection id="faq" title="Questions about Shorts." items={FAQ} />
 
       <RelatedLinks links={RELATED} />
 

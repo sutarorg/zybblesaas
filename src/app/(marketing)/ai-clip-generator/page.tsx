@@ -4,11 +4,11 @@ import { pageMetadata } from "@/lib/seo";
 import { breadcrumbSchema, graph } from "@/lib/schema";
 import { JsonLd } from "@/components/seo/JsonLd";
 import {
-  Accordion,
   Callout,
   CardGrid,
   CtaBand,
   DataTable,
+  FaqSection,
   PageHero,
   Pill,
   Section,
@@ -262,9 +262,7 @@ export default function AiClipGeneratorPage() {
         </p>
       </Section>
 
-      <Section id="faq" eyebrow="FAQ" title="Questions about the generator.">
-        <Accordion items={FAQ} className="max-w-[56rem]" />
-      </Section>
+      <FaqSection id="faq" title="Questions about the generator." items={FAQ} />
 
       <CtaBand
         title="Six controls,"

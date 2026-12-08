@@ -89,7 +89,7 @@ export default function HelpCenterPage() {
               <IconBadge>{item.icon}</IconBadge>
               <h3 className="mt-5 text-xl text-ink">{item.title}</h3>
               <p className="mt-2 text-base leading-relaxed text-body">{item.body}</p>
-              <Link href={item.href} className="zy-link mt-4 inline-block text-base">
+              <Link href={item.href} className="zy-link mt-4 inline-flex min-h-6 items-center text-base">
                 {item.label}
               </Link>
             </Tile>

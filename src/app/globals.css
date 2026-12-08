@@ -127,6 +127,14 @@
   /* 1600px box less 2 × 40px padding = the reference's 1520px column at 1920 */
   --container-site: 100rem;
   --container-prose: 46rem; /* 736  */
+  /* The comfortable line length for running text: `max-w-measure`.
+     Set in rem, not `ch`. `ch` is the width of "0", which in Figtree is about
+     1.3× the average character of English text, so the `70ch` boxes this
+     replaced held about 90 characters — past the 75 or so a line should carry.
+     35rem is about 78 characters at body size (15px) and 70 at article size
+     (17px). The small-text measure is the same 75 characters at 13.5px. */
+  --container-measure: 35rem;
+  --container-measure-sm: 30rem;
 
   /* ---- Motion --------------------------------------------------------- */
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
@@ -157,8 +165,27 @@
   html {
     font-size: 100%;
     -webkit-text-size-adjust: 100%;
-    /* keeps focused elements clear of the sticky header — WCAG 2.4.11 */
-    scroll-padding-top: 6.5rem;
+    /* Keeps focused elements, and anything a link jumps to, clear of the
+       sticky header — WCAG 2.4.11. The header is 4.5rem tall on a phone and
+       6.25rem from `lg`, so this is its height plus 1.5rem of air. */
+    scroll-padding-top: 6rem;
+
+    @media (width >= 64rem) {
+      scroll-padding-top: 7.75rem;
+    }
+  }
+
+  /* Zybble's own vertical scrollbar on the page itself.
+     The same two declarations as the `thin-scrollbar` utility the
+     dashboard's content column carries, so a public page and the app scroll
+     with the same bar. The viewport takes its scrollbar from the root
+     element and no other, and `scrollbar-width` does not inherit, so inner
+     scrollers — the dashboard column, the mobile navigation sheet — keep the
+     style they set for themselves. The dashboard's own frame never scrolls
+     at the document level, so nothing changes there. */
+  html {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line-strong) transparent;
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -271,6 +298,15 @@
    `scrollbar-width` is not inherited, so the class goes on each scrolling
    element — the content column and the navigation rail — rather than on
    their wrapper. */
+/* A tile's own paragraphs stop at the measure, however wide the tile is.
+   A paragraph nested deeper — inside an inset, beside a figure — is left to
+   the layout that put it there. */
+@utility tile {
+  & > p {
+    max-width: var(--container-measure);
+  }
+}
+
 @utility thin-scrollbar {
   scrollbar-width: thin;
   scrollbar-color: var(--color-line-strong) transparent;

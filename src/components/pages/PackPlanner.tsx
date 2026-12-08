@@ -191,7 +191,7 @@ export function PackPlanner() {
               </dd>
             </div>
           </dl>
-          <p className="mt-3 text-sm leading-relaxed text-muted">
+          <p className="mt-3 max-w-measure-sm text-sm leading-relaxed text-muted">
             The last figure is an example, not a total: a {EXAMPLE_JOB_MINUTES}
             -minute job costs {EXAMPLE_JOB_MINUTES} credits whether you ask for 1
             clip or 20, because the clips can add up to at most 30 minutes, so

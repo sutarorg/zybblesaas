@@ -225,7 +225,7 @@ export function AspectRatioCalculator() {
           </p>
         </div>
 
-        <p className="text-sm leading-relaxed text-muted">
+        <p className="max-w-measure-sm text-sm leading-relaxed text-muted">
           A crop keeps the subject large and loses the edges. A letterboxed fit
           keeps everything and shrinks the subject. For a talking head, crop.
           For a slide deck or a wide panel, fit.

@@ -4,12 +4,12 @@ import { pageMetadata } from "@/lib/seo";
 import { breadcrumbSchema, graph } from "@/lib/schema";
 import { JsonLd } from "@/components/seo/JsonLd";
 import {
-  Accordion,
   Callout,
   CardGrid,
   CtaBand,
   DataTable,
   DoDont,
+  FaqSection,
   NumberedSteps,
   PageHero,
   RelatedLinks,
@@ -313,9 +313,7 @@ export default function ForAgenciesPage() {
         </Callout>
       </Section>
 
-      <Section id="faq" eyebrow="FAQ" title="Questions from agencies.">
-        <Accordion items={FAQ} className="max-w-[56rem]" />
-      </Section>
+      <FaqSection id="faq" title="Questions from agencies." items={FAQ} />
 
       <RelatedLinks links={RELATED} />
 

@@ -13,13 +13,13 @@ import {
 import { COMPARE_META, compareCopy } from "@/content/pages/compare";
 import { ArticleBody } from "@/components/pages/ArticleBody";
 import {
-  Accordion,
   Callout,
   CardGrid,
   CheckList,
   CrossList,
   CtaBand,
   DataTable,
+  FaqSection,
   PageHero,
   Section,
   Tile,
@@ -271,9 +271,7 @@ export default async function CompareDetailPage({
         </Tile>
       </Section>
 
-      <Section id="faq" eyebrow="FAQ" title="Questions about this comparison.">
-        <Accordion items={copy.faqs} className="max-w-[56rem]" />
-      </Section>
+      <FaqSection id="faq" title="Questions about this comparison." items={copy.faqs} />
 
       <Section
         eyebrow="Other comparisons"

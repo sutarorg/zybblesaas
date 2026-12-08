@@ -19,11 +19,11 @@ import { CREDIT_POLICY, CREDIT_RULES } from "@/lib/dashboard/credits";
 import { isSignedIn } from "@/lib/auth/session";
 import { PackAction } from "@/components/marketing/PackAction";
 import {
-  Accordion,
   Callout,
   CheckList,
   CrossList,
   CtaBand,
+  FaqSection,
   PageHero,
   Pill,
   Section,
@@ -97,11 +97,15 @@ export default function PricingPage() {
       <Section id="packs" title="Choose your credits." lede="Every pack unlocks the same product.">
         <div className="grid gap-4 lg:grid-cols-3 lg:gap-5">
           {CREDIT_PACKS.map((pack) => (
+            // One card, three arrangements. A column on a phone; on a tablet
+            // a row — the price and the button on the left, what the pack
+            // covers on the right — so all three packs fit one screen instead
+            // of three; and from `lg` three columns side by side.
             <article
               key={pack.id}
-              className="flex flex-col rounded-tile bg-surface p-7 lg:p-9"
+              className="grid gap-x-8 gap-y-6 rounded-tile bg-surface p-6 sm:p-7 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:flex lg:flex-col lg:gap-0 lg:p-9"
             >
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center justify-between gap-3 md:col-start-1">
                 <h3 className="text-2xl font-semibold tracking-[-0.02em] text-ink">
                   {pack.name}
                 </h3>
@@ -112,14 +116,14 @@ export default function PricingPage() {
                 )}
               </div>
 
-              <p className="mt-6 flex items-baseline gap-2">
+              <p className="flex items-baseline gap-2 md:col-start-1 lg:mt-6">
                 <span className="text-[3.75rem] font-semibold leading-none tracking-[-0.05em] tabular-nums text-ink">
                   ${pack.priceUsd}
                 </span>
                 <span className="text-lg text-body">once</span>
               </p>
 
-              <div className="mt-6 rounded-card bg-white p-5">
+              <div className="rounded-card bg-white p-5 md:col-start-1 lg:mt-6">
                 <p className="text-2xl font-semibold tabular-nums text-ink">
                   {pack.credits} credits
                 </p>
@@ -131,9 +135,11 @@ export default function PricingPage() {
                 </p>
               </div>
 
-              <p className="mt-5 text-base leading-relaxed text-body">{pack.summary}</p>
+              <p className="text-base leading-relaxed text-body md:col-start-2 md:row-start-1 lg:mt-5">
+                {pack.summary}
+              </p>
 
-              <div className="mt-7 border-t border-line pt-6">
+              <div className="border-t border-line pt-6 md:col-start-2 md:row-span-3 md:row-start-2 md:border-t-0 md:pt-0 lg:mt-7 lg:border-t lg:pt-6">
                 <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
                   Includes
                 </p>
@@ -147,7 +153,7 @@ export default function PricingPage() {
                 </ul>
               </div>
 
-              <div className="mt-8">
+              <div className="md:col-start-1 lg:mt-8">
                 <PackAction
                   pack={pack}
                   variant={pack.highlighted ? "primary" : "secondary"}
@@ -182,7 +188,10 @@ export default function PricingPage() {
         lede="The rules below are the ones the app enforces. They are written out here so nothing about the charge is a surprise."
       >
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] lg:gap-5">
-          <div className="flex flex-col gap-4">
+          {/* Two columns of three from `xl`, where there is room for them:
+              one wide column of six would run to a hundred characters a
+              line. */}
+          <div className="grid gap-4 xl:grid-cols-2 xl:items-start xl:gap-5">
             {CREDIT_RULES.map((rule, index) => (
               <Tile key={rule.id} className="flex gap-4">
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-card bg-white text-base font-semibold tabular-nums text-violet">
@@ -190,12 +199,15 @@ export default function PricingPage() {
                 </span>
                 <div>
                   <h3 className="text-xl text-ink">{rule.title}</h3>
-                  <p className="mt-2 text-base leading-relaxed text-body">{rule.body}</p>
+                  <p className="mt-2 max-w-measure text-base leading-relaxed text-body">{rule.body}</p>
                 </div>
               </Tile>
             ))}
           </div>
-          <div className="flex flex-col gap-4">
+          {/* The aside is shorter than the six rules beside it, so it follows
+              the reader down them instead of leaving a column of empty
+              canvas below itself. */}
+          <div className="flex flex-col gap-4 lg:sticky lg:top-24 lg:self-start">
             <Tile tone="white">
               <CreditsIllustration />
             </Tile>
@@ -228,21 +240,25 @@ export default function PricingPage() {
                   </dd>
                 </div>
               </dl>
-              <p className="mt-5 text-sm leading-relaxed text-muted">
-                A job costs the greater of its source minutes and the total
-                minutes of the clips it returns. For a standard source — 1080p
-                or lower, 60 fps or lower and a normal bitrate — both are one
-                credit per minute, so the number of clips only matters when the
-                clips add up to more than the source. A source above 1080p,
-                above 60 fps or at a high bitrate bills clip minutes at a
-                higher rate. A 61-second video costs 2 credits. A 42-minute
-                video costs 42, as long as its clips add up to no more than 42
-                minutes. A source longer than three hours is billed only for
-                the three hours that are processed.
-              </p>
             </Tile>
           </div>
         </div>
+        <Callout title="How a job is costed" className="mt-4 lg:mt-5">
+          <p>
+            A job costs the greater of its source minutes and the total
+            minutes of the clips it returns. For a standard source — 1080p or
+            lower, 60 fps or lower and a normal bitrate — both are one credit
+            per minute, so the number of clips only matters when the clips add
+            up to more than the source. A source above 1080p, above 60 fps or
+            at a high bitrate bills clip minutes at a higher rate.
+          </p>
+          <p>
+            A 61-second video costs 2 credits. A 42-minute video costs 42, as
+            long as its clips add up to no more than 42 minutes. A source
+            longer than three hours is billed only for the three hours that
+            are processed.
+          </p>
+        </Callout>
       </Section>
 
       <Section
@@ -318,16 +334,15 @@ export default function PricingPage() {
         </div>
       </Section>
 
-      <Section id="faq" eyebrow="FAQ" title="Pricing questions.">
-        <Accordion
-          items={FAQ_ITEMS.map((item) => ({
-            id: item.id,
-            question: item.question,
-            answer: item.answer,
-          }))}
-          className="max-w-[56rem]"
-        />
-      </Section>
+      <FaqSection
+        id="faq"
+        title="Pricing questions."
+        items={FAQ_ITEMS.map((item) => ({
+          id: item.id,
+          question: item.question,
+          answer: item.answer,
+        }))}
+      />
 
       {/* No pack is named here, so a signed-in visitor is sent to the credits
           page — the same three packs, each with its own checkout button. The

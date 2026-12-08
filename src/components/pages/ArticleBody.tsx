@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Block } from "@/content/articles/types";
+import { DataTable } from "./kit";
 
 /**
  * Renders article and policy blocks.
@@ -49,7 +50,7 @@ export function ArticleBody({ blocks }: { blocks: Block[] }) {
               <h2
                 key={index}
                 id={block.id}
-                className="mt-6 scroll-mt-28 text-subsection text-ink first:mt-0"
+                className="mt-6 text-subsection text-ink first:mt-0"
               >
                 {block.text}
               </h2>
@@ -62,13 +63,13 @@ export function ArticleBody({ blocks }: { blocks: Block[] }) {
             );
           case "p":
             return (
-              <p key={index} className="max-w-[68ch] text-lg leading-[1.7] text-body">
+              <p key={index} className="max-w-[38rem] text-lg leading-[1.7] text-body">
                 {inline(block.text)}
               </p>
             );
           case "ul":
             return (
-              <ul key={index} className="flex max-w-[68ch] flex-col gap-2.5">
+              <ul key={index} className="flex max-w-[38rem] flex-col gap-2.5">
                 {block.items.map((item) => (
                   <li key={item} className="flex items-start gap-3 text-lg leading-[1.65] text-body">
                     <span aria-hidden="true" className="mt-[0.7em] size-1.5 shrink-0 rounded-pill bg-violet" />
@@ -79,7 +80,7 @@ export function ArticleBody({ blocks }: { blocks: Block[] }) {
             );
           case "ol":
             return (
-              <ol key={index} className="flex max-w-[68ch] flex-col gap-3">
+              <ol key={index} className="flex max-w-[38rem] flex-col gap-3">
                 {block.items.map((item, itemIndex) => (
                   <li key={item} className="flex items-start gap-3 text-lg leading-[1.65] text-body">
                     <span
@@ -94,47 +95,20 @@ export function ArticleBody({ blocks }: { blocks: Block[] }) {
               </ol>
             );
           case "table":
+            // The shared table: a real table from 640px up, one card per row
+            // on a phone, where four columns would otherwise wrap to two words
+            // each.
             return (
-              <div key={index} className="overflow-x-auto rounded-tile bg-white">
-                <table className="w-full border-collapse text-left">
-                  <caption className="sr-only">{block.caption}</caption>
-                  <thead>
-                    <tr className="border-b border-line bg-surface">
-                      {block.columns.map((column) => (
-                        <th
-                          key={column}
-                          scope="col"
-                          className="px-5 py-3.5 text-sm font-semibold text-ink"
-                        >
-                          {column}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {block.rows.map((row, rowIndex) => (
-                      <tr key={rowIndex} className="border-t border-line">
-                        {row.map((cell, cellIndex) => (
-                          <td
-                            key={cellIndex}
-                            className={
-                              cellIndex === 0
-                                ? "px-5 py-4 align-top text-base font-medium text-ink"
-                                : "px-5 py-4 align-top text-base leading-relaxed text-body"
-                            }
-                          >
-                            {inline(cell)}
-                          </td>
-                        ))}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <DataTable
+                key={index}
+                caption={block.caption}
+                columns={block.columns}
+                rows={block.rows.map((row) => row.map(inline))}
+              />
             );
           case "callout":
             return (
-              <aside key={index} className="max-w-[68ch] rounded-tile bg-surface p-6">
+              <aside key={index} className="max-w-[38rem] rounded-tile bg-surface p-6">
                 <p className="text-lg font-semibold text-ink">{block.title}</p>
                 <p className="mt-2 text-base leading-relaxed text-body">{inline(block.text)}</p>
               </aside>
@@ -143,7 +117,7 @@ export function ArticleBody({ blocks }: { blocks: Block[] }) {
             return (
               <aside
                 key={index}
-                className="max-w-[68ch] rounded-tile bg-violet-tint p-6"
+                className="max-w-[38rem] rounded-tile bg-violet-tint p-6"
                 aria-label="Key takeaways"
               >
                 <p className="text-sm font-semibold uppercase tracking-[0.06em] text-violet">

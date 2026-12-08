@@ -30,7 +30,10 @@ export function FeatureExplorer({ items }: { items: Capability[] }) {
         role="tablist"
         aria-label="Capabilities"
         aria-orientation="vertical"
-        className="flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0"
+        // All six on screen at every width: two columns on a phone, three on
+        // a tablet, the vertical rail from `lg`. A sideways strip would hide
+        // the last two behind a scroll nobody notices.
+        className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:flex lg:flex-col"
       >
         {items.map((item, index) => {
           const selected = item.id === active.id;
@@ -57,7 +60,7 @@ export function FeatureExplorer({ items }: { items: Capability[] }) {
                 document.getElementById(`capability-tab-${items[next].id}`)?.focus();
               }}
               className={cn(
-                "flex shrink-0 items-center gap-3 rounded-control px-4 py-3 text-left text-base font-medium transition-colors duration-150",
+                "flex items-center gap-2.5 rounded-control px-3 py-2.5 text-left text-sm font-medium transition-colors duration-150 sm:gap-3 sm:px-4 sm:py-3 sm:text-base",
                 selected
                   ? "bg-violet text-white"
                   : "bg-surface text-body hover:bg-surface-2 hover:text-ink",
@@ -66,7 +69,7 @@ export function FeatureExplorer({ items }: { items: Capability[] }) {
               <span
                 aria-hidden="true"
                 className={cn(
-                  "flex size-6 shrink-0 items-center justify-center rounded-pill text-xs font-semibold tabular-nums",
+                  "flex size-5 shrink-0 items-center justify-center rounded-pill text-xs font-semibold tabular-nums sm:size-6",
                   selected ? "bg-white/20 text-white" : "bg-white text-muted",
                 )}
               >

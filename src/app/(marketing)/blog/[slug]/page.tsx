@@ -14,7 +14,7 @@ import { ARTICLE_META } from "@/content/articles/meta";
 import { ArticleBody } from "@/components/pages/ArticleBody";
 import { TableOfContents } from "@/components/pages/TableOfContents";
 import { ArticleArt } from "@/components/pages/ArticleArt";
-import { Accordion, Crumb, CtaBand, RelatedLinks, Section } from "@/components/pages/kit";
+import { Crumb, CtaBand, FaqSection, RelatedLinks } from "@/components/pages/kit";
 import { Container, Eyebrow } from "@/components/ui/Section";
 import { Clock } from "@/components/ui/Icons";
 
@@ -116,14 +116,16 @@ export default async function ArticlePage({
                 <Eyebrow>{article.category}</Eyebrow>
                 <h1 className="text-section mt-5 text-ink">{article.title}</h1>
                 <p className="text-lede mt-6 max-w-[42rem] text-body">{article.lede}</p>
+                {/* The separators are hidden once the row wraps, so a line
+                    never starts with a stray dot. */}
                 <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted">
                   <span className="flex items-center gap-2">
                     <Clock className="size-4" aria-hidden="true" />
                     {article.readingMinutes} min read
                   </span>
-                  <span aria-hidden="true">·</span>
+                  <span aria-hidden="true" className="hidden sm:inline">·</span>
                   <span>Updated {formatDate(article.updated)}</span>
-                  <span aria-hidden="true">·</span>
+                  <span aria-hidden="true" className="hidden sm:inline">·</span>
                   <span>{wordCount.toLocaleString("en-GB")} words</span>
                 </div>
               </div>
@@ -136,37 +138,52 @@ export default async function ArticlePage({
 
         <div className="pb-16 lg:pb-24">
           <Container>
-            <div className="grid gap-8 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-12">
+            {/*
+              The reading column is 44rem — about 75 characters at article
+              size — with the contents rail beside it. From `xl` the pair is
+              centred in the container rather than left against it, so the
+              space a measure that narrow leaves over is shared by both sides.
+            */}
+            <div className="grid gap-8 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-12 xl:grid-cols-[16rem_minmax(0,40rem)] xl:justify-center xl:gap-16">
               <div className="lg:sticky lg:top-24 lg:self-start">
                 <TableOfContents items={sections} />
-                <div className="mt-4 rounded-tile bg-surface p-5">
+                <div className="mt-4 hidden rounded-tile bg-surface p-5 lg:block">
                   <p className="text-sm font-semibold text-ink">Try it on your own recording</p>
                   <p className="mt-2 text-sm leading-relaxed text-body">
                     One credit covers a started minute of source video. The
                     smallest pack is $9 for 100 credits.
                   </p>
-                  <Link href="/pricing" className="zy-link mt-3 inline-block text-sm">
+                  <Link href="/pricing" className="zy-link mt-3 inline-flex min-h-6 items-center text-sm">
                     See the packs
                   </Link>
                 </div>
               </div>
               <div className="min-w-0">
                 <ArticleBody blocks={article.body} />
+                {/* On a phone the rail is a disclosure above the article, so
+                    the offer follows the article instead of preceding it. */}
+                <div className="mt-10 rounded-tile bg-surface p-5 lg:hidden">
+                  <p className="text-sm font-semibold text-ink">Try it on your own recording</p>
+                  <p className="mt-2 text-sm leading-relaxed text-body">
+                    One credit covers a started minute of source video. The
+                    smallest pack is $9 for 100 credits.
+                  </p>
+                  <Link href="/pricing" className="zy-link mt-3 inline-flex min-h-6 items-center text-sm">
+                    See the packs
+                  </Link>
+                </div>
               </div>
             </div>
           </Container>
         </div>
       </article>
 
-      <Section
+      <FaqSection
         id="faq"
-        eyebrow="FAQ"
         title="Questions about this topic."
-        align="left"
+        items={article.faqs}
         tight
-      >
-        <Accordion items={article.faqs} className="max-w-[56rem]" />
-      </Section>
+      />
 
       <RelatedLinks title="Related reading" links={article.related} />
 

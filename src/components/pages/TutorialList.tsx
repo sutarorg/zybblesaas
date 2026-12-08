@@ -27,17 +27,20 @@ export function TutorialList({ tutorials }: { tutorials: Tutorial[] }) {
 
   return (
     <div className="grid gap-4 lg:grid-cols-[19rem_minmax(0,1fr)] lg:gap-5">
-      <ol className="flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0">
+      {/* All seven on screen at every width — one column on a phone, two on a
+          tablet, the vertical rail from `lg`. A sideways strip would hide the
+          last four behind a scroll. */}
+      <ol className="grid gap-2 sm:grid-cols-2 lg:flex lg:flex-col">
         {tutorials.map((tutorial, index) => {
           const selected = tutorial.id === active.id;
           return (
-            <li key={tutorial.id} className="w-[16rem] shrink-0 lg:w-auto">
+            <li key={tutorial.id}>
               <button
                 type="button"
                 aria-current={selected ? "true" : undefined}
                 onClick={() => setActiveId(tutorial.id)}
                 className={cn(
-                  "flex h-full w-full items-start gap-3 rounded-control px-4 py-3.5 text-left transition-colors duration-150",
+                  "flex h-full w-full items-start gap-3 rounded-control px-3 py-2.5 text-left transition-colors duration-150 sm:px-4 sm:py-3.5",
                   selected
                     ? "bg-violet text-white"
                     : "bg-surface text-body hover:bg-surface-2 hover:text-ink",
@@ -52,7 +55,7 @@ export function TutorialList({ tutorials }: { tutorials: Tutorial[] }) {
                 >
                   {index + 1}
                 </span>
-                <span className="text-base font-medium leading-snug">{tutorial.title}</span>
+                <span className="text-sm font-medium leading-snug sm:text-base">{tutorial.title}</span>
               </button>
             </li>
           );
@@ -66,7 +69,7 @@ export function TutorialList({ tutorials }: { tutorials: Tutorial[] }) {
             {tutorials.length}
           </p>
           <h3 className="text-subsection mt-3 text-ink">{active.title}</h3>
-          <p className="mt-3 max-w-[60ch] text-base leading-relaxed text-body">{active.summary}</p>
+          <p className="mt-3 max-w-measure text-base leading-relaxed text-body">{active.summary}</p>
           <p className="mt-4 rounded-card bg-white p-4 text-sm leading-relaxed text-body">
             <strong className="font-semibold text-ink">You will end up with: </strong>
             {active.outcome}
@@ -126,11 +129,11 @@ export function TutorialList({ tutorials }: { tutorials: Tutorial[] }) {
                       <span className="mr-2 text-muted tabular-nums">{index + 1}.</span>
                       {step.title}
                     </h4>
-                    <p className="mt-1.5 max-w-[62ch] text-base leading-relaxed text-body">
+                    <p className="mt-1.5 max-w-measure text-base leading-relaxed text-body">
                       {step.body}
                     </p>
                     {step.note ? (
-                      <p className="mt-3 max-w-[62ch] border-l-2 border-violet pl-3 text-sm leading-relaxed text-muted">
+                      <p className="mt-3 max-w-measure border-l-2 border-violet pl-3 text-sm leading-relaxed text-muted">
                         {step.note}
                       </p>
                     ) : null}

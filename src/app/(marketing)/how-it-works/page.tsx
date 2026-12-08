@@ -4,11 +4,11 @@ import { pageMetadata } from "@/lib/seo";
 import { breadcrumbSchema, graph } from "@/lib/schema";
 import { JsonLd } from "@/components/seo/JsonLd";
 import {
-  Accordion,
   Callout,
   CardGrid,
   CtaBand,
   DataTable,
+  FaqSection,
   IconBadge,
   PageHero,
   Pill,
@@ -299,9 +299,7 @@ export default function HowItWorksPage() {
         </div>
       </Section>
 
-      <Section id="faq" eyebrow="FAQ" title="Questions about the process.">
-        <Accordion items={FAQ} className="max-w-[56rem]" />
-      </Section>
+      <FaqSection id="faq" title="Questions about the process." items={FAQ} />
 
       <RelatedLinks links={RELATED} />
 
