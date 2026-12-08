@@ -75,7 +75,11 @@ export function SourceTimeline({
                   width: `${Math.max(moment.to - moment.from, 4)}%`,
                 }}
                 className={cn(
-                  "absolute inset-y-0 rounded-control border-2 transition-colors duration-150",
+                  // The drawn width is the segment's real share of the
+                  // recording, which on a phone can be 11px. The hit area is
+                  // the same box grown by 8px on each side, so it is never
+                  // under the 24px minimum.
+                  "absolute inset-y-0 rounded-control border-2 transition-colors duration-150 before:absolute before:-inset-x-2 before:inset-y-0 before:content-['']",
                   selected
                     ? "border-violet bg-violet/25"
                     : "border-violet/50 bg-violet/10 hover:bg-violet/20",
@@ -136,7 +140,7 @@ export function SourceTimeline({
           <div className="hidden w-28 shrink-0 sm:block">
             <div className="flex aspect-[9/16] flex-col justify-end rounded-control bg-violet-tint p-3">
               <span className="mx-auto mb-3 size-9 rounded-pill bg-violet/25" aria-hidden="true" />
-              <span className="rounded-control bg-white px-2 py-2 text-center text-[0.7rem] font-semibold leading-tight text-ink">
+              <span className="rounded-control bg-white px-2 py-2 text-center text-xs font-semibold leading-tight text-ink">
                 {active.line}
               </span>
             </div>

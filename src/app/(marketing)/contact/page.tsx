@@ -8,10 +8,10 @@ import { SITE } from "@/content/site";
 import { CREDIT_PACKS } from "@/content/pricing";
 import { ContactForm } from "@/components/pages/ContactForm";
 import {
-  Accordion,
   Callout,
   CardGrid,
   CtaBand,
+  FaqSection,
   IconBadge,
   PageHero,
   Section,
@@ -173,9 +173,7 @@ export default function ContactPage({ searchParams }: { searchParams: SearchPara
         </CardGrid>
       </Section>
 
-      <Section id="faq" eyebrow="FAQ" title="Questions about contacting us.">
-        <Accordion items={FAQ} className="max-w-[56rem]" />
-      </Section>
+      <FaqSection id="faq" title="Questions about contacting us." items={FAQ} lede={null} action={null} />
 
       <CtaBand
         eyebrow="Not ready to write?"

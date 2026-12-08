@@ -197,7 +197,7 @@ export default function AboutPage() {
               <IconBadge>{principle.icon}</IconBadge>
               <div>
                 <h3 className="text-xl text-ink">{principle.title}</h3>
-                <p className="mt-2 text-base leading-relaxed text-body">{principle.body}</p>
+                <p className="mt-2 max-w-measure text-base leading-relaxed text-body">{principle.body}</p>
               </div>
             </Tile>
           ))}
@@ -222,7 +222,7 @@ export default function AboutPage() {
                 </span>
                 <div>
                   <h3 className="text-xl text-ink">{choice.title}</h3>
-                  <p className="mt-2 text-base leading-relaxed text-body">{choice.body}</p>
+                  <p className="mt-2 max-w-measure text-base leading-relaxed text-body">{choice.body}</p>
                 </div>
               </Tile>
             ))}
@@ -282,16 +282,20 @@ export default function AboutPage() {
         accent="in one place."
         lede="Everything on this page that can be stated as a plain fact."
       >
-        <div className="max-w-[48rem] rounded-tile bg-surface p-6 sm:p-8">
-          <SpecList items={COMPANY_FACTS} />
+        {/* The facts and the note sit side by side: on their own, stacked,
+            they leave the right half of a wide screen empty. */}
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-start lg:gap-5">
+          <div className="rounded-tile bg-surface p-6 sm:p-8">
+            <SpecList items={COMPANY_FACTS} />
+          </div>
+          <Callout title="A note on the name">
+            <p>
+              The wordmark is ZYBBLE. You will see “Zybble” in sentences,
+              because that is how a name reads in running text. Both refer to
+              the same product.
+            </p>
+          </Callout>
         </div>
-        <Callout title="A note on the name" className="mt-6 max-w-[48rem]">
-          <p>
-            The wordmark is ZYBBLE. You will see “Zybble” in sentences, because
-            that is how a name reads in running text. Both refer to the same
-            product.
-          </p>
-        </Callout>
       </Section>
 
       <RelatedLinks links={RELATED} />

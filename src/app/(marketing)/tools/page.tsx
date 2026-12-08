@@ -122,7 +122,7 @@ export default function ToolsPage() {
         </CardGrid>
         <div className="mt-6 flex items-center gap-3 rounded-tile bg-surface px-6 py-5">
           <Lock className="size-5 text-violet" aria-hidden="true" />
-          <p className="text-base text-body">
+          <p className="max-w-measure text-base text-body">
             These tools do not estimate what your clips will look like or how
             they will perform. They answer arithmetic questions, which is the
             part a calculator can be trusted with.

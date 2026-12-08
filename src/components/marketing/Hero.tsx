@@ -103,13 +103,14 @@ export function Hero() {
 
       {/* Product preview on an original Zybble backdrop. */}
       <Container className="mt-14 sm:mt-20 lg:mt-24">
-        {/* The photo shows equally on the left, top and right of the window.
-            From `lg` the panel takes the window's own height, so the bottom
-            margin matches the other three (1520 wide: a 1336 × 912 window
-            with ~92px of photo around it, as the reference gives its
-            window). Below `lg` the panel keeps its shape and the window runs
-            off its bottom edge. */}
-        <div className="relative aspect-[4/4.4] overflow-hidden rounded-photo bg-surface sm:aspect-[1519/1028] lg:aspect-auto">
+        {/* The photo shows equally on all four sides of the window: the panel
+            takes the window's own height and the percentage padding resolves
+            against its width (1520 wide: a 1336 × 912 window with ~92px of
+            photo around it, as the reference gives its window). An earlier
+            version fixed the panel's aspect below `lg` and let the window run
+            off its bottom edge, which cut the product off on phones and
+            tablets. */}
+        <div className="relative overflow-hidden rounded-photo bg-surface">
           <Image
             src="/images/backdrops/hero-backdrop.webp"
             alt=""
@@ -119,8 +120,8 @@ export function Hero() {
             className="object-cover saturate-[1.5] contrast-[1.06]"
           />
           {/* Percentage padding resolves against the panel's width, so the
-              three margins stay equal at every size. */}
-          <div className="absolute inset-0 p-[6.05%] lg:static">
+              four margins stay equal at every size. */}
+          <div className="p-[6.05%]">
             {/* `relative` keeps the window above the backdrop image, which is
                 absolutely positioned and would otherwise paint over it. */}
             <div className="relative overflow-hidden rounded-[0.875rem] shadow-float">

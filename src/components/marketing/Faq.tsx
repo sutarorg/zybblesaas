@@ -60,7 +60,7 @@ export function Faq({ items = FAQ_ITEMS }: { items?: FaqItem[] }) {
                     </span>
                   </summary>
                   <div className="px-6 pb-6 sm:px-8">
-                    <p className="text-copy max-w-[62ch] text-body">
+                    <p className="text-copy max-w-measure text-body">
                       {item.answer}
                     </p>
                   </div>

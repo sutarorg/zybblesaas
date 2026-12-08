@@ -57,18 +57,21 @@ export function Walkthrough() {
 
   return (
     <div className="grid gap-4 lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-5">
-      <ol className="flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0">
+      {/* Every step is on screen at every width: three across on a phone, five
+          on a tablet, the vertical rail from `lg`. A sideways strip would
+          hide the last two steps behind a scroll. */}
+      <ol className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:flex lg:flex-col">
         {STEPS.map((step, index) => {
           const selected = index === activeIndex;
           const done = index < activeIndex;
           return (
-            <li key={step.id} className="shrink-0">
+            <li key={step.id}>
               <button
                 type="button"
                 aria-current={selected ? "step" : undefined}
                 onClick={() => setActiveIndex(index)}
                 className={cn(
-                  "flex w-full items-center gap-3 rounded-control px-4 py-3 text-left transition-colors duration-150",
+                  "flex w-full items-center gap-2.5 rounded-control px-3 py-2.5 text-left transition-colors duration-150 sm:gap-3 sm:px-4 sm:py-3",
                   selected
                     ? "bg-violet text-white"
                     : "bg-surface text-body hover:bg-surface-2 hover:text-ink",
@@ -77,7 +80,7 @@ export function Walkthrough() {
                 <span
                   aria-hidden="true"
                   className={cn(
-                    "flex size-6 shrink-0 items-center justify-center rounded-pill text-xs font-semibold tabular-nums",
+                    "flex size-5 shrink-0 items-center justify-center rounded-pill text-xs font-semibold tabular-nums sm:size-6",
                     selected
                       ? "bg-white/20 text-white"
                       : done
@@ -87,7 +90,7 @@ export function Walkthrough() {
                 >
                   {done ? <Check className="size-3" /> : index + 1}
                 </span>
-                <span className="text-base font-medium">{step.label}</span>
+                <span className="text-sm font-medium sm:text-base">{step.label}</span>
               </button>
             </li>
           );

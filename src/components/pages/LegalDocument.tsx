@@ -54,7 +54,8 @@ export function LegalDocument({
 
       <section className="pb-16 lg:pb-24">
         <Container>
-          <div className="grid gap-8 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-12">
+          {/* Same reading column as an article: 40rem, centred from `xl`. */}
+          <div className="grid gap-8 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-12 xl:grid-cols-[16rem_minmax(0,40rem)] xl:justify-center xl:gap-16">
             <div className="lg:sticky lg:top-24 lg:self-start">
               <TableOfContents items={sections} label="Contents" />
               {aside ? <div className="mt-4">{aside}</div> : null}

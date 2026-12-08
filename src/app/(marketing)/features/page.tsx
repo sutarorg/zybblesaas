@@ -13,11 +13,11 @@ import {
   SOURCE_LIMITS,
 } from "@/content/pages/features";
 import {
-  Accordion,
   Callout,
   CardGrid,
   CtaBand,
   DataTable,
+  FaqSection,
   FeatureCard,
   PageHero,
   RelatedLinks,
@@ -242,14 +242,7 @@ export default function FeaturesPage() {
         </div>
       </Section>
 
-      <Section
-        id="faq"
-        eyebrow="FAQ"
-        title="Questions about the features."
-        align="left"
-      >
-        <Accordion items={FEATURES_FAQ} className="max-w-[56rem]" />
-      </Section>
+      <FaqSection id="faq" title="Questions about the features." items={FEATURES_FAQ} />
 
       <RelatedLinks links={FEATURES_RELATED} />
 

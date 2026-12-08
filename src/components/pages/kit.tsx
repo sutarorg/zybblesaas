@@ -38,7 +38,7 @@ export function Crumb({
             {item.href ? (
               <Link
                 href={item.href}
-                className="rounded-control transition-colors duration-150 hover:text-ink"
+                className="inline-flex min-h-6 items-center rounded-control transition-colors duration-150 hover:text-ink"
               >
                 {item.label}
               </Link>
@@ -83,7 +83,14 @@ export function PageHero({
   const centered = align === "center" || !aside;
 
   return (
-    <section className="pt-8 pb-12 lg:pt-14 lg:pb-20">
+    // A centred hero has no panel beside it, so the space under it is all
+    // that separates it from the first section. It gets less.
+    <section
+      className={cn(
+        "pt-8 pb-12 lg:pt-14",
+        centered ? "lg:pb-12" : "lg:pb-20",
+      )}
+    >
       <Container>
         {crumb ? <Crumb trail={crumb} /> : null}
         <div
@@ -176,16 +183,17 @@ export function Section({
   tight?: boolean;
 }) {
   return (
-    <section
-      id={id}
-      className={cn(
-        tight ? "section-y-tight" : "section-y",
-        "scroll-mt-24",
-        className,
-      )}
-    >
+    <section className={cn(tight ? "section-y-tight" : "section-y", className)}>
       <Container>
+        {/*
+          The fragment id is on the heading block, not on the section. A
+          section carries 4.5–8.5rem of top padding, so `#id` on the section
+          itself lands the reader that far above the heading — the better part
+          of a screen of nothing. `scroll-padding-top` on the root keeps this
+          clear of the sticky header.
+        */}
         <header
+          id={id}
           className={cn(
             "flex flex-col gap-4",
             align === "center" ? "mx-auto max-w-[52rem] items-center text-center" : "max-w-[46rem] items-start",
@@ -243,7 +251,7 @@ export function Tile({
   return (
     <div
       className={cn(
-        "rounded-tile p-6 sm:p-7",
+        "tile rounded-tile p-6 sm:p-7",
         tone === "surface" && "bg-surface",
         tone === "white" && "bg-white",
         tone === "violet" && "bg-violet-tint",
@@ -441,10 +449,21 @@ export function DataTable({
   className?: string;
 }) {
   return (
-    <div className={cn("overflow-x-auto rounded-tile bg-white", className)}>
-      <table className="w-full border-collapse text-left">
+    // Below 640px a three- or four-column table squeezed into a phone either
+    // wraps every cell to two words or hides its last column off the right
+    // edge. There each row is a card instead: the first cell is the card's
+    // title and every other cell is a label/value line, labelled from the
+    // column head through `data-label`. The markup is one table throughout, so
+    // the header row stays in the accessibility tree.
+    <div
+      className={cn(
+        "overflow-x-auto rounded-tile bg-white max-sm:overflow-visible max-sm:bg-transparent",
+        className,
+      )}
+    >
+      <table className="w-full border-collapse text-left max-sm:block">
         <caption className="sr-only">{caption}</caption>
-        <thead>
+        <thead className="max-sm:sr-only">
           <tr className="border-b border-line bg-surface">
             {columns.map((column, index) => (
               <th
@@ -461,17 +480,24 @@ export function DataTable({
             ))}
           </tr>
         </thead>
-        <tbody>
+        <tbody className="max-sm:flex max-sm:flex-col max-sm:gap-3">
           {rows.map((row, rowIndex) => (
-            <tr key={rowIndex} className="border-t border-line">
+            <tr
+              key={rowIndex}
+              className="border-t border-line max-sm:block max-sm:rounded-tile max-sm:border-0 max-sm:bg-white max-sm:p-5"
+            >
               {row.map((cell, cellIndex) => (
                 <td
                   key={cellIndex}
+                  data-label={columns[cellIndex]}
                   className={cn(
                     "px-5 py-4 align-top text-base text-body",
                     cellIndex === 0 && "font-medium text-ink",
                     align?.[cellIndex] === "center" && "text-center",
                     align?.[cellIndex] === "right" && "text-right tabular-nums",
+                    cellIndex === 0
+                      ? "max-sm:block max-sm:p-0 max-sm:pb-2 max-sm:text-lg max-sm:font-semibold"
+                      : "max-sm:flex max-sm:flex-wrap max-sm:items-baseline max-sm:justify-between max-sm:gap-x-4 max-sm:gap-y-1 max-sm:border-t max-sm:border-line max-sm:p-0 max-sm:py-2.5 max-sm:text-left max-sm:before:shrink-0 max-sm:before:text-sm max-sm:before:font-normal max-sm:before:text-muted max-sm:before:content-[attr(data-label)]",
                   )}
                 >
                   {cell}
@@ -502,7 +528,7 @@ export function Accordion({
         <li key={item.id ?? item.question}>
           <details
             id={item.id}
-            className="group scroll-mt-28 rounded-tile bg-surface"
+            className="group rounded-tile bg-surface"
             open={index === 0}
           >
             <summary className="flex min-h-[4.25rem] cursor-pointer list-none items-center justify-between gap-4 px-6 py-4 text-lg font-medium leading-snug text-ink [&::-webkit-details-marker]:hidden">
@@ -517,7 +543,7 @@ export function Accordion({
               </span>
             </summary>
             <div className="px-6 pb-6">
-              <div className="max-w-[66ch] text-base leading-relaxed text-body [&_a]:zy-link [&_p+p]:mt-3">
+              <div className="max-w-measure text-base leading-relaxed text-body [&_a]:zy-link [&_p+p]:mt-3">
                 {item.answer}
               </div>
             </div>
@@ -525,6 +551,66 @@ export function Accordion({
         </li>
       ))}
     </ul>
+  );
+}
+
+/**
+ * A page's questions, as a split: the heading on the left, the accordion on
+ * the right.
+ *
+ * The accordion on its own leaves the right third of a wide screen empty and
+ * the heading stranded above it. Split, the heading stays beside the questions
+ * it introduces, and from `xl` it follows the reader down the list. Below
+ * `xl` there is not enough width for both, so it stacks.
+ */
+export function FaqSection({
+  id = "faq",
+  eyebrow = "FAQ",
+  title,
+  lede = "If the answer you need is not here, send us the question. A person reads every message.",
+  items,
+  action = { label: "Ask a question", href: "/contact" },
+  tight = false,
+  className,
+}: {
+  id?: string;
+  eyebrow?: string;
+  title: string;
+  lede?: string | null;
+  items: QA[];
+  /** The way out for a question the list does not answer. `null` on /contact. */
+  action?: Action | null;
+  tight?: boolean;
+  className?: string;
+}) {
+  const headingId = `${id}-heading`;
+  return (
+    <section
+      className={cn(tight ? "section-y-tight" : "section-y", className)}
+      aria-labelledby={headingId}
+    >
+      <Container>
+        <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_minmax(0,44rem)] xl:items-start xl:gap-16">
+          <div id={id} className="xl:sticky xl:top-[7.75rem]">
+            <Eyebrow>{eyebrow}</Eyebrow>
+            <h2 id={headingId} className="text-section mt-4 text-ink">
+              {title}
+            </h2>
+            {lede ? (
+              <p className="text-lede mt-5 max-w-[26rem] text-body">{lede}</p>
+            ) : null}
+            {action ? (
+              <div className="mt-7">
+                <ButtonLink href={action.href} variant="secondary" withArrow>
+                  {action.label}
+                </ButtonLink>
+              </div>
+            ) : null}
+          </div>
+          <Accordion items={items} />
+        </div>
+      </Container>
+    </section>
   );
 }
 
@@ -552,7 +638,7 @@ export function Callout({
       )}
     >
       <p className="text-lg font-semibold text-ink">{title}</p>
-      <div className="mt-2 max-w-[70ch] text-base leading-relaxed text-body [&_a]:zy-link [&_p+p]:mt-3">
+      <div className="mt-2 max-w-measure text-base leading-relaxed text-body [&_a]:zy-link [&_p+p]:mt-3">
         {children}
       </div>
     </div>
@@ -645,7 +731,15 @@ export function NumberedSteps({
   className?: string;
 }) {
   return (
-    <ol className={cn("flex flex-col gap-4", className)}>
+    /* Two columns once there is room: five or six full-width steps leave the
+       right half of a desktop screen empty. */
+    <ol
+      className={cn(
+        "grid gap-4 md:grid-cols-2 lg:gap-5",
+        items.length % 2 === 1 && "md:[&>li:last-child]:col-span-2",
+        className,
+      )}
+    >
       {items.map((item, index) => (
         <li key={item.title} className="flex gap-4 rounded-tile bg-surface p-5 sm:p-6">
           <span className="flex size-8 shrink-0 items-center justify-center rounded-pill bg-violet text-sm font-semibold tabular-nums text-white">
@@ -656,7 +750,7 @@ export function NumberedSteps({
               <h3 className="text-lg text-ink">{item.title}</h3>
               {item.meta ? <span className="text-sm text-muted">{item.meta}</span> : null}
             </div>
-            <div className="mt-1.5 max-w-[64ch] text-base leading-relaxed text-body [&_a]:zy-link [&_p+p]:mt-3">
+            <div className="mt-1.5 max-w-measure text-base leading-relaxed text-body [&_a]:zy-link [&_p+p]:mt-3">
               {item.body}
             </div>
           </div>
@@ -707,7 +801,10 @@ export function CtaBand({
               </h2>
               <p className="text-copy mt-5 max-w-[36rem] text-white/75">{body}</p>
             </div>
-            <div className="flex flex-col gap-3 lg:items-end">
+            {/* Full width on a phone, where a wide button is the easier
+                target; its own width from `sm` up, where it sits beside the
+                copy rather than under it. */}
+            <div className="flex flex-col gap-3 sm:items-start lg:items-end">
               <ButtonLink href={primary.href} variant="onDark" size="lg" withArrow>
                 {primary.label}
               </ButtonLink>

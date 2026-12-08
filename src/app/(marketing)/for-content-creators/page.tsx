@@ -4,12 +4,12 @@ import { pageMetadata } from "@/lib/seo";
 import { breadcrumbSchema, graph } from "@/lib/schema";
 import { JsonLd } from "@/components/seo/JsonLd";
 import {
-  Accordion,
   Callout,
   CardGrid,
   CheckList,
   CtaBand,
   DataTable,
+  FaqSection,
   NumberedSteps,
   PageHero,
   RelatedLinks,
@@ -239,9 +239,7 @@ export default function ForContentCreatorsPage() {
         </p>
       </Section>
 
-      <Section id="faq" eyebrow="FAQ" title="Questions from creators.">
-        <Accordion items={FAQ} className="max-w-[56rem]" />
-      </Section>
+      <FaqSection id="faq" title="Questions from creators." items={FAQ} />
 
       <RelatedLinks links={RELATED} />
 

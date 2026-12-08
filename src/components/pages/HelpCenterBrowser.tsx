@@ -179,7 +179,7 @@ export function HelpCenterBrowser({
                             id={`help-panel-${article.id}`}
                             className="px-6 pb-6"
                           >
-                            <div className="max-w-[68ch] rounded-card bg-white p-5">
+                            <div className="max-w-measure rounded-card bg-white p-5">
                               {article.body.map((paragraph) => (
                                 <p
                                   key={paragraph}
@@ -191,7 +191,7 @@ export function HelpCenterBrowser({
                               {article.links && article.links.length > 0 ? (
                                 <div className="mt-4 flex flex-wrap gap-4 border-t border-line pt-4">
                                   {article.links.map((link) => (
-                                    <Link key={link.href} href={link.href} className="zy-link text-sm">
+                                    <Link key={link.href} href={link.href} className="zy-link inline-flex min-h-6 items-center text-sm">
                                       {link.label}
                                     </Link>
                                   ))}
