@@ -6,15 +6,14 @@ import { SITE } from "@/content/site";
 /**
  * The Zybble mark.
  *
- * The owner has supplied the artwork three times as the identity settled, and
- * this is the current file: an abstract black letterform on a cream disc,
+ * The owner has supplied the artwork four times as the identity settled, and
+ * this is the current file: a black letterform with a dot on a white disc,
  * transparent outside the circle.
  *
  * It is used exactly as supplied — no compositing, no recolouring, no redraw.
- * Unlike the previous mark (cream linework over black shapes), this one is
- * self-sufficient on every surface: the black shapes carry it on the white
- * header and the cream disc carries it on the dark admin rail and in a
- * browser tab. A logo restyled per context is not the logo.
+ * The black shapes carry it on the white header, where the white disc reads as
+ * the page behind it, and the disc carries it on the dark admin rail and in a
+ * dark browser tab. A logo restyled per context is not the logo.
  */
 export function ZybbleMark({ className }: { className?: string }) {
   return (

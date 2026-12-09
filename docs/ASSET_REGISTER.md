@@ -182,26 +182,24 @@ Zybble handles. That is a statement about the product, not about who uses it.
 
 ## 5. Zybble's own mark — supplied by the owner ✅
 
-The owner has supplied the identity three times while it settled. The current
+The owner has supplied the identity four times while it settled. The current
 file is what ships.
 
-| File | Source Drive ID | Format | Size |
+| File | Source | Format | Size |
 | --- | --- | --- | --- |
-| `images/zybble-logo.png` | `15GX9Shhz8nX8mVT_XtIdLXo6LEB0Fr5L` | PNG, RGBA, 2000 × 2000 | 185 KB |
+| `images/zybble-logo.png` | supplied by the owner as an upload | PNG, RGBA, 1600 × 1600 | 155 KB |
 
-Artwork: an abstract black letterform on a cream disc, transparent outside the
+Artwork: a black letterform with a dot on a white disc, transparent outside the
 circle.
 
-### Why no composite this time
+### Why no composite
 
-The previous mark was cream linework over black shapes — a light-on-dark
-design that fragmented into disconnected wedges on a white surface and needed
-a dark disc compositing behind it to hold together. **This mark does not have
-that problem.** Its shapes are black and its disc is cream, so it is
-self-sufficient on every surface it sits on:
+The mark is black shapes on a light disc, so it is self-sufficient on every
+surface it sits on:
 
-- on white, the black letterform carries it (the disc reads as a soft field)
-- on the dark admin rail and the violet branding, the cream disc carries it
+- on the white header, the black letterform carries it and the white disc reads
+  as the page behind it
+- on the dark admin rail and the violet branding, the white disc carries it
 - on a browser tab of either tone, whichever half is light does the work
 
 Verified by compositing over white, `#171525` and `#6745F5` and rendering at
