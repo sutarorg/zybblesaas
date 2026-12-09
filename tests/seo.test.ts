@@ -47,13 +47,12 @@ describe("the site's name in search results", () => {
     expect(softwareApplicationSchema(CREDIT_PACKS).name).toBe("ZYBBLE");
   });
 
-  it("leads the home page title with the brand", () => {
+  it("gives the home page the category title, with no brand prefix", () => {
     // `pageMetadata` sets an absolute title, so no template can append to it.
     const title = homeMetadata.title;
     expect(typeof title === "object" && title && "absolute" in title).toBe(true);
     const text = typeof title === "object" && title && "absolute" in title ? title.absolute : "";
-    expect(text.startsWith("ZYBBLE — ")).toBe(true);
-    expect(text.length).toBeLessThanOrEqual(60);
+    expect(text).toBe("AI Video Repurposing Tool for Short Clips");
   });
 });
 

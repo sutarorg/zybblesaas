@@ -15,10 +15,10 @@ import { Faq } from "@/components/marketing/Faq";
 import { FinalCta } from "@/components/marketing/FinalCta";
 
 export const metadata: Metadata = pageMetadata({
-  // The brand leads. Google reads the home page title for the site name when
-  // the structured data is missing, and a title with no brand in it is the
-  // kind it rewrites.
-  title: "ZYBBLE — AI Video Repurposing Tool for Short Clips",
+  // The category phrase on its own, with no brand prefix. The site name is
+  // still given to search engines through `WebSite.name` in the structured
+  // data and through `og:site_name`, so it does not have to be repeated here.
+  title: "AI Video Repurposing Tool for Short Clips",
   description:
     "Turn podcasts, interviews, webinars and long videos into short clips with AI highlight detection, speaker focused framing and automatic captions.",
   keywords:
