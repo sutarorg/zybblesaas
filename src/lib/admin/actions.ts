@@ -26,11 +26,6 @@ export function actionMessage(
   return outcome.status === "ok" ? fallback : outcome.message;
 }
 
-const WRITE_UNAVAILABLE = (action: string): AdminActionResult<never> => ({
-  status: "unavailable",
-  message: `${action} isn't connected yet. Your input was validated but nothing was sent, nothing was stored and no audit entry was written.`,
-  audited: false,
-});
 
 async function call<T>(
   path: string,
@@ -119,23 +114,75 @@ export const adminActions = {
     return call(`/api/admin/payments/${paymentId}/refund`, { reason }, "Recording a refund");
   },
 
-  async updateShowcaseItem(): Promise<AdminActionResult> {
-    return WRITE_UNAVAILABLE("Updating a showcase clip");
+  async updateShowcaseItem(
+    id: string,
+    changes: Record<string, unknown>,
+    reason: string,
+  ) {
+    return call(
+      "/api/admin/content/showcase",
+      { id, changes, reason },
+      "Updating a showcase clip",
+    );
   },
 
-  async updateTestimonial(): Promise<AdminActionResult> {
-    return WRITE_UNAVAILABLE("Updating a testimonial");
+  async createShowcaseItem(
+    create: {
+      title: string;
+      category: string;
+      durationSeconds: number;
+      width: number;
+      height: number;
+      src: string;
+      poster: string;
+      alt: string;
+    },
+    reason: string,
+  ) {
+    return call<{ record: unknown }>(
+      "/api/admin/content/showcase",
+      { create, reason },
+      "Adding a showcase clip",
+    );
   },
 
-  async updateBrandLogo(): Promise<AdminActionResult> {
-    return WRITE_UNAVAILABLE("Updating a brand logo entry");
+  async updateTestimonial(
+    id: string,
+    changes: Record<string, unknown>,
+    reason: string,
+  ) {
+    return call(
+      "/api/admin/content/testimonials",
+      { id, changes, reason },
+      "Updating a testimonial",
+    );
   },
 
-  async updateSetting(): Promise<AdminActionResult> {
-    return WRITE_UNAVAILABLE("Changing an application setting");
+  async updateBrandLogo(
+    id: string,
+    changes: Record<string, unknown>,
+    reason: string,
+  ) {
+    return call(
+      "/api/admin/content/brand-logos",
+      { id, changes, reason },
+      "Updating a brand logo entry",
+    );
   },
 
-  async markContactRead(): Promise<AdminActionResult> {
-    return WRITE_UNAVAILABLE("Marking a submission as read");
+  async updateSetting(key: string, value: string, reason: string) {
+    return call(
+      "/api/admin/settings",
+      { key, value, reason },
+      "Changing an application setting",
+    );
+  },
+
+  async markContactRead(submissionId: string, read = true) {
+    return call(
+      `/api/admin/contact-submissions/${submissionId}/read`,
+      { read },
+      "Marking a submission as read",
+    );
   },
 };

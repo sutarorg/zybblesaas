@@ -1,51 +1,45 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { cn } from "@/lib/cn";
-import { ANALYTICS_SERIES, BUSINESS_METRICS, MARGIN_CAVEAT } from "@/lib/admin/metrics";
-import type { AnalyticsSeries } from "@/lib/admin/types";
+import { ANALYTICS_PERIODS, MARGIN_CAVEAT } from "@/lib/admin/metrics";
+import type { AnalyticsBundle, AnalyticsPeriodKey } from "@/lib/admin/types";
+import { formatDateTime } from "@/lib/dashboard/format";
 import { ChartCard } from "./Chart";
-import { MetricCard, DataNotice } from "./Primitives";
+import { MetricCard, DataNotice, Timestamp } from "./Primitives";
 import { Panel, PanelHeading } from "@/components/dashboard/Primitives";
 import { Clock, TrendingUp } from "@/components/ui/Icons";
 
-const PERIODS = [
-  { value: "7d", label: "Last 7 days", days: 7 },
-  { value: "30d", label: "Last 30 days", days: 30 },
-  { value: "90d", label: "Last 90 days", days: 90 },
-  { value: "365d", label: "Last 12 months", days: 365 },
-] as const;
-
-type PeriodValue = (typeof PERIODS)[number]["value"];
+/** The headline cards, in the order they are shown. */
+const HEADLINE = [
+  "revenue_gross",
+  "payments_successful",
+  "provider_spend",
+  "contribution_margin",
+];
 
 /**
- * The analytics view.
+ * The analytics page.
  *
- * The period selector is real state: it changes what the page says it is
- * showing, and it will change the query in Phase 6. It is visible in the
- * empty states as well as the charts, so choosing a window is not a gesture
- * that only matters once data arrives.
+ * Every figure and every point is computed on the server from the records
+ * and handed to this component; nothing here reads a database or invents a
+ * number. Switching the period only chooses between the series that were
+ * computed for it.
  *
- * Every series below states its unit, its source and its arithmetic. Two of
- * them are deliberately imperfect and say so: storage expenditure is only
+ * Every series states its unit, its source and its arithmetic. Two of them
+ * are deliberately imperfect and say so: storage expenditure is only
  * available where the provider reports it, and contribution margin excludes
  * payment processing fees. A margin that quietly omits a cost is worse than
  * no margin at all.
  */
-export function AnalyticsView() {
-  const [period, setPeriod] = useState<PeriodValue>("30d");
-  const selected = PERIODS.find((entry) => entry.value === period) ?? PERIODS[1];
-
-  // Phase 6 filters by this window. Today every series is empty, so the
-  // window is expressed in the empty states rather than in the data.
-  const series = useMemo<AnalyticsSeries[]>(
-    () =>
-      ANALYTICS_SERIES.map((entry) => ({
-        ...entry,
-        unavailableReason: `${entry.unavailableReason} No points exist for the ${selected.label.toLowerCase()}.`,
-      })),
-    [selected.label],
-  );
+export function AnalyticsView({ bundle }: { bundle: AnalyticsBundle }) {
+  const [period, setPeriod] = useState<AnalyticsPeriodKey>("30d");
+  const selected =
+    ANALYTICS_PERIODS.find((entry) => entry.key === period) ?? ANALYTICS_PERIODS[1];
+  const series = bundle.series[selected.key];
+  const headline = bundle.metrics
+    .flatMap((group) => group.metrics)
+    .filter((metric) => HEADLINE.includes(metric.id));
 
   return (
     <div className="flex flex-col gap-7">
@@ -58,21 +52,20 @@ export function AnalyticsView() {
             <span className="text-body">{selected.label.toLowerCase()}</span>.
           </p>
         </div>
-
         <div
           role="group"
           aria-label="Reporting period"
           className="flex flex-wrap rounded-control bg-white p-0.5"
         >
-          {PERIODS.map((entry) => (
+          {ANALYTICS_PERIODS.map((entry) => (
             <button
-              key={entry.value}
+              key={entry.key}
               type="button"
-              onClick={() => setPeriod(entry.value)}
-              aria-pressed={period === entry.value}
+              onClick={() => setPeriod(entry.key)}
+              aria-pressed={period === entry.key}
               className={cn(
                 "h-9 rounded-[0.4375rem] px-3 text-sm font-medium transition-colors duration-150",
-                period === entry.value
+                period === entry.key
                   ? "bg-violet-light text-violet"
                   : "text-body hover:text-ink",
               )}
@@ -90,27 +83,24 @@ export function AnalyticsView() {
           <h2 className="text-lg font-semibold text-ink">Headline figures</h2>
         </div>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {BUSINESS_METRICS.flatMap((group) => group.metrics)
-            .filter((metric) =>
-              ["revenue_gross", "payments_successful", "provider_spend", "contribution_margin"].includes(
-                metric.id,
-              ),
-            )
-            .map((metric) => (
-              <MetricCard key={metric.id} metric={metric} />
-            ))}
+          {headline.map((metric) => (
+            <MetricCard key={metric.id} metric={metric} />
+          ))}
+        </div>
+        <div className="mt-3">
+          <Timestamp value={formatDateTime(bundle.readAt)} label="Records read" />
         </div>
       </section>
 
       <DataNotice>
         <strong className="font-medium">
-          No series below has been plotted.
+          Two series are incomplete by design.
         </strong>{" "}
         <span className="text-body">
-          {MARGIN_CAVEAT} Two series are incomplete by design and say so where
-          they appear: storage expenditure is only reported where the provider
-          sends it, and repeat purchase rate needs a period with at least two
-          purchases from the same customer before it is meaningful.
+          {MARGIN_CAVEAT} Storage expenditure is only reported where the
+          provider sends it, and repeat purchase rate needs a period with at
+          least two purchases from the same customer before it is meaningful.
+          Each says so where it appears rather than drawing a line at zero.
         </span>
       </DataNotice>
 
@@ -123,7 +113,6 @@ export function AnalyticsView() {
             {series.length} charts · {selected.label.toLowerCase()}
           </span>
         </div>
-
         <div className="grid gap-5 xl:grid-cols-2">
           {series.map((entry) => (
             <ChartCard key={entry.id} series={entry} />

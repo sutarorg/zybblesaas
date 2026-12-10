@@ -1,11 +1,15 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+import { actionMessage, adminActions } from "@/lib/admin/actions";
 import { FilteredList } from "../FilteredList";
 import type { DataTableColumn } from "../DataTable";
 import type { Query, Page, ContactSubmission } from "@/lib/admin/types";
 import type { PillTone } from "../Primitives";
 import { StatusPill, TableEmptyState } from "../Primitives";
 import { formatDateTime } from "@/lib/dashboard/format";
+import { byDate, byNumber, byText, comparators, withinWindow, type ListSpec } from "@/lib/admin/list";
 
 /**
  * The submissions list, as a client component.
@@ -14,10 +18,41 @@ import { formatDateTime } from "@/lib/dashboard/format";
  * function to a client component — so the definition lives beside the table
  * that renders it, exactly as the customer dashboard's list components do.
  * The page stays a server component and supplies only the resolved query.
+ *
+ * Marking a message read or unread is the one write on this page. It is a
+ * small, reversible record that someone has dealt with the message, so it
+ * needs no reason and no dialog — but the list is rendered from the
+ * server's rows, so after the write it asks for those rows again rather
+ * than showing a status the database does not hold.
  */
 export function ContactSubmissionsList({ query }: { query: Query<Page<ContactSubmission>> }) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [failure, setFailure] = useState<string | null>(null);
+
+  const toggleRead = (row: ContactSubmission) => {
+    setFailure(null);
+    startTransition(async () => {
+      const outcome = await adminActions.markContactRead(row.id, !row.read);
+      if (outcome.status !== "ok") {
+        setFailure(actionMessage(outcome));
+        return;
+      }
+      router.refresh();
+    });
+  };
+
   return (
-    <FilteredList<ContactSubmission>
+    <>
+      {failure ? (
+        <p
+          role="alert"
+          className="mb-4 rounded-card bg-error-soft px-4 py-3 text-sm leading-relaxed text-error-ink"
+        >
+          {failure}
+        </p>
+      ) : null}
+      <FilteredList<ContactSubmission>
           caption="Contact form submissions"
           noun="submissions"
           query={query}
@@ -41,7 +76,6 @@ export function ContactSubmissionsList({ query }: { query: Query<Page<ContactSub
                 { value: "delivered", label: "Delivered" },
                 { value: "failed", label: "Failed" },
                 { value: "not_sent", label: "Not sent" },
-                { value: "unknown", label: "Unknown" },
               ],
             },
             {
@@ -57,7 +91,7 @@ export function ContactSubmissionsList({ query }: { query: Query<Page<ContactSub
           ]}
           sortOptions={[
             { value: "newest", label: "Newest first" },
-            { value: "oldest", label: "Oldest first" },
+            { value: "oldest", label: "Oldest first", direction: "asc" },
           ]}
           defaultSort="newest"
           statusIndicator={(row) => (
@@ -71,14 +105,26 @@ export function ContactSubmissionsList({ query }: { query: Query<Page<ContactSub
               }
             />
           )}
+          spec={SPEC}
           columns={columns}
+          rowActions={(row) => (
+            <button
+              type="button"
+              onClick={() => toggleRead(row)}
+              disabled={pending}
+              className="zy-link inline-flex min-h-6 items-center px-1.5 text-sm disabled:pointer-events-none disabled:opacity-50"
+            >
+              {row.read ? "Mark unread" : "Mark read"}
+            </button>
+          )}
           empty={
             <TableEmptyState
               title="No messages have been sent."
-              description="Submissions from the public contact form appear here. With the contact endpoint not connected, nothing has been received."
+              description="Submissions from the public contact form appear here."
             />
           }
         />
+    </>
   );
 }
 
@@ -155,3 +201,22 @@ const columns: DataTableColumn<ContactSubmission>[] = [
     sortable: true,
   },
 ];
+
+const SPEC: ListSpec<ContactSubmission> = {
+  searchText: (row) => `${row.name} ${row.email} ${row.subject} ${row.message}`,
+  matches: (row, filters) => {
+    if (filters.read === "unread" && row.read) return false;
+    if (filters.read === "read" && !row.read) return false;
+    if (filters.delivery && row.deliveryStatus !== filters.delivery) return false;
+    if (filters.window && !withinWindow(row.submittedAt, filters.window)) return false;
+    return true;
+  },
+  compare: comparators<ContactSubmission>({
+    newest: byDate((row) => row.submittedAt),
+    oldest: byDate((row) => row.submittedAt),
+    submitted: byDate((row) => row.submittedAt),
+    sender: byText((row) => row.name),
+    subject: byText((row) => row.subject),
+    read: byNumber((row) => (row.read ? 1 : 0)),
+  }),
+};

@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useState } from "react";
 import { cn } from "@/lib/cn";
 import { actionMessage, adminActions } from "@/lib/admin/actions";
+import { reorderUpdates, useContentSave } from "./useContentSave";
 import type { Query, ShowcaseRecord } from "@/lib/admin/types";
 import { formatDuration } from "@/lib/dashboard/format";
 import { ConfirmAction } from "../ConfirmAction";
@@ -50,53 +51,83 @@ export function ShowcaseManager({
   // Preview width is real state owned here: the toggle has to change what is
   // on screen, or it is a control that lies about being a control.
   const [previewMode, setPreviewMode] = useState<PreviewMode>("desktop");
-  const [items, setItems] = useState<ShowcaseRecord[]>(
+  const { items, setItems, busy, result, setResult, commit } = useContentSave(
     records.state === "ready" ? records.data : [],
+    adminActions.updateShowcaseItem,
   );
-  const [gating, setGating] = useState<ShowcaseRecord | null>(null);
+  const [publishing, setPublishing] = useState<ShowcaseRecord | null>(null);
+  const [clearing, setClearing] = useState<ShowcaseRecord | null>(null);
+  const [clearance, setClearance] = useState({
+    rightsCleared: false,
+    rightsNote: "",
+    assetVerified: false,
+  });
   const [adding, setAdding] = useState(false);
-  const [result, setResult] = useState<{
-    tone: "warning" | "error";
-    message: string;
-  } | null>(null);
+  const [draft, setDraft] = useState({
+    title: "",
+    category: "",
+    durationSeconds: "",
+    width: "",
+    height: "",
+    src: "",
+    poster: "",
+    alt: "",
+  });
 
-  const move = (index: number, direction: -1 | 1) => {
-    const next = [...items];
+  const move = async (index: number, direction: -1 | 1) => {
     const target = index + direction;
-    if (target < 0 || target >= next.length) return;
+    if (busy || target < 0 || target >= items.length) return;
+    const next = [...items];
     const [moved] = next.splice(index, 1);
     next.splice(target, 0, moved);
-    setItems(next);
+    const ordered = next.map((item, position) => ({ ...item, order: position }));
+    await commit(ordered, reorderUpdates(ordered), "Reordered the showcase carousel.");
   };
 
-  const feature = (id: string) => {
-    setItems((current) =>
-      current.map((item) => ({ ...item, featured: item.id === id })),
-    );
+  const feature = async (id: string) => {
+    if (busy) return;
+    const current = items.find((item) => item.featured && item.id !== id);
+    const next = items.map((item) => ({ ...item, featured: item.id === id }));
+    // One featured clip at a time: the previous one is unfeatured first, or
+    // the database's unique index refuses the second write.
+    const updates = [
+      ...(current ? [{ id: current.id, changes: { featured: false } }] : []),
+      { id, changes: { featured: true } },
+    ];
+    await commit(next, updates, "Changed which showcase clip is featured.");
+  };
+
+  const openClearance = (item: ShowcaseRecord) => {
+    setResult(null);
+    setClearance({
+      rightsCleared: item.rightsCleared,
+      rightsNote: item.rightsNote,
+      assetVerified: item.assetCheck === "verified",
+    });
+    setClearing(item);
   };
 
   const togglePublish = (item: ShowcaseRecord) => {
+    // Publication rests on the rights position, so a clip without one is
+    // sent to the dialog that records it rather than to the publish dialog.
     if (!item.rightsCleared && !item.published) {
-      setGating(item);
+      openClearance(item);
       return;
     }
-    setItems((current) =>
-      current.map((entry) =>
-        entry.id === item.id ? { ...entry, published: !entry.published } : entry,
-      ),
-    );
+    setResult(null);
+    setPublishing(item);
   };
 
   const publishable = items.filter((item) => item.published);
-  const gaps = items.filter((item) => !item.rightsCleared);
+  const gaps = items.filter((item) => item.published && !item.rightsCleared);
 
   return (
     <div className="flex flex-col gap-5">
       {gaps.length > 0 ? (
         <GovernanceGate
           satisfied={false}
-          title={`${gaps.length} of ${items.length} clips are published without rights clearance`}
-          pendingText="These files are third-party footage whose licence has not been confirmed. They are currently on the public site. Confirm a licence for each one, or unpublish it until you can."
+          title={`${gaps.length} published ${gaps.length === 1 ? "clip has" : "clips have"} no rights clearance`}
+          pendingText="These are marked as published, but the licence for the footage has not been recorded. Record the clearance for each one, or unpublish it until you can."
           satisfiedText="Every published clip has recorded rights clearance."
         />
       ) : (
@@ -104,14 +135,14 @@ export function ShowcaseManager({
           satisfied
           title="Every published clip has recorded rights clearance"
           pendingText=""
-          satisfiedText="Rights clearance is on file for everything on the public site."
+          satisfiedText="Rights clearance is on file for every clip marked as published."
         />
       )}
 
       <Panel>
         <PanelHeading
           title="Showcase clips"
-          description={`${publishable.length} of ${items.length} currently on the public carousel. Order here is the order there.`}
+          description={`${publishable.length} of ${items.length} marked as published. The order here is the order they are shown in.`}
           action={
             <div className="flex items-center gap-2">
               <div
@@ -138,7 +169,10 @@ export function ShowcaseManager({
               </div>
               <button
                 type="button"
-                onClick={() => setAdding(true)}
+                onClick={() => {
+                  setResult(null);
+                  setAdding(true);
+                }}
                 className="inline-flex h-9 items-center gap-1.5 rounded-control bg-violet px-3.5 text-sm font-medium text-white transition-colors duration-200 hover:bg-violet-hover"
               >
                 <Plus className="size-3.5" />
@@ -160,7 +194,7 @@ export function ShowcaseManager({
                   <button
                     type="button"
                     onClick={() => move(index, -1)}
-                    disabled={index === 0}
+                    disabled={busy || index === 0}
                     aria-label={`Move ${item.title} earlier`}
                     className="flex size-8 items-center justify-center rounded-control border border-line bg-white text-body transition-colors duration-150 hover:border-line-strong hover:bg-surface hover:text-ink disabled:pointer-events-none disabled:opacity-35"
                   >
@@ -175,7 +209,7 @@ export function ShowcaseManager({
                   <button
                     type="button"
                     onClick={() => move(index, 1)}
-                    disabled={index === items.length - 1}
+                    disabled={busy || index === items.length - 1}
                     aria-label={`Move ${item.title} later`}
                     className="flex size-8 items-center justify-center rounded-control border border-line bg-white text-body transition-colors duration-150 hover:border-line-strong hover:bg-surface hover:text-ink disabled:pointer-events-none disabled:opacity-35"
                   >
@@ -218,7 +252,7 @@ export function ShowcaseManager({
                       </StatusPill>
                     ) : null}
                     <StatusPill tone={item.published ? "success" : "neutral"}>
-                      {item.published ? "On the site" : "Unpublished"}
+                      {item.published ? "Published" : "Unpublished"}
                     </StatusPill>
                     <StatusPill tone={item.assetCheck === "verified" ? "success" : "warning"}>
                       Asset {item.assetCheck}
@@ -252,7 +286,7 @@ export function ShowcaseManager({
                   <button
                     type="button"
                     onClick={() => feature(item.id)}
-                    disabled={item.featured}
+                    disabled={item.featured || busy}
                     className="inline-flex h-9 items-center gap-1.5 rounded-control border border-line bg-white px-3 text-sm font-medium text-ink transition-colors duration-150 hover:border-line-strong hover:bg-surface disabled:pointer-events-none disabled:opacity-45"
                   >
                     <Sparkle className="size-3.5" />
@@ -282,6 +316,13 @@ export function ShowcaseManager({
                       </>
                     )}
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => openClearance(item)}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-control border border-line bg-white px-3 text-sm font-medium text-ink transition-colors duration-150 hover:border-line-strong hover:bg-surface"
+                  >
+                    Record clearance
+                  </button>
                 </div>
               </div>
             </li>
@@ -292,8 +333,8 @@ export function ShowcaseManager({
       {/* ---- live preview of the public layout ---- */}
       <Panel>
         <PanelHeading
-          title="How this looks publicly"
-          description={`The ${previewMode === "mobile" ? "phone" : "desktop"} carousel, built from the same component the homepage uses. Order and featuring above change what appears here.`}
+          title="Preview"
+          description={`The ${previewMode === "mobile" ? "phone" : "desktop"} carousel layout with the clips marked as published. The public site still renders the clips that ship in this repository, so this is a preview and not the live page.`}
           action={
             <a
               href="/#examples"
@@ -302,7 +343,7 @@ export function ShowcaseManager({
               className="inline-flex min-h-6 items-center gap-1.5 text-sm font-medium text-violet hover:text-violet-hover"
             >
               <Eye className="size-3.5" />
-              Open the live page
+              Open the public page
             </a>
           }
         />
@@ -355,11 +396,10 @@ export function ShowcaseManager({
             {publishable.length === 0 ? (
               <div className="rounded-card bg-surface-2 px-5 py-10 text-center">
                 <p className="text-base font-medium text-ink">
-                  Nothing is published.
+                  Nothing is marked as published.
                 </p>
                 <p className="mx-auto mt-1.5 max-w-[38ch] text-sm leading-relaxed text-body">
-                  The carousel on the public site shows approved clips only.
-                  Publish one above once its rights clearance is recorded.
+                  Publish a clip above once its rights clearance is recorded.
                 </p>
               </div>
             ) : null}
@@ -367,59 +407,313 @@ export function ShowcaseManager({
         </div>
       </Panel>
 
-      {/* ---- governance dialog ---- */}
+
+      {/* ---- publish / unpublish ---- */}
       <ConfirmAction
-        open={gating !== null}
-        title="This clip has no rights clearance"
+        open={publishing !== null}
+        title={publishing?.published ? "Unpublish this clip" : "Publish this clip"}
         intro={
           <>
             <strong className="font-medium text-ink">
-              {gating?.title ?? "This clip"}
+              {publishing?.title ?? "This clip"}
             </strong>{" "}
-            cannot be published yet. Publishing third-party footage without a
-            licence puts Zybble at risk of a copyright and personality-rights
-            claim.
+            {publishing?.published
+              ? "is marked as published."
+              : "will be marked as published."}
           </>
         }
         consequences={[
-          "Confirm a licence for the footage, then record it in docs/ASSET_REGISTER.md.",
-          "Or keep the clip unpublished until licensed footage is available.",
-          "Publishing without clearance is not something this interface will do.",
+          "The change is recorded against your name with the reason you give.",
+          "The previous state is preserved in the audit log.",
+          "The public site still renders the clips that ship in this repository, so the live page does not change yet.",
         ]}
+        changes={
+          publishing
+            ? [
+                {
+                  label: "Published",
+                  from: publishing.published ? "Yes" : "No",
+                  to: publishing.published ? "No" : "Yes",
+                },
+              ]
+            : undefined
+        }
         typedPhrase={null}
-        confirmLabel="I understand"
-        reasonLabel="What is the clearance position?"
-        reasonHint="Recorded against this asset so the next administrator does not have to re-research it."
-        onCancel={() => setGating(null)}
-        onConfirm={() => setGating(null)}
+        confirmLabel={publishing?.published ? "Unpublish" : "Publish"}
+        reasonLabel="Reason for the change"
+        reasonHint="What changed, and who asked for it?"
+        onCancel={() => setPublishing(null)}
+        onConfirm={async (reason) => {
+          if (!publishing) return;
+          const next = items.map((entry) =>
+            entry.id === publishing.id
+              ? { ...entry, published: !entry.published }
+              : entry,
+          );
+          const saved = await commit(
+            next,
+            [{ id: publishing.id, changes: { published: !publishing.published } }],
+            reason,
+          );
+          if (saved) setPublishing(null);
+        }}
+        result={result}
       />
 
+      {/* ---- rights clearance ---- */}
+      <ConfirmAction
+        open={clearing !== null}
+        title="Record the rights position for this clip"
+        intro={
+          <>
+            This is the record that publication rests on for{" "}
+            <strong className="font-medium text-ink">
+              {clearing?.title ?? "this clip"}
+            </strong>
+            . Only record clearance you have actually confirmed: publishing
+            third-party footage without a licence exposes Zybble to a
+            copyright and personality-rights claim.
+          </>
+        }
+        consequences={[
+          "The position is recorded against your name with the reason you give.",
+          "A clip can be published only while its rights clearance is recorded. Taking clearance back from a published clip is refused until the clip is unpublished.",
+        ]}
+        fields={
+          <div className="flex flex-col gap-3">
+            <label className="flex items-start gap-2.5 text-base text-ink">
+              <input
+                type="checkbox"
+                checked={clearance.rightsCleared}
+                onChange={(event) =>
+                  setClearance((current) => ({
+                    ...current,
+                    rightsCleared: event.target.checked,
+                  }))
+                }
+                className="mt-1 size-4 accent-[var(--color-violet)]"
+              />
+              <span>
+                Rights cleared
+                <span className="block text-sm leading-relaxed text-body">
+                  The footage may be shown publicly: a licence, permission or
+                  ownership is on file.
+                </span>
+              </span>
+            </label>
+            <label className="flex items-start gap-2.5 text-base text-ink">
+              <input
+                type="checkbox"
+                checked={clearance.assetVerified}
+                onChange={(event) =>
+                  setClearance((current) => ({
+                    ...current,
+                    assetVerified: event.target.checked,
+                  }))
+                }
+                className="mt-1 size-4 accent-[var(--color-violet)]"
+              />
+              <span>
+                Asset checked
+                <span className="block text-sm leading-relaxed text-body">
+                  The file itself has been opened and is the clip it claims to
+                  be.
+                </span>
+              </span>
+            </label>
+            <div>
+              <label
+                htmlFor="clearance-note"
+                className="block text-base font-medium text-ink"
+              >
+                Rights note
+              </label>
+              <textarea
+                id="clearance-note"
+                value={clearance.rightsNote}
+                rows={3}
+                maxLength={500}
+                onChange={(event) =>
+                  setClearance((current) => ({
+                    ...current,
+                    rightsNote: event.target.value,
+                  }))
+                }
+                placeholder="Where the footage came from, and what licence or permission covers it."
+                className="mt-2 w-full rounded-control bg-white px-3.5 py-2.5 text-base leading-relaxed text-ink transition-colors duration-150 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
+              />
+            </div>
+          </div>
+        }
+        fieldsValid={
+          !clearance.rightsCleared || clearance.rightsNote.trim().length > 0
+        }
+        typedPhrase={null}
+        confirmLabel="Save the rights position"
+        reasonLabel="How do you know?"
+        reasonHint="The source of the footage and the licence or permission that covers it."
+        onCancel={() => setClearing(null)}
+        onConfirm={async (reason) => {
+          if (!clearing) return;
+          const next = items.map((entry) =>
+            entry.id === clearing.id
+              ? {
+                  ...entry,
+                  rightsCleared: clearance.rightsCleared,
+                  rightsNote: clearance.rightsNote.trim(),
+                  assetCheck: clearance.assetVerified
+                    ? ("verified" as const)
+                    : ("unchecked" as const),
+                }
+              : entry,
+          );
+          const saved = await commit(
+            next,
+            [
+              {
+                id: clearing.id,
+                changes: {
+                  rightsCleared: clearance.rightsCleared,
+                  rightsNote: clearance.rightsNote.trim(),
+                  assetVerified: clearance.assetVerified,
+                },
+              },
+            ],
+            reason,
+          );
+          if (saved) setClearing(null);
+        }}
+        result={result}
+      />
+
+      {/* ---- add ---- */}
       <ConfirmAction
         open={adding}
         title="Add a showcase clip"
-        intro="New showcase entries are added from assets that already exist and have been reviewed."
+        intro="This records a clip whose files are already deployed with the site. It does not upload anything."
         consequences={[
-          "The asset must come from the approved showcase bucket — not from customer media.",
-          "Rights clearance is recorded before the clip can be published.",
-          "Title, category, duration, thumbnail and alt text are all required.",
+          "The video and its poster must already exist under the site's public folder; give their paths below.",
+          "The clip is added unpublished, with no rights clearance. Record the clearance before publishing it.",
           "Customer clips are never promoted to the showcase without their owner's permission.",
         ]}
+        fields={
+          <div className="flex flex-col gap-3">
+            {(
+              [
+                ["title", "Title", "Vertical cut, burned-in captions"],
+                ["category", "Category", "Podcast clip"],
+                ["src", "Video path", "/videos/example.mp4"],
+                ["poster", "Poster path", "/images/posters/example.jpg"],
+                ["alt", "Alt text", "What the clip shows, in one sentence"],
+              ] as const
+            ).map(([field, label, placeholder]) => (
+              <div key={field}>
+                <label
+                  htmlFor={`clip-${field}`}
+                  className="block text-base font-medium text-ink"
+                >
+                  {label}
+                </label>
+                <input
+                  id={`clip-${field}`}
+                  type="text"
+                  value={draft[field]}
+                  onChange={(event) =>
+                    setDraft((current) => ({
+                      ...current,
+                      [field]: event.target.value,
+                    }))
+                  }
+                  placeholder={placeholder}
+                  className="mt-1.5 h-11 w-full rounded-control bg-white px-3.5 text-base text-ink transition-colors duration-150 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
+                />
+              </div>
+            ))}
+            <div className="grid grid-cols-3 gap-3">
+              {(
+                [
+                  ["durationSeconds", "Seconds"],
+                  ["width", "Width"],
+                  ["height", "Height"],
+                ] as const
+              ).map(([field, label]) => (
+                <div key={field}>
+                  <label
+                    htmlFor={`clip-${field}`}
+                    className="block text-base font-medium text-ink"
+                  >
+                    {label}
+                  </label>
+                  <input
+                    id={`clip-${field}`}
+                    type="number"
+                    min={1}
+                    inputMode="numeric"
+                    value={draft[field]}
+                    onChange={(event) =>
+                      setDraft((current) => ({
+                        ...current,
+                        [field]: event.target.value,
+                      }))
+                    }
+                    className="mt-1.5 h-11 w-full rounded-control bg-white px-3.5 text-base text-ink transition-colors duration-150 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+        }
+        fieldsValid={
+          draft.title.trim().length > 0 &&
+          draft.category.trim().length > 0 &&
+          draft.src.trim().startsWith("/") &&
+          draft.poster.trim().startsWith("/") &&
+          draft.alt.trim().length > 0 &&
+          [draft.durationSeconds, draft.width, draft.height].every(
+            (value) => Number.isInteger(Number(value)) && Number(value) > 0,
+          )
+        }
         typedPhrase={null}
-        confirmLabel="Continue to the asset picker"
+        confirmLabel="Add the clip"
         reasonLabel="Source of the footage"
         reasonHint="Where did this recording come from, and who owns it?"
         onCancel={() => {
           setAdding(false);
           setResult(null);
         }}
-        onConfirm={async () => {
-          const outcome = await adminActions.updateShowcaseItem();
+        onConfirm={async (reason) => {
+          const outcome = await adminActions.createShowcaseItem(
+            {
+              title: draft.title.trim(),
+              category: draft.category.trim(),
+              durationSeconds: Number(draft.durationSeconds),
+              width: Number(draft.width),
+              height: Number(draft.height),
+              src: draft.src.trim(),
+              poster: draft.poster.trim(),
+              alt: draft.alt.trim(),
+            },
+            reason,
+          );
           if (outcome.status === "ok") {
+            setItems((current) => [
+              ...current,
+              outcome.data.record as ShowcaseRecord,
+            ]);
             setAdding(false);
+            setDraft({
+              title: "",
+              category: "",
+              durationSeconds: "",
+              width: "",
+              height: "",
+              src: "",
+              poster: "",
+              alt: "",
+            });
             setResult(null);
             return;
           }
-          // Failure leaves the dialog open so the explanation is readable.
           setResult({
             tone: outcome.status === "unavailable" ? "warning" : "error",
             message: actionMessage(outcome),

@@ -18,6 +18,7 @@ import {
 } from "@/lib/payments/dodo";
 import { expectedAmountCents, findPack } from "@/lib/payments/catalog";
 import { appBaseUrl, envStatus, paymentEnv } from "@/lib/env";
+import { readLiveSettings } from "@/lib/settings/live";
 
 /**
  * Starts a purchase.
@@ -57,6 +58,16 @@ export async function POST(request: Request) {
   try {
 
     const user = await requireUser();
+    // The operator's switch, read on every request that would start a
+    // payment. Nothing has been created or charged at this point, and
+    // credits already bought are unaffected.
+    if (!(await readLiveSettings()).checkout) {
+      return fail(
+        503,
+        "checkout_paused",
+        "Purchases are paused while we deal with a payment issue. Nothing was charged, and credits you already have are unaffected.",
+      );
+    }
     const parsed = await parseBody(request, schema);
     if (!parsed.ok) return parsed.response;
 

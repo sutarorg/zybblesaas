@@ -1,12 +1,13 @@
 "use client";
 
-import { FilteredList } from "../FilteredList";
+import { FilteredList, type SortOption } from "../FilteredList";
 import type { DataTableColumn } from "../DataTable";
 import type { Query, Page, AdminUser } from "@/lib/admin/types";
 import type { PillTone } from "../Primitives";
 import { ACCOUNT_STATUS_META } from "@/lib/admin/types";
 import { StatusPill, TableEmptyState } from "../Primitives";
 import { formatCredits, formatDate, formatDateTime, formatUsd } from "@/lib/dashboard/format";
+import { byDate, byNumber, byText, comparators, withinWindow, type ListSpec } from "@/lib/admin/list";
 
 /**
  * The users list, as a client component.
@@ -59,11 +60,12 @@ export function UsersList({ query }: { query: Query<Page<AdminUser>> }) {
               />
             );
           }}
+          spec={SPEC}
           columns={columns}
           empty={
             <TableEmptyState
               title="No customer accounts yet."
-              description="Accounts appear here the moment someone signs up. With no authentication backend connected there is nothing to list — this is not an empty database, it is no database."
+              description="Accounts appear here the moment someone signs up."
             />
           }
         />
@@ -77,10 +79,10 @@ const STATUS_OPTIONS = [
   { value: "pending_verification", label: "Pending verification" },
   { value: "deactivated", label: "Deactivated" },
 ];
-const SORT_OPTIONS = [
+const SORT_OPTIONS: SortOption[] = [
   { value: "recent", label: "Recently registered" },
-  { value: "oldest", label: "Longest registered" },
-  { value: "email", label: "Email A–Z" },
+  { value: "oldest", label: "Longest registered", direction: "asc" },
+  { value: "email", label: "Email A–Z", direction: "asc" },
   { value: "credits", label: "Most credits held" },
   { value: "cost", label: "Highest provider cost" },
 ];
@@ -161,3 +163,26 @@ const columns: DataTableColumn<AdminUser>[] = [
     sortable: true,
   },
 ];
+
+const SPEC: ListSpec<AdminUser> = {
+  searchText: (user) => `${user.email} ${user.fullName ?? ""}`,
+  matches: (user, filters) => {
+    if (filters.status && user.status !== filters.status) return false;
+    if (filters.registered && !withinWindow(user.registeredAt, filters.registered)) {
+      return false;
+    }
+    return true;
+  },
+  compare: comparators<AdminUser>({
+    recent: byDate((user) => user.registeredAt),
+    oldest: byDate((user) => user.registeredAt),
+    registered: byDate((user) => user.registeredAt),
+    email: byText((user) => user.email),
+    status: byText((user) => user.status),
+    credits: byNumber(
+      (user) => (user.availableCredits ?? 0) + (user.reservedCredits ?? 0),
+    ),
+    generations: byNumber((user) => user.generationCount),
+    cost: byNumber((user) => user.providerCostUsd),
+  }),
+};

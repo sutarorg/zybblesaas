@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { AdminAccessGate } from "@/components/admin/AdminAccessGate";
 import { resolveAdmin } from "@/lib/authz";
@@ -42,10 +43,9 @@ export const metadata: Metadata = {
 /**
  * The gate.
  *
- * Until now this layout drew the panel for anyone who asked for the URL.
- * Nothing under it leaked — the operational reads are not implemented — but
- * an administration panel that renders for a stranger is the wrong shape,
- * and the shell it rendered claimed to be signed in as an administrator.
+ * An administration panel that renders for a stranger is the wrong shape,
+ * so nothing below this layout is drawn until the visitor is known to hold
+ * an administrator grant.
  *
  * The role is read from `admin_roles` on every request. That makes this
  * layout request-time, so it sits inside a Suspense boundary: the visitor
@@ -65,6 +65,11 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 }
 
 async function AuthorizedShell({ children }: { children: ReactNode }) {
+  // Outside the `try`, for the same reason as in `lib/admin/data`: the
+  // rejection `connection()` throws when a prerender finishes is how React
+  // learns this boundary is request-time, so it must reach React rather
+  // than be turned into an "unavailable" gate inside the static shell.
+  await connection();
   let access: Awaited<ReturnType<typeof resolveAdmin>>;
   try {
     access = await resolveAdmin();

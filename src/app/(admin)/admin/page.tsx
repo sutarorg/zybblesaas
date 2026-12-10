@@ -1,14 +1,20 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { BRANDS } from "@/content/brands";
-import { SAMPLE_CLIPS } from "@/content/clips";
-import { TESTIMONIALS } from "@/content/testimonials";
-import { adminData, applyPreview, previewFrom } from "@/lib/admin/data";
-import { adminBackendStatus } from "@/lib/dashboard/capabilities.server";
-import { BUSINESS_METRICS, MARGIN_CAVEAT, METRIC_SOURCE } from "@/lib/admin/metrics";
-import { SENSITIVE_PERMISSIONS } from "@/lib/admin/permissions";
 import {
-  DataNotice,
+  adminData,
+  applyPreview,
+  brandLogoRecords,
+  previewFrom,
+  showcaseRecords,
+  testimonialRecords,
+} from "@/lib/admin/data";
+import { adminBackendStatus } from "@/lib/dashboard/capabilities.server";
+import { MARGIN_CAVEAT, METRIC_SOURCE } from "@/lib/admin/metrics";
+import { SENSITIVE_PERMISSIONS } from "@/lib/admin/permissions";
+import type { AttentionItem } from "@/lib/admin/types";
+import type { Query } from "@/lib/dashboard/types";
+import { formatDateTime } from "@/lib/dashboard/format";
+import {
   MetricGroupPanel,
   StatusPill,
   Timestamp,
@@ -18,6 +24,7 @@ import {
   Panel,
   PanelHeading,
   SkeletonRows,
+  UnavailableState,
 } from "@/components/dashboard/Primitives";
 import { QueryView } from "@/components/dashboard/QueryView";
 import {
@@ -37,21 +44,8 @@ import {
 export const metadata = { title: "Dashboard" };
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
-
 type PageProps = { searchParams: SearchParams };
 
-/**
- * Administration overview.
- *
- * Ordered the way an operator reads it: **status, then context, then
- * investigation**. What needs a decision sits at the top; the business
- * numbers sit beneath it; the routes into the detail pages sit below those.
- * A grid of equal-weight cards answers none of those questions in order.
- *
- * The "needs attention" panel is computed from the real content inventory,
- * so the gaps it lists are genuine gaps in this repository — not a
- * demonstration of what a gap would look like.
- */
 export default function AdminOverviewPage({ searchParams }: PageProps) {
   return (
     <>
@@ -69,36 +63,15 @@ export default function AdminOverviewPage({ searchParams }: PageProps) {
       />
 
       <div className="flex flex-col gap-7">
-        <NeedsAttention />
+        <Suspense fallback={<SkeletonRows rows={3} />}>
+          <NeedsAttention />
+        </Suspense>
+
         <ServiceStatus />
 
-        <section className="flex flex-col gap-6">
-          <div>
-            <h2 className="text-section text-ink">Business metrics</h2>
-            <p className="mt-1.5 max-w-[72ch] text-base leading-relaxed text-body">
-              Every figure below is computed from payment, ledger and provider
-              records — and none of those records are connected in this build,
-              so each figure shows a dash rather than a number. The definition
-              and the source of every metric are written on its card, so what
-              will appear here is unambiguous the moment the data lands.
-            </p>
-          </div>
-
-          {BUSINESS_METRICS.map((group) => (
-            <MetricGroupPanel key={group.id} group={group} />
-          ))}
-
-          <DataNotice>
-            <strong className="font-medium">
-              No figure above has been computed.
-            </strong>{" "}
-            <span className="text-body">
-              {MARGIN_CAVEAT} Zero would claim the business earned nothing;
-              a dash says the measurement is not being taken yet. Nothing on
-              this page is a target, a forecast or an estimate.
-            </span>
-          </DataNotice>
-        </section>
+        <Suspense fallback={<SkeletonRows rows={4} />}>
+          <BusinessMetricsSection />
+        </Suspense>
 
         <Suspense fallback={<SkeletonRows rows={4} />}>
           <RecentActivitySection searchParams={searchParams} />
@@ -110,10 +83,58 @@ export default function AdminOverviewPage({ searchParams }: PageProps) {
   );
 }
 
+/* --------------------------------------------------------------- metrics */
+
+async function BusinessMetricsSection() {
+  const query = await adminData.metrics();
+  return (
+    <section className="flex flex-col gap-6">
+      <div>
+        <h2 className="text-section text-ink">Business metrics</h2>
+        <p className="mt-1.5 max-w-[72ch] text-base leading-relaxed text-body">
+          Every figure below is computed from the account, payment, ledger and
+          provider records at the moment this page was requested. The
+          definition and the source of every metric are written on its card.
+        </p>
+      </div>
+      <QueryView
+        query={query}
+        loading={<SkeletonRows rows={4} />}
+        empty={<></>}
+        unavailable={
+          <UnavailableState
+            inset
+            title="No figures to show."
+            description="These figures are computed from the operational database, and the read did not happen."
+            reason={query.state === "unavailable" ? query.reason : ""}
+          />
+        }
+      >
+        {(groups) => (
+          <>
+            {groups.map((group) => (
+              <MetricGroupPanel key={group.id} group={group} />
+            ))}
+            <p className="flex items-start gap-2 text-sm leading-relaxed text-body">
+              <Alert className="mt-0.5 size-3.5 shrink-0 text-muted" />
+              <span>
+                {MARGIN_CAVEAT} A figure your role cannot see is a dash that
+                says why, never a zero. Nothing on this page is a target, a
+                forecast or an estimate.
+              </span>
+            </p>
+          </>
+        )}
+      </QueryView>
+    </section>
+  );
+}
+
+/* -------------------------------------------------------- recent activity */
+
 async function RecentActivitySection({ searchParams }: { searchParams: SearchParams }) {
   const preview = await previewFrom(searchParams);
   const query = applyPreview(await adminData.auditLogs(), preview);
-
   return (
     <Panel>
       <PanelHeading
@@ -129,10 +150,17 @@ async function RecentActivitySection({ searchParams }: { searchParams: SearchPar
           </Link>
         }
       />
-
       <QueryView
         query={query}
         loading={<SkeletonRows rows={4} />}
+        unavailable={
+          <UnavailableState
+            inset
+            title="No activity to show."
+            description="The audit log is read from the operational database, and the read did not happen."
+            reason={query.state === "unavailable" ? query.reason : ""}
+          />
+        }
         empty={
           <div className="rounded-card bg-surface-2 px-5 py-10 text-center">
             <h3 className="text-subsection text-ink">
@@ -160,7 +188,7 @@ async function RecentActivitySection({ searchParams }: { searchParams: SearchPar
                   </p>
                 </div>
                 <span className="ml-auto shrink-0 text-sm tabular-nums text-muted">
-                  {entry.createdAt}
+                  {formatDateTime(entry.createdAt)}
                 </span>
               </li>
             ))}
@@ -171,94 +199,114 @@ async function RecentActivitySection({ searchParams }: { searchParams: SearchPar
   );
 }
 
-/* -------------------------------------------------------- needs attention */
+/* ------------------------------------------------------- needs attention */
 
-type AttentionItem = {
-  id: string;
-  title: string;
-  detail: string;
-  severity: "high" | "medium";
-  href: string;
-  cta: string;
-};
+/** The rows of a content read, or null when the read did not succeed. */
+function rowsOf<T>(query: Query<T[]>): T[] | null {
+  if (query.state === "ready") return query.data;
+  if (query.state === "empty") return [];
+  return null;
+}
 
-/**
- * What needs a human decision today.
- *
- * Computed from the genuine state of the content inventory, so the entries
- * are real: these are the actual governance gaps sitting in this repository
- * right now. Operational exceptions would appear here too once the database
- * is connected — the section is written to hold both.
- */
-function NeedsAttention() {
-  const items: AttentionItem[] = [];
+async function NeedsAttention() {
+  const [operational, showcase, testimonials, brands] = await Promise.all([
+    adminData.attention(),
+    showcaseRecords(),
+    testimonialRecords(),
+    brandLogoRecords(),
+  ]);
+  const items: AttentionItem[] =
+    operational.state === "ready" ? [...operational.data] : [];
 
-  const liveUnverified = TESTIMONIALS.filter(
-    (entry) => entry.published && !(entry.verifiedGenuine && entry.authorisedByAuthor),
-  );
-  if (liveUnverified.length > 0) {
+  const unreadable = [showcase, testimonials, brands].filter(
+    (query) => query.state === "error",
+  ).length;
+  if (unreadable > 0) {
     items.push({
-      id: "testimonial-governance",
-      title: `${liveUnverified.length} ${liveUnverified.length === 1 ? "testimonial is" : "testimonials are"} live without verification`,
+      id: "content-unreadable",
+      title: "The content inventory could not be read",
       detail:
-        "Published as customer feedback but not confirmed as genuine or authorised by the person quoted. This is a live claim about a real person.",
-      severity: "high",
-      href: "/admin/testimonials",
-      cta: "Review testimonials",
-    });
-  }
-
-  const uncleared = SAMPLE_CLIPS.length;
-  if (uncleared > 0) {
-    items.push({
-      id: "showcase-rights",
-      title: `${uncleared} showcase ${uncleared === 1 ? "clip has" : "clips have"} no rights clearance`,
-      detail:
-        "On the public site with third-party footage whose licence has not been confirmed. Tracked in docs/ASSET_REGISTER.md.",
-      severity: "high",
-      href: "/admin/showcase",
-      cta: "Review showcase",
-    });
-  }
-
-  const unlicensed = BRANDS.filter(
-    (brand) => !(brand.relationshipVerified && brand.assetLicensed),
-  );
-  if (unlicensed.length > 0) {
-    items.push({
-      id: "brand-governance",
-      title: `${unlicensed.length} brand ${unlicensed.length === 1 ? "name is" : "names are"} unverified`,
-      detail:
-        "Relationship and wordmark licence not confirmed for any of them. They stay unpublished until both are, so no endorsement is claimed.",
+        "The governance checks below are therefore incomplete. The content pages show the reason.",
       severity: "medium",
-      href: "/admin/brand-logos",
-      cta: "Review brand logos",
+      href: "/admin/showcase",
+      cta: "Open content",
     });
+  }
+
+  const quotes = rowsOf(testimonials);
+  if (quotes) {
+    const liveUnverified = quotes.filter(
+      (entry) =>
+        entry.published && !(entry.verifiedGenuine && entry.authorisedByAuthor),
+    );
+    if (liveUnverified.length > 0) {
+      items.push({
+        id: "testimonial-governance",
+        title: `${liveUnverified.length} ${liveUnverified.length === 1 ? "testimonial is" : "testimonials are"} live without verification`,
+        detail:
+          "Published as customer feedback but not confirmed as genuine or authorised by the person quoted. This is a live claim about a real person.",
+        severity: "high",
+        href: "/admin/testimonials",
+        cta: "Review testimonials",
+      });
+    }
+  }
+
+  const clips = rowsOf(showcase);
+  if (clips) {
+    const uncleared = clips.filter((clip) => clip.published && !clip.rightsCleared);
+    if (uncleared.length > 0) {
+      items.push({
+        id: "showcase-rights",
+        title: `${uncleared.length} published showcase ${uncleared.length === 1 ? "clip has" : "clips have"} no rights clearance`,
+        detail:
+          "Marked as published, but the licence for the footage has not been recorded. Tracked in docs/ASSET_REGISTER.md.",
+        severity: "high",
+        href: "/admin/showcase",
+        cta: "Review showcase",
+      });
+    }
+  }
+
+  const logos = rowsOf(brands);
+  if (logos) {
+    const unlicensed = logos.filter(
+      (brand) => !(brand.relationshipVerified && brand.assetLicensed),
+    );
+    if (unlicensed.length > 0) {
+      items.push({
+        id: "brand-governance",
+        title: `${unlicensed.length} brand ${unlicensed.length === 1 ? "name is" : "names are"} unverified`,
+        detail:
+          "Relationship and wordmark licence not confirmed. They stay unpublished until both are, so no endorsement is claimed.",
+        severity: "medium",
+        href: "/admin/brand-logos",
+        cta: "Review brand logos",
+      });
+    }
   }
 
   return (
     <Panel>
       <PanelHeading
         title="Needs attention"
-        description="Open governance questions, computed from the real state of the content inventory."
+        description="Open operational problems and governance questions, counted from the records at the moment this page was requested."
         action={
           items.length > 0 ? (
-            <StatusPill tone="warning">
-              {items.length} open
-            </StatusPill>
+            <StatusPill tone="warning">{items.length} open</StatusPill>
           ) : (
             <StatusPill tone="success">Nothing open</StatusPill>
           )
         }
       />
-
       {items.length === 0 ? (
         <div className="rounded-card bg-surface-2 px-5 py-10 text-center">
           <h3 className="text-subsection text-ink">
-            Every governance gate is satisfied.
+            Nothing needs a decision right now.
           </h3>
           <p className="mx-auto mt-2.5 max-w-[52ch] text-base leading-relaxed text-body">
-            Nothing is published that has not been verified and licensed.
+            No failed work, no unread messages, and nothing published that has
+            not been verified and licensed.
           </p>
         </div>
       ) : (
@@ -281,17 +329,15 @@ function NeedsAttention() {
                   <Alert className="size-[1.125rem]" />
                 )}
               </span>
-
               <div className="min-w-0 flex-1">
                 <p className="text-base font-medium text-ink">{item.title}</p>
                 <p className="mt-1 max-w-[68ch] text-sm leading-relaxed text-body">
                   {item.detail}
                 </p>
               </div>
-
               <Link
                 href={item.href}
-                className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-control border border-line bg-white px-4 text-base font-medium text-ink transition-colors duration-150 hover:border-line-strong hover:bg-surface"
+                className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-control border border-line bg-white px-4 text-base font-medium text-ink transition-colors duration-150 hover:bg-surface-2"
               >
                 {item.cta}
                 <ChevronRight className="size-3.5" />
@@ -304,7 +350,7 @@ function NeedsAttention() {
   );
 }
 
-/* --------------------------------------------------------- service status */
+/* -------------------------------------------------------- service status */
 
 function ServiceStatus() {
   const services = Object.entries(adminBackendStatus().services);
@@ -341,7 +387,7 @@ function ServiceStatus() {
               <p className="text-sm font-medium text-ink">{service.name}</p>
               <p className="text-xs text-muted">
                 {"readOnly" in service && service.readOnly
-                  ? "Read only — writes are not connected"
+                  ? "Read only — no database to write to"
                   : service.connected
                     ? "Connected"
                     : "Not connected"}
@@ -354,17 +400,17 @@ function ServiceStatus() {
       <p className="mt-4 flex items-start gap-2 text-sm leading-relaxed text-body">
         <Alert className="mt-0.5 size-3.5 shrink-0 text-muted" />
         <span>
-          Content inventory is the one connected source. Showcase clips,
-          testimonials and brand entries are read from the real files in this
-          repository; editing them is not yet possible because there is no
-          write path back to those files.
+          A service shown as connected is configured, which is not the same as
+          reachable: this panel does not call the provider to find out. The
+          lists and figures on these pages are the real test, because they are
+          read from the database on every request.
         </span>
       </p>
     </Panel>
   );
 }
 
-/* ------------------------------------------------------ investigation */
+/* ---------------------------------------------------------- investigation */
 
 const INVESTIGATION = [
   {
@@ -421,7 +467,7 @@ function InvestigationLinks() {
             </span>
             <span className="mt-4 flex items-center gap-1 text-base font-semibold text-ink">
               {item.title}
-              <ChevronRight className="size-4 text-muted transition-transform duration-150 group-hover:translate-x-0.5" />
+              <ChevronRight className="size-4 text-muted transition-transform duration-150 group:translate-x-0.5" />
             </span>
             <span className="mt-1 text-sm leading-relaxed text-body">
               {item.detail}
@@ -429,21 +475,39 @@ function InvestigationLinks() {
           </Link>
         ))}
       </div>
-
       <div className="mt-5 flex flex-wrap items-center gap-4">
         <Timestamp
           value={null}
-          label="Operational figures: not being read in this build"
+          label="Operational figures are read each time this page is requested"
         />
-        <span className="inline-flex items-center gap-1.5 text-sm text-muted">
-          <Clip className="size-3.5 shrink-0" />
-          Content inventory: {TESTIMONIALS.length} testimonials, {SAMPLE_CLIPS.length} clips, {BRANDS.length} brands
-        </span>
+        <Suspense fallback={null}>
+          <InventorySummary />
+        </Suspense>
         <span className="inline-flex items-center gap-1.5 text-sm text-muted">
           <Quote className="size-3.5 shrink-0" />
           Metric sources: {Object.keys(METRIC_SOURCE).length} record sets
         </span>
       </div>
     </section>
+  );
+}
+
+async function InventorySummary() {
+  const [showcase, testimonials, brands] = await Promise.all([
+    showcaseRecords(),
+    testimonialRecords(),
+    brandLogoRecords(),
+  ]);
+  const count = (query: Query<unknown[]>) =>
+    query.state === "ready" ? query.data.length : null;
+  const clips = count(showcase);
+  const quotes = count(testimonials);
+  const logos = count(brands);
+  if (clips === null || quotes === null || logos === null) return null;
+  return (
+    <span className="inline-flex items-center gap-1.5 text-sm text-muted">
+      <Clip className="size-3.5 shrink-0" />
+      Content inventory: {quotes} testimonials, {clips} clips, {logos} brands
+    </span>
   );
 }

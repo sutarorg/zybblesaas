@@ -24,16 +24,24 @@ const GEN_ID = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 const ASSET_ID = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
 const EVENT_ID = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
 const PAYMENT_ID = "pay_123";
+const CLIP_ID = "11111111-1111-4111-8111-111111111111";
+const OTHER_CLIP_ID = "22222222-2222-4222-8222-222222222222";
+const TESTIMONIAL_ID = "33333333-3333-4333-8333-333333333333";
+const BRAND_ID = "44444444-4444-4444-8444-444444444444";
+const SUBMISSION_ID = "55555555-5555-4555-8555-555555555555";
+const MISSING_ID = "99999999-9999-4999-8999-999999999999";
 const REASON = "Customer asked for this by email";
 
 const h = vi.hoisted(() => {
   type Row = Record<string, unknown>;
   type Call = {
     table: string;
-    op: "select" | "update" | "insert";
+    op: "select" | "update" | "insert" | "upsert";
     filters: Array<[string, unknown]>;
     /** The `or=(…)` expression, or undefined when none was applied. */
     or?: string;
+    /** The column the result was ordered by, or undefined when it was not. */
+    order?: { column: string; ascending: boolean };
     limit?: number;
     patch?: Row;
     row?: Row;
@@ -75,9 +83,11 @@ const h = vi.hoisted(() => {
     op: Call["op"] = "select";
     filters: Array<[string, unknown]> = [];
     orExpr: string | null = null;
+    orderBy: { column: string; ascending: boolean } | null = null;
     rowLimit: number | null = null;
     patch: Row | null = null;
     row: Row | null = null;
+    conflict: string | null = null;
     single = false;
 
     constructor(table: string) {
@@ -99,7 +109,8 @@ const h = vi.hoisted(() => {
       this.orExpr = expression;
       return this;
     }
-    order() {
+    order(column: string, options?: { ascending?: boolean }) {
+      this.orderBy = { column, ascending: options?.ascending ?? true };
       return this;
     }
     limit(n: number) {
@@ -114,6 +125,12 @@ const h = vi.hoisted(() => {
     insert(row: Row) {
       this.op = "insert";
       this.row = row;
+      return this;
+    }
+    upsert(row: Row, options?: { onConflict?: string }) {
+      this.op = "upsert";
+      this.row = row;
+      this.conflict = options?.onConflict ?? null;
       return this;
     }
     maybeSingle() {
@@ -132,6 +149,7 @@ const h = vi.hoisted(() => {
         op: this.op,
         filters: this.filters,
         or: this.orExpr ?? undefined,
+        order: this.orderBy ?? undefined,
         limit: this.rowLimit ?? undefined,
         patch: this.patch ?? undefined,
         row: this.row ?? undefined,
@@ -142,13 +160,27 @@ const h = vi.hoisted(() => {
       if (error) return { data: null, error };
 
       const rows = state.tables[this.table] ?? [];
-      const matches = rows.filter((row) =>
+      let matches = rows.filter((row) =>
         this.filters.every(([column, value]) =>
           Array.isArray(value)
             ? value.includes(row[column])
             : row[column] === value,
         ),
       );
+      if (this.orderBy) {
+        const { column, ascending } = this.orderBy;
+        const direction = ascending ? 1 : -1;
+        // Nulls sort before everything, as PostgreSQL does by default, so
+        // "the highest sort_order" never answers with a row that has none.
+        matches = [...matches].sort((a, b) => {
+          const left = a[column] as number | string | null | undefined;
+          const right = b[column] as number | string | null | undefined;
+          if (left === right) return 0;
+          if (left === null || left === undefined) return -1;
+          if (right === null || right === undefined) return 1;
+          return (left < right ? -1 : 1) * direction;
+        });
+      }
 
       if (this.op === "select") {
         const data =
@@ -157,7 +189,15 @@ const h = vi.hoisted(() => {
       }
       if (this.op === "update") {
         for (const row of matches) Object.assign(row, this.patch);
-        return { data: matches, error: null };
+        return { data: this.single ? (matches[0] ?? null) : matches, error: null };
+      }
+      if (this.op === "upsert") {
+        const key = this.conflict ?? "id";
+        const existing = rows.find((row) => row[key] === this.row?.[key]);
+        if (existing) {
+          Object.assign(existing, this.row, { updated_at: new Date().toISOString() });
+          return { data: this.single ? existing : [existing], error: null };
+        }
       }
 
       const row = {
@@ -328,6 +368,50 @@ const ROUTES: Route[] = [
     body: { reason: REASON },
     load: () => import("@/app/api/admin/webhooks/[eventId]/replay/route"),
   },
+  {
+    name: "content.showcase",
+    permission: "content:edit",
+    method: "POST",
+    path: "/api/admin/content/showcase",
+    params: { resource: "showcase" },
+    body: { id: CLIP_ID, reason: REASON, changes: { sortOrder: 3 } },
+    load: () => import("@/app/api/admin/content/[resource]/route"),
+  },
+  {
+    name: "content.testimonials",
+    permission: "content:edit",
+    method: "POST",
+    path: "/api/admin/content/testimonials",
+    params: { resource: "testimonials" },
+    body: { id: TESTIMONIAL_ID, reason: REASON, changes: { quote: "It saved me two days." } },
+    load: () => import("@/app/api/admin/content/[resource]/route"),
+  },
+  {
+    name: "content.brand-logos",
+    permission: "content:edit",
+    method: "POST",
+    path: "/api/admin/content/brand-logos",
+    params: { resource: "brand-logos" },
+    body: { id: BRAND_ID, reason: REASON, changes: { altText: "Acme wordmark" } },
+    load: () => import("@/app/api/admin/content/[resource]/route"),
+  },
+  {
+    name: "settings",
+    permission: "settings:manage",
+    method: "POST",
+    path: "/api/admin/settings",
+    body: { key: "status.processing", value: "off", reason: REASON },
+    load: () => import("@/app/api/admin/settings/route"),
+  },
+  {
+    name: "contact.read",
+    permission: "contact:manage",
+    method: "POST",
+    path: `/api/admin/contact-submissions/${SUBMISSION_ID}/read`,
+    params: { submissionId: SUBMISSION_ID },
+    body: { read: true },
+    load: () => import("@/app/api/admin/contact-submissions/[submissionId]/read/route"),
+  },
 ];
 
 const routeNamed = (name: string) => ROUTES.find((r) => r.name === name)!;
@@ -393,6 +477,95 @@ beforeEach(() => {
     ],
     webhook_events: [
       { id: EVENT_ID, provider: "clipsdk", event_type: "job.succeeded", payload: { id: "job_1" }, related_record_id: "job_1" },
+    ],
+    showcase_clips: [
+      {
+        id: CLIP_ID,
+        title: "Podcast clip",
+        category: "Podcast",
+        duration_seconds: 42,
+        width: 1080,
+        height: 1920,
+        video_key: "videos/podcast.mp4",
+        poster_key: "images/posters/podcast.jpg",
+        alt_text: "A speaker at a microphone",
+        sort_order: 0,
+        featured: false,
+        published: false,
+        rights_cleared: false,
+        rights_note: null,
+        asset_verified: false,
+        approved_by: null,
+        approved_at: null,
+      },
+      {
+        id: OTHER_CLIP_ID,
+        title: "Product demo",
+        category: "Demo",
+        duration_seconds: 30,
+        width: 1080,
+        height: 1920,
+        video_key: "videos/demo.mp4",
+        poster_key: "images/posters/demo.jpg",
+        alt_text: "A screen recording of the product",
+        sort_order: 1,
+        featured: false,
+        published: false,
+        rights_cleared: true,
+        rights_note: "Recorded by us",
+        asset_verified: true,
+        approved_by: null,
+        approved_at: null,
+      },
+    ],
+    testimonials: [
+      {
+        id: TESTIMONIAL_ID,
+        name: "Ada",
+        quote: "It saved me a day.",
+        avatar_path: null,
+        sort_order: 0,
+        published: false,
+        verified_genuine: false,
+        authorised_by_author: false,
+        approved_by: null,
+        approved_at: null,
+      },
+    ],
+    brand_logos: [
+      {
+        id: BRAND_ID,
+        name: "acme",
+        display_name: "Acme",
+        sort_order: 0,
+        published: false,
+        relationship_verified: false,
+        asset_licensed: false,
+        asset_path: null,
+        monochrome_path: null,
+        alt_text: "Acme",
+        approved_by: null,
+        approved_at: null,
+        note: null,
+      },
+    ],
+    app_settings: [
+      { key: "status.processing", value: "on", updated_by: null, created_at: "2026-12-01T00:00:00Z", updated_at: "2026-12-01T00:00:00Z" },
+      { key: "status.checkout", value: "on", updated_by: null, created_at: "2026-12-01T00:00:00Z", updated_at: "2026-12-01T00:00:00Z" },
+      { key: "upload.max_bytes", value: String(5 * 1024 * 1024 * 1024), updated_by: null, created_at: "2026-12-01T00:00:00Z", updated_at: "2026-12-01T00:00:00Z" },
+    ],
+    contact_submissions: [
+      {
+        id: SUBMISSION_ID,
+        name: "Grace",
+        email: "grace@example.test",
+        subject: "Pricing",
+        message: "How much is the studio pack?",
+        created_at: "2026-12-02T00:00:00Z",
+        read_at: null,
+        delivery_status: "delivered",
+        assigned_to: null,
+      },
     ],
   };
   state.errors = {};
@@ -861,14 +1034,38 @@ describe("asset deletion", () => {
 /* -------------------------------------------------------------- webhooks */
 
 describe("webhook replay", () => {
-  it("queues the event again under a new idempotency key", async () => {
+  /** The fixture's job has already failed; a replay needs one still in flight. */
+  const unsettled = () => {
+    state.tables.generations[0].status = "processing";
+  };
+
+  it("queues a reconciliation of the job under a new idempotency key", async () => {
     signIn("owner");
+    unsettled();
     const result = await call(routeNamed("webhooks.replay"));
     expect(result.status).toBe(200);
+    expect(result.body.data).toMatchObject({
+      eventId: EVENT_ID,
+      queued: true,
+      generationId: GEN_ID,
+    });
     const queued = state.enqueue.mock.calls[0][0];
-    expect(queued.type).toBe("generation.processed");
-    expect(queued.payload).toMatchObject({ jobId: "job_1", event: "succeeded" });
+    expect(queued.type).toBe("generation.reconcile");
+    expect(queued.payload).toEqual({ generationId: GEN_ID });
     expect(queued.idempotencyKey).toMatch(new RegExp(`^replay:${EVENT_ID}:`));
+  });
+
+  it("records the attempt before it queues anything", async () => {
+    signIn("owner");
+    unsettled();
+    await call(routeNamed("webhooks.replay"));
+    expect(audits()[0].row).toMatchObject({
+      action: "replay_webhook",
+      actor_id: ACTOR_ID,
+      resource_type: "webhook_event",
+      resource_id: EVENT_ID,
+      reason: REASON,
+    });
   });
 
   it("is held by the owner alone", async () => {
@@ -882,9 +1079,64 @@ describe("webhook replay", () => {
 
   it("is open to a super administrator whatever the role column says", async () => {
     signIn("auditor", "super_admin");
+    unsettled();
     const result = await call(routeNamed("webhooks.replay"));
     expect(result.status).toBe(200);
     expect(audits()[0].row).toMatchObject({ actor_role: "owner" });
+  });
+
+  it("refuses a job that has already settled", async () => {
+    signIn("owner");
+    const result = await call(routeNamed("webhooks.replay"));
+    expect(result.status).toBe(409);
+    expect(result.body.error?.code).toBe("already_settled");
+    expect(audits()).toHaveLength(0);
+    expect(state.enqueue).not.toHaveBeenCalled();
+  });
+
+  it("refuses an event that is not a ClipSDK job event", async () => {
+    signIn("owner");
+    state.tables.webhook_events[0].provider = "dodo";
+    const result = await call(routeNamed("webhooks.replay"));
+    expect(result.status).toBe(409);
+    expect(result.body.error?.code).toBe("not_replayable");
+    expect(state.enqueue).not.toHaveBeenCalled();
+  });
+
+  it("refuses an event with no job linked to it", async () => {
+    signIn("owner");
+    state.tables.webhook_events[0].related_record_id = null;
+    const result = await call(routeNamed("webhooks.replay"));
+    expect(result.status).toBe(409);
+    expect(result.body.error?.code).toBe("not_replayable");
+  });
+
+  it("refuses an event whose job is not one of ours", async () => {
+    signIn("owner");
+    state.tables.webhook_events[0].related_record_id = "job_unknown";
+    const result = await call(routeNamed("webhooks.replay"));
+    expect(result.status).toBe(409);
+    expect(result.body.error?.code).toBe("not_replayable");
+  });
+
+  it("reports an event that does not exist as not found", async () => {
+    signIn("owner");
+    const result = await call(routeNamed("webhooks.replay"), {
+      params: { eventId: MISSING_ID },
+    });
+    expect(result.status).toBe(404);
+    expect(audits()).toHaveLength(0);
+  });
+
+  it("reports a failed job lookup as unavailable, not as a job that is missing", async () => {
+    signIn("owner");
+    unsettled();
+    state.errors.generations = { message: "connection reset" };
+    const result = await call(routeNamed("webhooks.replay"));
+    expect(result.status).toBe(503);
+    expect(result.body.error?.code).toBe("unavailable");
+    expect(audits()).toHaveLength(0);
+    expect(state.enqueue).not.toHaveBeenCalled();
   });
 });
 
@@ -963,6 +1215,597 @@ describe("user search", () => {
   });
 });
 
+/* ---------------------------------------------------------------- content */
+
+describe("content changes", () => {
+  const content = (resource: string, body: unknown) =>
+    call(routeNamed(`content.${resource}`), { params: { resource }, body });
+  const clip = (id: string) => state.tables.showcase_clips.find((row) => row.id === id)!;
+  const actions = () => audits().map((entry) => entry.row?.action);
+
+  it("records the change before it writes it", async () => {
+    signIn("owner");
+    const result = await content("showcase", {
+      id: CLIP_ID,
+      reason: REASON,
+      changes: { sortOrder: 3 },
+    });
+    expect(result.status).toBe(200);
+    expect(audits()[0].row).toMatchObject({
+      action: "update_showcase_item",
+      actor_id: ACTOR_ID,
+      actor_role: "owner",
+      resource_type: "showcase_clips",
+      resource_id: CLIP_ID,
+      resource_label: "Podcast clip",
+      previous_value: JSON.stringify({ sortOrder: 0 }),
+      new_value: JSON.stringify({ sortOrder: 3 }),
+      reason: REASON,
+    });
+    const order = state.calls.map((c) => `${c.table}:${c.op}`);
+    expect(order.indexOf("admin_audit_logs:insert")).toBeLessThan(
+      order.indexOf("showcase_clips:update"),
+    );
+    expect(clip(CLIP_ID).sort_order).toBe(3);
+    expect(result.body.data?.record).toMatchObject({
+      id: CLIP_ID,
+      order: 3,
+      src: "/videos/podcast.mp4",
+      poster: "/images/posters/podcast.jpg",
+      published: false,
+    });
+  });
+
+  it("refuses a role that holds no content permission", async () => {
+    for (const role of ["support", "finance", "auditor"] as AdminRole[]) {
+      signIn(role);
+      const result = await content("showcase", {
+        id: CLIP_ID,
+        reason: REASON,
+        changes: { sortOrder: 3 },
+      });
+      expect(result.status).toBe(403);
+      expect(result.body.error?.code).toBe("forbidden");
+    }
+    expect(audits()).toHaveLength(0);
+    expect(clip(CLIP_ID).sort_order).toBe(0);
+  });
+
+  it("refuses to publish a clip whose rights are not cleared", async () => {
+    signIn("owner");
+    const result = await content("showcase", {
+      id: CLIP_ID,
+      reason: REASON,
+      changes: { published: true },
+    });
+    expect(result.status).toBe(409);
+    expect(result.body.error?.code).toBe("gate_not_satisfied");
+    expect(audits()).toHaveLength(0);
+    expect(clip(CLIP_ID).published).toBe(false);
+  });
+
+  it("refuses to publish a clip whose clearance is withdrawn in the same request", async () => {
+    signIn("owner");
+    const result = await content("showcase", {
+      id: OTHER_CLIP_ID,
+      reason: REASON,
+      changes: { published: true, rightsCleared: false },
+    });
+    expect(result.status).toBe(409);
+    expect(result.body.error?.code).toBe("gate_not_satisfied");
+    expect(clip(OTHER_CLIP_ID).published).toBe(false);
+  });
+
+  it("publishes a cleared clip and records who approved it", async () => {
+    signIn("content");
+    const result = await content("showcase", {
+      id: OTHER_CLIP_ID,
+      reason: REASON,
+      changes: { published: true },
+    });
+    expect(result.status).toBe(200);
+    expect(clip(OTHER_CLIP_ID)).toMatchObject({
+      published: true,
+      approved_by: ACTOR_ID,
+    });
+    expect(clip(OTHER_CLIP_ID).approved_at).toEqual(expect.any(String));
+    expect(audits()[0].row).toMatchObject({ actor_role: "content" });
+  });
+
+  it("records a governance position as an approval too", async () => {
+    signIn("content");
+    const result = await content("showcase", {
+      id: CLIP_ID,
+      reason: REASON,
+      changes: { rightsCleared: true, rightsNote: "Licence on file" },
+    });
+    expect(result.status).toBe(200);
+    expect(clip(CLIP_ID)).toMatchObject({
+      rights_cleared: true,
+      rights_note: "Licence on file",
+      approved_by: ACTOR_ID,
+    });
+  });
+
+  it("refuses a second featured clip", async () => {
+    signIn("owner");
+    clip(OTHER_CLIP_ID).featured = true;
+    const result = await content("showcase", {
+      id: CLIP_ID,
+      reason: REASON,
+      changes: { featured: true },
+    });
+    expect(result.status).toBe(409);
+    expect(result.body.error?.code).toBe("conflict");
+    expect(result.body.error?.message).toContain("Product demo");
+    expect(clip(CLIP_ID).featured).toBe(false);
+  });
+
+  it("rejects a field that is not part of the record", async () => {
+    signIn("owner");
+    const result = await content("showcase", {
+      id: CLIP_ID,
+      reason: REASON,
+      changes: { colour: "red" },
+    });
+    expect(result.status).toBe(400);
+    expect(result.body.error?.message).toContain("colour");
+    expect(audits()).toHaveLength(0);
+  });
+
+  it("rejects a change set with nothing in it", async () => {
+    signIn("owner");
+    const result = await content("showcase", { id: CLIP_ID, reason: REASON, changes: {} });
+    expect(result.status).toBe(400);
+  });
+
+  it("rejects a reason too short to be a record", async () => {
+    signIn("owner");
+    const result = await content("showcase", {
+      id: CLIP_ID,
+      reason: "fix",
+      changes: { sortOrder: 3 },
+    });
+    expect(result.status).toBe(400);
+    expect(audits()).toHaveLength(0);
+  });
+
+  it("reports an unknown collection as not found", async () => {
+    signIn("owner");
+    const result = await content("showcase", {
+      id: CLIP_ID,
+      reason: REASON,
+      changes: { sortOrder: 3 },
+    });
+    expect(result.status).toBe(200);
+    const missing = await call(routeNamed("content.showcase"), {
+      params: { resource: "pages" },
+      body: { id: CLIP_ID, reason: REASON, changes: { sortOrder: 3 } },
+    });
+    expect(missing.status).toBe(404);
+  });
+
+  it("reports a record that does not exist as not found", async () => {
+    signIn("owner");
+    const result = await content("showcase", {
+      id: MISSING_ID,
+      reason: REASON,
+      changes: { sortOrder: 3 },
+    });
+    expect(result.status).toBe(404);
+    expect(audits()).toHaveLength(0);
+  });
+
+  it("adds a clip unpublished, at the end of the order", async () => {
+    signIn("owner");
+    const result = await content("showcase", {
+      reason: REASON,
+      create: {
+        title: "Founder interview",
+        category: "Interview",
+        durationSeconds: 30,
+        width: 1080,
+        height: 1920,
+        src: "/videos/interview.mp4",
+        poster: "/images/posters/interview.jpg",
+        alt: "A founder speaking to camera",
+      },
+    });
+    expect(result.status).toBe(201);
+    const added = state.tables.showcase_clips.at(-1)!;
+    expect(added).toMatchObject({
+      title: "Founder interview",
+      video_key: "videos/interview.mp4",
+      poster_key: "images/posters/interview.jpg",
+      public_base_url: "/videos",
+      sort_order: 2,
+      featured: false,
+      published: false,
+      rights_cleared: false,
+      asset_verified: false,
+    });
+    expect(audits()[0].row).toMatchObject({
+      action: "create_showcase_item",
+      resource_type: "showcase_clips",
+      resource_id: added.id,
+      resource_label: "Founder interview",
+    });
+    expect(result.body.data?.record).toMatchObject({
+      id: added.id,
+      src: "/videos/interview.mp4",
+      poster: "/images/posters/interview.jpg",
+      order: 2,
+      published: false,
+      rightsCleared: false,
+    });
+  });
+
+  it("refuses to add a clip whose files are not under the site root", async () => {
+    signIn("owner");
+    for (const src of ["/../secrets.mp4", "https://example.com/clip.mp4", "/videos/clip.mp4?x=1"]) {
+      const result = await content("showcase", {
+        reason: REASON,
+        create: {
+          title: "Founder interview",
+          category: "Interview",
+          durationSeconds: 30,
+          width: 1080,
+          height: 1920,
+          src,
+          poster: "/images/posters/interview.jpg",
+          alt: "A founder speaking to camera",
+        },
+      });
+      expect(result.status).toBe(400);
+    }
+    expect(state.tables.showcase_clips).toHaveLength(2);
+    expect(audits()).toHaveLength(0);
+  });
+
+  it("adds nothing to a collection that has no create", async () => {
+    signIn("owner");
+    const result = await content("testimonials", {
+      reason: REASON,
+      create: {
+        title: "Founder interview",
+        category: "Interview",
+        durationSeconds: 30,
+        width: 1080,
+        height: 1920,
+        src: "/videos/interview.mp4",
+        poster: "/images/posters/interview.jpg",
+        alt: "A founder speaking to camera",
+      },
+    });
+    expect(result.status).toBe(400);
+    expect(audits()).toHaveLength(0);
+  });
+
+  it("records a failed write as failed", async () => {
+    signIn("owner");
+    state.errors["showcase_clips:update"] = { message: "timeout" };
+    const result = await content("showcase", {
+      id: CLIP_ID,
+      reason: REASON,
+      changes: { sortOrder: 3 },
+    });
+    expect(result.status).toBe(500);
+    expect(actions()).toEqual(["update_showcase_item", "update_showcase_item_failed"]);
+    expect(clip(CLIP_ID).sort_order).toBe(0);
+  });
+
+  it("corrects a quote and keeps what it was", async () => {
+    signIn("content");
+    const result = await content("testimonials", {
+      id: TESTIMONIAL_ID,
+      reason: REASON,
+      changes: { quote: "It saved me two days." },
+    });
+    expect(result.status).toBe(200);
+    expect(state.tables.testimonials[0].quote).toBe("It saved me two days.");
+    expect(audits()[0].row).toMatchObject({
+      action: "update_testimonial",
+      resource_type: "testimonials",
+      resource_label: "Ada",
+      previous_value: JSON.stringify({ quote: "It saved me a day." }),
+      new_value: JSON.stringify({ quote: "It saved me two days." }),
+    });
+  });
+
+  it("refuses to publish a testimonial that is not verified", async () => {
+    signIn("owner");
+    const result = await content("testimonials", {
+      id: TESTIMONIAL_ID,
+      reason: REASON,
+      changes: { published: true },
+    });
+    expect(result.status).toBe(409);
+    expect(result.body.error?.code).toBe("gate_not_satisfied");
+  });
+
+  it("publishes a testimonial once both gates are recorded", async () => {
+    signIn("owner");
+    const result = await content("testimonials", {
+      id: TESTIMONIAL_ID,
+      reason: REASON,
+      changes: { verifiedGenuine: true, authorisedByAuthor: true, published: true },
+    });
+    expect(result.status).toBe(200);
+    expect(state.tables.testimonials[0]).toMatchObject({
+      verified_genuine: true,
+      authorised_by_author: true,
+      published: true,
+      approved_by: ACTOR_ID,
+    });
+  });
+
+  it("refuses to publish a brand with no licensed wordmark", async () => {
+    signIn("owner");
+    const result = await content("brand-logos", {
+      id: BRAND_ID,
+      reason: REASON,
+      changes: { published: true },
+    });
+    expect(result.status).toBe(409);
+    expect(result.body.error?.code).toBe("gate_not_satisfied");
+  });
+
+  it("records a wordmark file without claiming a licence", async () => {
+    signIn("content");
+    const result = await content("brand-logos", {
+      id: BRAND_ID,
+      reason: REASON,
+      changes: { assetPath: "/images/brands/acme.svg", monochromePath: null },
+    });
+    expect(result.status).toBe(200);
+    expect(state.tables.brand_logos[0]).toMatchObject({
+      asset_path: "/images/brands/acme.svg",
+      monochrome_path: null,
+      published: false,
+      approved_by: null,
+    });
+  });
+
+  it("rejects a wordmark path outside the site", async () => {
+    signIn("content");
+    for (const assetPath of ["/../logo.svg", "images/logo.svg", "/images/logo.svg?x=1"]) {
+      const result = await content("brand-logos", {
+        id: BRAND_ID,
+        reason: REASON,
+        changes: { assetPath },
+      });
+      expect(result.status).toBe(400);
+    }
+    expect(state.tables.brand_logos[0].asset_path).toBeNull();
+  });
+
+  it("publishes a brand once the relationship, the licence and the file are recorded", async () => {
+    signIn("owner");
+    const result = await content("brand-logos", {
+      id: BRAND_ID,
+      reason: REASON,
+      changes: {
+        relationshipVerified: true,
+        assetLicensed: true,
+        assetPath: "/images/brands/acme.svg",
+        published: true,
+      },
+    });
+    expect(result.status).toBe(200);
+    expect(state.tables.brand_logos[0]).toMatchObject({
+      published: true,
+      approved_by: ACTOR_ID,
+    });
+  });
+});
+
+/* --------------------------------------------------------------- settings */
+
+describe("application settings", () => {
+  const setting = (body: unknown) => call(routeNamed("settings"), { body });
+  const stored = (key: string) => state.tables.app_settings.find((row) => row.key === key);
+
+  it("stores a valid value and records what it was", async () => {
+    signIn("owner");
+    const result = await setting({ key: "status.processing", value: "off", reason: REASON });
+    expect(result.status).toBe(200);
+    expect(result.body.data).toMatchObject({ key: "status.processing", value: "off" });
+    expect(stored("status.processing")?.value).toBe("off");
+    expect(audits()[0].row).toMatchObject({
+      action: "update_setting",
+      resource_type: "app_setting",
+      resource_id: "status.processing",
+      previous_value: "on",
+      new_value: "off",
+      reason: REASON,
+    });
+  });
+
+  it("stores a key the table does not hold yet against the shipped default", async () => {
+    signIn("owner");
+    state.tables.app_settings = state.tables.app_settings.filter(
+      (row) => row.key !== "status.checkout",
+    );
+    const result = await setting({ key: "status.checkout", value: "off", reason: REASON });
+    expect(result.status).toBe(200);
+    expect(stored("status.checkout")?.value).toBe("off");
+    expect(audits()[0].row).toMatchObject({ previous_value: "on", new_value: "off" });
+  });
+
+  it("accepts a switch whatever its case", async () => {
+    signIn("owner");
+    const result = await setting({ key: "status.processing", value: " OFF ", reason: REASON });
+    expect(result.status).toBe(200);
+    expect(stored("status.processing")?.value).toBe("off");
+  });
+
+  it("accepts an upload limit written with separators and stores the number", async () => {
+    signIn("owner");
+    const result = await setting({
+      key: "upload.max_bytes",
+      value: "2,147,483,648",
+      reason: REASON,
+    });
+    expect(result.status).toBe(200);
+    expect(stored("upload.max_bytes")?.value).toBe("2147483648");
+  });
+
+  it("refuses a key the application does not read", async () => {
+    signIn("owner");
+    const result = await setting({
+      key: "upload.max_duration_hours",
+      value: "4",
+      reason: REASON,
+    });
+    expect(result.status).toBe(400);
+    expect(audits()).toHaveLength(0);
+  });
+
+  it("refuses a value outside the allowed set", async () => {
+    signIn("owner");
+    const result = await setting({ key: "status.processing", value: "maybe", reason: REASON });
+    expect(result.status).toBe(400);
+    expect(stored("status.processing")?.value).toBe("on");
+  });
+
+  it("refuses an upload limit above the provider's own", async () => {
+    signIn("owner");
+    const result = await setting({
+      key: "upload.max_bytes",
+      value: "999999999999",
+      reason: REASON,
+    });
+    expect(result.status).toBe(400);
+  });
+
+  it("refuses an upload limit that is not a whole number of bytes", async () => {
+    signIn("owner");
+    for (const value of ["1.5", "lots", "0", "-1"]) {
+      const result = await setting({ key: "upload.max_bytes", value, reason: REASON });
+      expect(result.status).toBe(400);
+    }
+  });
+
+  it("refuses a value that is already stored", async () => {
+    signIn("owner");
+    const result = await setting({ key: "status.processing", value: "on", reason: REASON });
+    expect(result.status).toBe(409);
+    expect(result.body.error?.code).toBe("no_change");
+    expect(audits()).toHaveLength(0);
+    expect(state.calls.some((c) => c.table === "app_settings" && c.op === "upsert")).toBe(false);
+  });
+
+  it("rejects a body with a field it does not know", async () => {
+    signIn("owner");
+    const result = await setting({
+      key: "status.processing",
+      value: "off",
+      reason: REASON,
+      secret: "please",
+    });
+    expect(result.status).toBe(400);
+    expect(audits()).toHaveLength(0);
+  });
+
+  it("records a failed save as failed", async () => {
+    signIn("owner");
+    state.errors["app_settings:upsert"] = { message: "timeout" };
+    const result = await setting({ key: "status.processing", value: "off", reason: REASON });
+    expect(result.status).toBe(500);
+    expect(audits().map((entry) => entry.row?.action)).toEqual([
+      "update_setting",
+      "update_setting_failed",
+    ]);
+    expect(stored("status.processing")?.value).toBe("on");
+  });
+});
+
+/* ------------------------------------------------------ contact submissions */
+
+describe("contact submissions", () => {
+  const mark = (body: unknown, params?: Record<string, string>) =>
+    call(routeNamed("contact.read"), params ? { body, params } : { body });
+  const submission = () => state.tables.contact_submissions[0];
+  const updates = () =>
+    state.calls.filter((c) => c.table === "contact_submissions" && c.op === "update");
+
+  it("marks a message read and records it", async () => {
+    signIn("support");
+    const result = await mark({ read: true });
+    expect(result.status).toBe(200);
+    expect(result.body.data).toEqual({
+      submissionId: SUBMISSION_ID,
+      read: true,
+      changed: true,
+    });
+    expect(submission().read_at).toEqual(expect.any(String));
+    expect(audits()[0].row).toMatchObject({
+      action: "mark_contact_read",
+      actor_id: ACTOR_ID,
+      actor_role: "support",
+      resource_id: SUBMISSION_ID,
+      resource_label: "Grace: Pricing",
+      previous_value: "unread",
+      reason: "Marked as read",
+    });
+  });
+
+  it("puts a message back as unread", async () => {
+    signIn("owner");
+    submission().read_at = "2026-12-02T00:00:00Z";
+    const result = await mark({ read: false });
+    expect(result.status).toBe(200);
+    expect(result.body.data).toMatchObject({ read: false, changed: true });
+    expect(submission().read_at).toBeNull();
+    expect(audits()[0].row).toMatchObject({
+      action: "mark_contact_unread",
+      previous_value: "2026-12-02T00:00:00Z",
+      new_value: "unread",
+    });
+  });
+
+  it("marks as read when the body does not say", async () => {
+    signIn("support");
+    const result = await mark({});
+    expect(result.status).toBe(200);
+    expect(result.body.data).toMatchObject({ read: true, changed: true });
+    expect(submission().read_at).toEqual(expect.any(String));
+  });
+
+  it("writes nothing when the message is already in that state", async () => {
+    signIn("support");
+    submission().read_at = "2026-12-02T00:00:00Z";
+    const result = await mark({ read: true });
+    expect(result.status).toBe(200);
+    expect(result.body.data).toMatchObject({ read: true, changed: false });
+    expect(audits()).toHaveLength(0);
+    expect(updates()).toHaveLength(0);
+  });
+
+  it("reports a message that does not exist as not found", async () => {
+    signIn("support");
+    const result = await mark({ read: true }, { submissionId: MISSING_ID });
+    expect(result.status).toBe(404);
+    expect(audits()).toHaveLength(0);
+    expect(updates()).toHaveLength(0);
+  });
+
+  it("rejects a body with a field it does not know", async () => {
+    signIn("support");
+    const result = await mark({ read: true, name: "Someone else" });
+    expect(result.status).toBe(400);
+    expect(updates()).toHaveLength(0);
+  });
+
+  it("reports a failed update without claiming the message was changed", async () => {
+    signIn("support");
+    state.errors["contact_submissions:update"] = { message: "timeout" };
+    const result = await mark({ read: true });
+    expect(result.status).toBe(500);
+    expect(submission().read_at).toBeNull();
+  });
+});
+
 /* ------------------------------------------------- a failed lookup */
 
 describe("a lookup that fails", () => {
@@ -975,6 +1818,11 @@ describe("a lookup that fails", () => {
     ["payments.refund", "checkout_orders"],
     ["assets.delete", "clip_assets"],
     ["webhooks.replay", "webhook_events"],
+    ["content.showcase", "showcase_clips"],
+    ["content.testimonials", "testimonials"],
+    ["content.brand-logos", "brand_logos"],
+    ["settings", "app_settings"],
+    ["contact.read", "contact_submissions"],
   ];
 
   it.each(LOOKUPS)(

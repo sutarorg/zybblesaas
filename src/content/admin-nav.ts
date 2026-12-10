@@ -10,11 +10,11 @@
  * Labels are nouns, not verbs — "Users", not "Manage Users". The work is
  * implied by the surface.
  *
- * This file describes an application that has no session behind it. There is
- * no conditional rendering based on role here, because there is no role to
- * read: `lib/admin/permissions.ts` declares what each role may do, and
- * Phase 6 enforces it server-side. Nothing in this navigation is an access
- * control decision.
+ * Every item is shown to every administrator, whatever their role. A link
+ * to a page the reader cannot use is a small annoyance; hiding one would be
+ * an access control decision made in the browser, and `lib/admin/permissions.ts`
+ * is enforced on the server instead — by the layout, by each read and by
+ * each API route. Nothing in this navigation grants or withholds anything.
  */
 
 export type AdminNavItem = {

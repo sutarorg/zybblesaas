@@ -24,6 +24,7 @@ import {
   KeyRow,
   StatusPill,
   TableEmptyState,
+  reasonFor,
   type PillTone,
 } from "./Primitives";
 import { DataTable, type DataTableColumn } from "./DataTable";
@@ -527,8 +528,8 @@ function ProfilePanel({
         <UnavailableState
           inset
           title="No customer record to show."
-          description="This panel reads from the authentication and database services, which are not connected in this build."
-          reason={user.state === "unavailable" ? user.reason : "No record."}
+          description="This account could not be read: it does not exist, the database is not configured, or your role does not allow it. The line below says which."
+          reason={reasonFor(user)}
         />
       )}
     </Panel>
@@ -686,10 +687,8 @@ function LedgerPanel({ ledger }: { ledger: Query<AdminCreditTransaction[]> }) {
           <UnavailableState
             inset
             title="No ledger to show."
-            description="The credit ledger lives in the operational database, which is not connected in this build."
-            reason={
-              ledger.state === "unavailable" ? ledger.reason : "No record."
-            }
+            description="This customer's ledger could not be read. The line below says why."
+            reason={reasonFor(ledger)}
           />
         )}
       </div>
@@ -775,12 +774,8 @@ function PurchasesPanel({ purchases }: { purchases: Query<AdminPayment[]> }) {
           <UnavailableState
             inset
             title="No purchase records to show."
-            description="Payment records come from Dodo Payments, which is not connected in this build."
-            reason={
-              purchases.state === "unavailable"
-                ? purchases.reason
-                : "No record."
-            }
+            description="This customer's payments could not be read. The line below says why."
+            reason={reasonFor(purchases)}
           />
         )}
       </div>

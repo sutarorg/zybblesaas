@@ -24,6 +24,7 @@ import {
   KeyRow,
   StatusPill,
   TableEmptyState,
+  reasonFor,
   type PillTone,
 } from "./Primitives";
 import { DataTable, type DataTableColumn } from "./DataTable";
@@ -354,10 +355,8 @@ function TimelinePanel({ generation }: { generation: Query<AdminGenerationDetail
         <UnavailableState
           inset
           title="No timeline to show."
-          description="Stage history is recorded by the processing service, which is not connected in this build."
-          reason={
-            generation.state === "unavailable" ? generation.reason : "No record."
-          }
+          description="This job could not be read: it does not exist, the database is not configured, or your role does not allow it. The line below says which."
+          reason={reasonFor(generation)}
         />
       )}
     </Panel>
@@ -506,10 +505,8 @@ function WebhookPanel({ webhooks }: { webhooks: Query<AdminWebhookEvent[]> }) {
           <UnavailableState
             inset
             title="No webhook history to show."
-            description="Incoming provider events are recorded by the webhook service, which is not connected in this build."
-            reason={
-              webhooks.state === "unavailable" ? webhooks.reason : "No record."
-            }
+            description="The provider events for this job could not be read. The line below says why."
+            reason={reasonFor(webhooks)}
           />
         )}
       </div>
@@ -613,10 +610,8 @@ function AssetPanel({ assets }: { assets: Query<AdminAsset[]> }) {
           <UnavailableState
             inset
             title="No asset records to show."
-            description="Storage metadata comes from R2, which is not connected in this build."
-            reason={
-              assets.state === "unavailable" ? assets.reason : "No record."
-            }
+            description="The stored files for this job could not be read. The line below says why."
+            reason={reasonFor(assets)}
           />
         )}
       </div>
@@ -674,8 +669,7 @@ function ProviderPanel({
         )
       ) : (
         <p className="mt-4 rounded-card bg-white p-3.5 text-sm leading-relaxed text-body">
-          Provider metadata loads from the processing service. It is not
-          connected in this build.
+          The provider metadata for this job could not be read.
         </p>
       )}
     </Panel>

@@ -1,12 +1,13 @@
 "use client";
 
-import { FilteredList } from "../FilteredList";
+import { FilteredList, type SortOption } from "../FilteredList";
 import type { DataTableColumn } from "../DataTable";
 import type { Query, Page, AdminGeneration } from "@/lib/admin/types";
 import type { PillTone } from "../Primitives";
 import { STATUS_META } from "@/lib/dashboard/types";
 import { StatusPill, TableEmptyState } from "../Primitives";
 import { formatCredits, formatDateTime, formatLongDuration, formatUsd } from "@/lib/dashboard/format";
+import { byDate, byNumber, byText, comparators, withinWindow, type ListSpec } from "@/lib/admin/list";
 
 /**
  * The generations list, as a client component.
@@ -50,11 +51,12 @@ export function GenerationsList({ query }: { query: Query<Page<AdminGeneration>>
           ]}
           sortOptions={SORT_OPTIONS}
           defaultSort="newest"
+          spec={SPEC}
           columns={columns}
           empty={
             <TableEmptyState
               title="No generations recorded."
-              description="A row appears here for every job submitted to the provider, whatever its outcome. With no processing backend connected there is nothing to list."
+              description="A row appears here for every job submitted to the provider, whatever its outcome."
             />
           }
         />
@@ -71,9 +73,9 @@ const STATUS_OPTIONS = [
   { value: "failed", label: "Failed" },
   { value: "cancelled", label: "Cancelled" },
 ];
-const SORT_OPTIONS = [
+const SORT_OPTIONS: SortOption[] = [
   { value: "newest", label: "Newest first" },
-  { value: "oldest", label: "Oldest first" },
+  { value: "oldest", label: "Oldest first", direction: "asc" },
   { value: "cost", label: "Highest cost" },
   { value: "duration", label: "Longest source" },
 ];
@@ -187,3 +189,39 @@ const columns: DataTableColumn<AdminGeneration>[] = [
     sortable: true,
   },
 ];
+
+/**
+ * "Cost differs from estimate": the provider's charge and the estimate the
+ * reservation was based on are more than rounding apart. The estimate is
+ * rounded up to whole credits (three cents each), so a difference within
+ * five cents or one percent — whichever is larger — is the same number.
+ */
+function costDiffers(row: AdminGeneration): boolean {
+  if (row.actualCostUsd === null) return false;
+  const tolerance = Math.max(0.05, row.estimatedCostUsd * 0.01);
+  return Math.abs(row.actualCostUsd - row.estimatedCostUsd) > tolerance;
+}
+
+const SPEC: ListSpec<AdminGeneration> = {
+  searchText: (row) =>
+    `${row.userEmail} ${row.sourceFilename} ${row.providerJobId ?? ""}`,
+  matches: (row, filters) => {
+    if (filters.status && row.status !== filters.status) return false;
+    if (filters.window && !withinWindow(row.createdAt, filters.window)) return false;
+    if (filters.outcome === "delivered" && row.clipCount === 0) return false;
+    if (filters.outcome === "none" && row.clipCount !== 0) return false;
+    if (filters.outcome === "cost_mismatch" && !costDiffers(row)) return false;
+    return true;
+  },
+  compare: comparators<AdminGeneration>({
+    newest: byDate((row) => row.createdAt),
+    oldest: byDate((row) => row.createdAt),
+    created: byDate((row) => row.createdAt),
+    cost: byNumber((row) => row.actualCostUsd ?? row.estimatedCostUsd),
+    duration: byNumber((row) => row.sourceDurationSeconds),
+    status: byText((row) => row.status),
+    usage: byNumber((row) => row.billableMinutes),
+    credits: byNumber((row) => row.creditsReserved),
+    clips: byNumber((row) => row.clipCount),
+  }),
+};

@@ -3,7 +3,8 @@
 import Image from "next/image";
 import { useState } from "react";
 import { cn } from "@/lib/cn";
-import { actionMessage, adminActions } from "@/lib/admin/actions";
+import { adminActions } from "@/lib/admin/actions";
+import { reorderUpdates, useContentSave } from "./useContentSave";
 import type { Query, TestimonialRecord } from "@/lib/admin/types";
 import { formatDateTime } from "@/lib/dashboard/format";
 import { ConfirmAction } from "../ConfirmAction";
@@ -43,15 +44,16 @@ import {
  * a better sentence can be written.
  */
 export function TestimonialManager({ records }: { records: Query<TestimonialRecord[]> }) {
-  const [items, setItems] = useState<TestimonialRecord[]>(
+  const { items, busy, result, setResult, commit } = useContentSave(
     records.state === "ready" ? records.data : [],
+    adminActions.updateTestimonial,
   );
   const [editing, setEditing] = useState<TestimonialRecord | null>(null);
   const [draftQuote, setDraftQuote] = useState("");
-  const [gating, setGating] = useState<TestimonialRecord | null>(null);
-  const [result, setResult] = useState<{
-    tone: "warning" | "error";
-    message: string;
+  const [publishing, setPublishing] = useState<TestimonialRecord | null>(null);
+  const [attesting, setAttesting] = useState<{
+    item: TestimonialRecord;
+    key: "verifiedGenuine" | "authorisedByAuthor";
   } | null>(null);
 
   const unverified = items.filter(
@@ -61,32 +63,40 @@ export function TestimonialManager({ records }: { records: Query<TestimonialReco
     (item) => item.verifiedGenuine && item.authorisedByAuthor,
   ).length;
 
-  const move = (index: number, direction: -1 | 1) => {
-    const next = [...items];
+  const move = async (index: number, direction: -1 | 1) => {
     const target = index + direction;
-    if (target < 0 || target >= next.length) return;
+    if (busy || target < 0 || target >= items.length) return;
+    const next = [...items];
     const [moved] = next.splice(index, 1);
     next.splice(target, 0, moved);
-    setItems(next);
+    const ordered = next.map((item, position) => ({ ...item, order: position }));
+    await commit(ordered, reorderUpdates(ordered), "Reordered the testimonials.");
   };
 
-  const toggleGate = (id: string, key: "verifiedGenuine" | "authorisedByAuthor") => {
-    setItems((current) =>
-      current.map((item) => (item.id === id ? { ...item, [key]: !item[key] } : item)),
-    );
+  // A gate is a statement about a real person, so it is confirmed with a
+  // reason rather than flipped.
+  const toggleGate = (
+    item: TestimonialRecord,
+    key: "verifiedGenuine" | "authorisedByAuthor",
+  ) => {
+    setResult(null);
+    setAttesting({ item, key });
   };
 
   const togglePublish = (item: TestimonialRecord) => {
     const ready = item.verifiedGenuine && item.authorisedByAuthor;
+    // Publication rests on two statements about a real person. A quote that
+    // is missing one is sent to the dialog that records it.
     if (!ready && !item.published) {
-      setGating(item);
+      setResult(null);
+      setAttesting({
+        item,
+        key: item.verifiedGenuine ? "authorisedByAuthor" : "verifiedGenuine",
+      });
       return;
     }
-    setItems((current) =>
-      current.map((entry) =>
-        entry.id === item.id ? { ...entry, published: !entry.published } : entry,
-      ),
-    );
+    setResult(null);
+    setPublishing(item);
   };
 
   return (
@@ -98,14 +108,14 @@ export function TestimonialManager({ records }: { records: Query<TestimonialReco
             ? "Every published testimonial is verified and authorised"
             : `${unverified.length} of ${items.length} are published without full verification`
         }
-        pendingText="These are live claims about real people. Confirm each quote is genuinely theirs and that they agreed to be named, or unpublish until you can."
+        pendingText="These are marked as published, and each one is a claim about a real person. Confirm the quote is genuinely theirs and that they agreed to be named, or unpublish until you can."
         satisfiedText="Both the authenticity and the consent of every published quote are on record."
       />
 
       <Panel>
         <PanelHeading
           title="Testimonials"
-          description={`${items.length} supplied, ${verifiedCount} fully verified. The order here is the order on the public page.`}
+          description={`${items.length} supplied, ${verifiedCount} fully verified. The order here is the order they are shown in.`}
           action={<StatusPill tone="neutral">Verbatim quotes</StatusPill>}
         />
 
@@ -216,13 +226,13 @@ export function TestimonialManager({ records }: { records: Query<TestimonialReco
                         checked={item.verifiedGenuine}
                         label="Quote is genuine"
                         detail="Confirmed as something this person actually said."
-                        onToggle={() => toggleGate(item.id, "verifiedGenuine")}
+                        onToggle={() => toggleGate(item, "verifiedGenuine")}
                       />
                       <GateToggle
                         checked={item.authorisedByAuthor}
                         label="Named with permission"
                         detail="They have agreed to their name being published beside it."
-                        onToggle={() => toggleGate(item.id, "authorisedByAuthor")}
+                        onToggle={() => toggleGate(item, "authorisedByAuthor")}
                       />
                     </div>
 
@@ -232,9 +242,7 @@ export function TestimonialManager({ records }: { records: Query<TestimonialReco
                             item.approvedAt ? formatDateTime(item.approvedAt) : "an unknown date"
                           }.`
                         : "Not yet approved by an administrator."}
-                      {item.editHistory.length > 0
-                        ? ` ${item.editHistory.length} recorded ${item.editHistory.length === 1 ? "edit" : "edits"}.`
-                        : " No edits recorded."}
+                      {" Corrections are recorded in the audit log."}
                     </p>
 
                     {/* ---- actions ---- */}
@@ -242,6 +250,7 @@ export function TestimonialManager({ records }: { records: Query<TestimonialReco
                       <button
                         type="button"
                         onClick={() => {
+                          setResult(null);
                           setEditing(item);
                           setDraftQuote(item.quote);
                         }}
@@ -298,7 +307,7 @@ export function TestimonialManager({ records }: { records: Query<TestimonialReco
           </>
         }
         consequences={[
-          "The previous wording is preserved in the edit history.",
+          "The previous wording is preserved in the audit log.",
           "The change is recorded against your name with the reason you give.",
           "Do not rewrite the quote to make it read better or to add a benefit it does not claim.",
           "If the words are no longer wanted at all, unpublish rather than edit.",
@@ -330,48 +339,137 @@ export function TestimonialManager({ records }: { records: Query<TestimonialReco
         reasonLabel="Reason for the correction"
         reasonHint="Usually: what the person actually said, and how you know."
         onCancel={() => setEditing(null)}
-        onConfirm={async () => {
-          const outcome = await adminActions.updateTestimonial();
-          if (outcome.status === "ok") {
-            setEditing(null);
-            setResult(null);
-            return;
-          }
-          setResult({
-            tone: outcome.status === "unavailable" ? "warning" : "error",
-            message: actionMessage(outcome),
-          });
+        onConfirm={async (reason) => {
+          if (!editing) return;
+          const quote = draftQuote.trim();
+          const next = items.map((entry) =>
+            entry.id === editing.id ? { ...entry, quote } : entry,
+          );
+          const saved = await commit(next, [{ id: editing.id, changes: { quote } }], reason);
+          if (saved) setEditing(null);
         }}
         result={result}
       />
 
-      {/* ---- publish gate ---- */}
+      {/* ---- publish / unpublish ---- */}
       <ConfirmAction
-        open={gating !== null}
-        title="This testimonial is not ready to publish"
+        open={publishing !== null}
+        title={
+          publishing?.published
+            ? "Unpublish this testimonial"
+            : "Publish this testimonial"
+        }
         intro={
           <>
-            Publishing the quote from{" "}
+            The quote from{" "}
             <strong className="font-medium text-ink">
-              {gating?.name ?? "this person"}
+              {publishing?.name ?? "this person"}
             </strong>{" "}
-            would claim both that they said it and that they agreed to be
-            named.
+            {publishing?.published
+              ? "is marked as published."
+              : "will be marked as published."}
           </>
         }
         consequences={[
-          "Confirm the quote is genuinely theirs before publishing.",
-          "Confirm they are happy to have their name published beside it.",
-          "A real quote used without permission is still a problem.",
-          "If either is uncertain, leave it unpublished.",
+          "The change is recorded against your name with the reason you give.",
+          "The previous state is preserved in the audit log.",
+          "The public site still renders the quotes that ship in this repository, so the live page does not change yet.",
         ]}
+        changes={
+          publishing
+            ? [
+                {
+                  label: "Published",
+                  from: publishing.published ? "Yes" : "No",
+                  to: publishing.published ? "No" : "Yes",
+                },
+              ]
+            : undefined
+        }
         typedPhrase={null}
-        confirmLabel="I understand"
-        reasonLabel="What is the verification position?"
-        reasonHint="Recorded so the next administrator does not have to ask again."
-        onCancel={() => setGating(null)}
-        onConfirm={() => setGating(null)}
+        confirmLabel={publishing?.published ? "Unpublish" : "Publish"}
+        reasonLabel="Reason for the change"
+        reasonHint="What changed, and who asked for it?"
+        onCancel={() => setPublishing(null)}
+        onConfirm={async (reason) => {
+          if (!publishing) return;
+          const next = items.map((entry) =>
+            entry.id === publishing.id
+              ? { ...entry, published: !entry.published }
+              : entry,
+          );
+          const saved = await commit(
+            next,
+            [{ id: publishing.id, changes: { published: !publishing.published } }],
+            reason,
+          );
+          if (saved) setPublishing(null);
+        }}
+        result={result}
       />
+
+      {/* ---- a gate ---- */}
+      <ConfirmAction
+        open={attesting !== null}
+        title={
+          attesting?.key === "verifiedGenuine"
+            ? attesting.item.verifiedGenuine
+              ? "Withdraw that this quote is genuine"
+              : "Record that this quote is genuine"
+            : attesting?.item.authorisedByAuthor
+              ? "Withdraw the permission to name this person"
+              : "Record permission to name this person"
+        }
+        intro={
+          <>
+            This is a statement about{" "}
+            <strong className="font-medium text-ink">
+              {attesting?.item.name ?? "this person"}
+            </strong>
+            , and it is what publication rests on. Only record it if you have
+            confirmed it.
+          </>
+        }
+        consequences={[
+          "The position is recorded against your name with the reason you give.",
+          "A testimonial can be published only while both gates are recorded. Taking one back from a published quote is refused until the quote is unpublished.",
+        ]}
+        changes={
+          attesting
+            ? [
+                {
+                  label:
+                    attesting.key === "verifiedGenuine"
+                      ? "Quote is genuine"
+                      : "Named with permission",
+                  from: attesting.item[attesting.key] ? "Yes" : "No",
+                  to: attesting.item[attesting.key] ? "No" : "Yes",
+                },
+              ]
+            : undefined
+        }
+        typedPhrase={null}
+        confirmLabel="Record this"
+        reasonLabel="How do you know?"
+        reasonHint={
+          attesting?.key === "verifiedGenuine"
+            ? "How you confirmed they said it: a reply, a recording, a call."
+            : "How you confirmed they agreed to be named, and when."
+        }
+        onCancel={() => setAttesting(null)}
+        onConfirm={async (reason) => {
+          if (!attesting) return;
+          const { item, key } = attesting;
+          const value = !item[key];
+          const next = items.map((entry) =>
+            entry.id === item.id ? { ...entry, [key]: value } : entry,
+          );
+          const saved = await commit(next, [{ id: item.id, changes: { [key]: value } }], reason);
+          if (saved) setAttesting(null);
+        }}
+        result={result}
+      />
+
     </div>
   );
 }

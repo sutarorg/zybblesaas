@@ -30,6 +30,9 @@ export type LogContext = Partial<
     | "orderId"
     | "eventId"
     | "taskId"
+    | "resourceId"
+    | "settingKey"
+    | "submissionId"
     | "stage",
     string | number | boolean | null
   >
@@ -43,6 +46,9 @@ const ALLOWED_CONTEXT = new Set<string>([
   "orderId",
   "eventId",
   "taskId",
+  "resourceId",
+  "settingKey",
+  "submissionId",
   "stage",
 ]);
 

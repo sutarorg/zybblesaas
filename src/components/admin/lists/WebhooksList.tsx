@@ -5,6 +5,7 @@ import type { DataTableColumn } from "../DataTable";
 import type { Query, Page, AdminWebhookEvent } from "@/lib/admin/types";
 import { StatusPill, TableEmptyState } from "../Primitives";
 import { formatDateTime } from "@/lib/dashboard/format";
+import { byDate, byNumber, byText, comparators, type ListSpec } from "@/lib/admin/list";
 
 /**
  * The webhook events list, as a client component.
@@ -30,8 +31,7 @@ export function WebhooksList({ query }: { query: Query<Page<AdminWebhookEvent>> 
                 { value: "all", label: "All providers" },
                 { value: "clipsdk", label: "ClipSDK" },
                 { value: "dodo", label: "Dodo Payments" },
-                { value: "supabase", label: "Supabase" },
-                { value: "r2", label: "Cloudflare R2" },
+                { value: "resend", label: "Resend" },
               ],
             },
             {
@@ -49,6 +49,7 @@ export function WebhooksList({ query }: { query: Query<Page<AdminWebhookEvent>> 
               label: "Processing",
               options: [
                 { value: "all", label: "Any outcome" },
+                { value: "received", label: "Received, not yet handled" },
                 { value: "processed", label: "Processed" },
                 { value: "duplicate_ignored", label: "Duplicate ignored" },
                 { value: "failed", label: "Failed" },
@@ -58,15 +59,16 @@ export function WebhooksList({ query }: { query: Query<Page<AdminWebhookEvent>> 
           ]}
           sortOptions={[
             { value: "newest", label: "Newest first" },
-            { value: "oldest", label: "Oldest first" },
+            { value: "oldest", label: "Oldest first", direction: "asc" },
             { value: "retries", label: "Most retries" },
           ]}
           defaultSort="newest"
+          spec={SPEC}
           columns={columns}
           empty={
             <TableEmptyState
               title="No webhook events recorded."
-              description="Every event a provider sends appears here with its verification verdict. With no webhook endpoint connected there is nothing to show."
+              description="Every event a provider sends appears here with its verification verdict."
               action={{ label: "See the job queue", href: "/admin/jobs" }}
             />
           }
@@ -172,3 +174,23 @@ const columns: DataTableColumn<AdminWebhookEvent>[] = [
     sortable: true,
   },
 ];
+
+const SPEC: ListSpec<AdminWebhookEvent> = {
+  searchText: (row) =>
+    `${row.eventId} ${row.eventType} ${row.provider} ${row.relatedRecordId ?? ""}`,
+  matches: (row, filters) => {
+    if (filters.provider && row.provider !== filters.provider) return false;
+    if (filters.signature && row.signatureStatus !== filters.signature) return false;
+    if (filters.processing && row.processingStatus !== filters.processing) return false;
+    return true;
+  },
+  compare: comparators<AdminWebhookEvent>({
+    newest: byDate((row) => row.receivedAt),
+    oldest: byDate((row) => row.receivedAt),
+    received: byDate((row) => row.receivedAt),
+    retries: byNumber((row) => row.retryCount),
+    event: byText((row) => row.eventType),
+    provider: byText((row) => row.provider),
+    signature: byText((row) => row.signatureStatus),
+  }),
+};

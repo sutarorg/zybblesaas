@@ -319,9 +319,11 @@ function ProfileMenu({
  * The first paragraph used to say that nothing was access-controlled. That
  * stopped being true when the layout began requiring a grant and the routes
  * began requiring a permission; leaving it would have told an administrator
- * to distrust a panel that is now checking them. The second paragraph is
- * still true and stays: the operational reads are not implemented, and a
- * panel that shows invented rows is worse than one that shows none.
+ * to distrust a panel that is now checking them.
+ *
+ * A second paragraph used to say that the operational reads were not
+ * implemented. They are: every panel below reads the database, and a read
+ * that fails says so instead of showing an invented row.
  */
 function PanelNotice({
   identity,
@@ -362,20 +364,20 @@ function PanelNotice({
           </p>
         ) : null}
 
-        <p className="flex items-start gap-2.5 text-base leading-relaxed text-ink">
-          <Alert className="mt-0.5 size-4 shrink-0 text-warning-ink" />
-          <span>
-            <strong className="font-medium">
-              Operational records are not implemented.
-            </strong>{" "}
-            <span className="text-body">
-              Users, payments, generations, jobs and webhooks have no rows to
-              show yet. Content inventory is read from the real files in this
-              repository. No revenue, user counts or records have been
-              invented.
+        {backend.ready ? null : (
+          <p className="flex items-start gap-2.5 text-base leading-relaxed text-ink">
+            <Alert className="mt-0.5 size-4 shrink-0 text-warning-ink" />
+            <span>
+              <strong className="font-medium">
+                There are no records to show.
+              </strong>{" "}
+              <span className="text-body">
+                Every panel here reads the operational database, and it is not
+                configured. Nothing is invented in its place.
+              </span>
             </span>
-          </span>
-        </p>
+          </p>
+        )}
       </div>
     </div>
   );

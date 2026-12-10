@@ -7,6 +7,7 @@ import type { PillTone } from "../Primitives";
 import { JOB_STATUS_META } from "@/lib/admin/types";
 import { StatusPill, TableEmptyState } from "../Primitives";
 import { formatDateTime } from "@/lib/dashboard/format";
+import { byDate, byNumber, byText, comparators, withinWindow, type ListSpec } from "@/lib/admin/list";
 
 /**
  * The jobs list, as a client component.
@@ -39,17 +40,6 @@ export function JobsList({ query }: { query: Query<Page<AdminJob>> }) {
               ],
             },
             {
-              id: "queue",
-              label: "Queue",
-              options: [
-                { value: "all", label: "All queues" },
-                { value: "generation", label: "Generation" },
-                { value: "copy", label: "Asset copy" },
-                { value: "webhook", label: "Webhook handling" },
-                { value: "billing", label: "Billing" },
-              ],
-            },
-            {
               id: "window",
               label: "Created",
               options: [
@@ -62,7 +52,7 @@ export function JobsList({ query }: { query: Query<Page<AdminJob>> }) {
           ]}
           sortOptions={[
             { value: "newest", label: "Newest first" },
-            { value: "oldest", label: "Oldest first" },
+            { value: "oldest", label: "Oldest first", direction: "asc" },
             { value: "retries", label: "Most retries" },
             { value: "duration", label: "Longest running" },
           ]}
@@ -85,11 +75,12 @@ export function JobsList({ query }: { query: Query<Page<AdminJob>> }) {
               />
             );
           }}
+          spec={SPEC}
           columns={columns}
           empty={
             <TableEmptyState
               title="No background jobs recorded."
-              description="Queued work appears here as soon as a generation, an asset copy or a webhook needs a worker. With no queue connected there is nothing to monitor."
+              description="Queued work appears here as soon as a generation, an asset copy or a webhook needs a worker."
             />
           }
         />
@@ -185,3 +176,22 @@ const columns: DataTableColumn<AdminJob>[] = [
     sortable: true,
   },
 ];
+
+const SPEC: ListSpec<AdminJob> = {
+  searchText: (row) =>
+    `${row.taskType} ${row.queue} ${row.relatedRecordId ?? ""} ${row.lastError ?? ""}`,
+  matches: (row, filters) => {
+    if (filters.status && row.status !== filters.status) return false;
+    if (filters.window && !withinWindow(row.createdAt, filters.window)) return false;
+    return true;
+  },
+  compare: comparators<AdminJob>({
+    newest: byDate((row) => row.createdAt),
+    oldest: byDate((row) => row.createdAt),
+    timing: byDate((row) => row.createdAt),
+    retries: byNumber((row) => row.retryCount),
+    duration: byNumber((row) => row.durationMs),
+    task: byText((row) => row.taskType),
+    status: byText((row) => row.status),
+  }),
+};

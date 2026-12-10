@@ -8,19 +8,17 @@ import type { CreditTransactionKind } from "@/lib/dashboard/credits";
 /**
  * Domain types for the administration application.
  *
- * These describe what Phase 6 must return from Supabase and the provider
- * APIs. None of them are populated in Phase 5 — see `data.ts` — but every
- * table, chart and detail panel is typed against them, so wiring the backend
- * is a change to one module.
+ * Every table, chart and detail panel is typed against these, and
+ * `data.ts` is the one module that fills them from the database.
  *
  * Two classes of record exist here, and they behave differently on purpose:
  *
  *  - **Operational records** (users, payments, jobs, webhooks) live in the
- *    database. Every query returns `unavailable` today.
+ *    database and are read through the service client after the caller's
+ *    permission has been checked.
  *  - **Content records** (showcase clips, testimonials, brand logos) are
- *    real, owner-supplied inventory in `src/content/`. Those managers render
- *    genuine rows. Their *writes* still report honestly that nothing was
- *    sent, because there is no write path yet.
+ *    real, owner-supplied inventory. They are seeded into the database from
+ *    `src/content/` and edited here through the audited admin API.
  */
 
 export type { Query };
@@ -165,7 +163,8 @@ export type AdminClip = {
   userEmail: string;
   title: string;
   aspect: string;
-  durationSeconds: number;
+  /** Null when the provider did not report a length — never zero. */
+  durationSeconds: number | null;
   assetStatus: "pending" | "copied" | "failed";
   storageKey: string | null;
   sizeBytes: number | null;
@@ -208,6 +207,8 @@ export type AdminCreditTransaction = {
   /** The administrator who wrote an adjustment, when one did. */
   actorName: string | null;
   actorRole: AdminRole | null;
+  /** The ledger's own idempotency key, which is what makes a grant safe to retry. */
+  idempotencyKey: string | null;
   generationId: string | null;
   paymentId: string | null;
 };
@@ -253,7 +254,8 @@ export type AdminJob = {
   relatedRecordId: string | null;
 };
 
-export type WebhookProvider = "clipsdk" | "dodo" | "supabase" | "r2";
+/** The providers `webhook_events.provider` allows. */
+export type WebhookProvider = "clipsdk" | "dodo" | "resend";
 
 export type AdminWebhookEvent = {
   id: string;
@@ -315,7 +317,6 @@ export type TestimonialRecord = {
   authorisedByAuthor: boolean;
   approvedBy: string | null;
   approvedAt: string | null;
-  editHistory: AdminNote[];
 };
 
 export type BrandLogoRecord = {
@@ -358,13 +359,20 @@ export type AdminSetting = {
   scope: "public_content" | "uploads" | "credits" | "retention" | "email" | "status";
   description: string;
   editable: boolean;
+  /**
+   * Where the value comes from: the settings table, a constant in the
+   * application, or the environment. Read-only settings state theirs so a
+   * figure is never shown without its source.
+   */
+  origin?: string;
 };
 
 export type AuditLogEntry = {
   id: string;
   actorId: string;
   actorName: string;
-  actorRole: AdminRole;
+  /** Null when the entry was written by something that is not one of the five roles. */
+  actorRole: AdminRole | null;
   action: string;
   targetType: string;
   targetId: string;
@@ -424,14 +432,80 @@ export type AnalyticsSeries = {
   unavailableReason: string | null;
 };
 
+/* ------------------------------------------------------------- attention */
+
+/** Something on the overview that needs a person to decide or act. */
+export type AttentionItem = {
+  id: string;
+  title: string;
+  detail: string;
+  severity: "high" | "medium";
+  href: string;
+  cta: string;
+};
+
+/* ------------------------------------------------------------- analytics */
+
+/** The windows the analytics page offers. */
+export type AnalyticsPeriodKey = "7d" | "30d" | "90d" | "365d";
+
+/**
+ * Everything the analytics page renders, computed on the server once.
+ *
+ * The series are computed per period rather than from raw records in the
+ * browser, so a page never ships a copy of the ledger to a client.
+ */
+export type AnalyticsBundle = {
+  metrics: MetricGroup[];
+  series: Record<AnalyticsPeriodKey, AnalyticsSeries[]>;
+  /** When the records behind these figures were read. */
+  readAt: string;
+};
+
+/** The settings page's view of the configuration. */
+export type SettingsSnapshot = {
+  settings: AdminSetting[];
+  /**
+   * False when the settings table could not be read — usually because
+   * migration 0021 has not been applied. The values shown are then the
+   * shipped defaults, and the page says so.
+   */
+  stored: boolean;
+};
+
+/* ------------------------------------------------------------- role grants */
+
+/** One row of `admin_roles`, with the people behind its ids named. */
+export type RoleGrant = {
+  id: string;
+  userId: string;
+  userEmail: string;
+  tier: "admin" | "super_admin";
+  operationalRole: AdminRole | null;
+  active: boolean;
+  grantedBy: string | null;
+  grantedAt: string;
+  revokedAt: string | null;
+  reason: string | null;
+};
+
 /* ------------------------------------------------------------------ pages */
 
-/** Paginated result shape for admin tables. */
+/**
+ * A bounded read for an admin table.
+ *
+ * `total` is the exact number of records in the source; `items` holds at
+ * most `pageSize` of them, newest first. `truncated` is true when the source
+ * holds more than were read, and the list says so rather than letting a
+ * search that cannot see the older records look like a search that found
+ * nothing.
+ */
 export type Page<T> = {
   items: T[];
   total: number;
   page: number;
   pageSize: number;
+  truncated: boolean;
 };
 
 export type PagedQuery<T> = Query<Page<T>>;

@@ -4,6 +4,24 @@ import { useEffect, useState } from "react";
 import { adminActions } from "@/lib/admin/actions";
 import { SUPABASE_CONFIGURED } from "@/lib/dashboard/capabilities";
 import type { AdminUser, Page, Query } from "@/lib/admin/types";
+
+/**
+ * What the directory search returns for one customer.
+ *
+ * A subset of `AdminUser`, and deliberately so: the search endpoint sends
+ * only what this flow shows, and typing the result as the full record would
+ * claim fields that are not in the response.
+ */
+type CustomerMatch = Pick<
+  AdminUser,
+  | "id"
+  | "email"
+  | "fullName"
+  | "status"
+  | "registeredAt"
+  | "availableCredits"
+  | "reservedCredits"
+>;
 import { formatCredits, formatDate } from "@/lib/dashboard/format";
 import { ConfirmAction } from "./ConfirmAction";
 import { Search, Check, Alert, User, Wallet } from "@/components/ui/Icons";
@@ -29,7 +47,7 @@ import { cn } from "@/lib/cn";
  */
 export function CreditAdjustTool() {
   const [search, setSearch] = useState("");
-  const [selected, setSelected] = useState<AdminUser | null>(null);
+  const [selected, setSelected] = useState<CustomerMatch | null>(null);
   const [mode, setMode] = useState<"grant" | "adjust">("grant");
   const [amount, setAmount] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -39,9 +57,9 @@ export function CreditAdjustTool() {
     reference: string | null;
   } | null>(null);
 
-  // Phase 6 replaces this with a server lookup against the selected search
-  // term. Today it resolves to the unavailable shape, and the interface says
-  // so rather than offering a search box that silently returns nobody.
+  // A server lookup against the search term. The hook waits for typing to
+  // pause before it asks, and the interface says what happened when the
+  // answer is not a list of people.
   const users = useCustomerLookup(search);
 
   const results = users.state === "ready" ? users.data.items : [];
@@ -132,11 +150,27 @@ export function CreditAdjustTool() {
                 No customer directory to search.
               </p>
               <p className="mx-auto mt-1.5 max-w-[46ch] text-sm leading-relaxed text-body">
-                Customer search reads from the authentication database, which
-                is not connected in this build. The rest of this flow is
-                complete and will work the moment it is.
+                {users.reason}
               </p>
             </div>
+          ) : users.state === "error" ? (
+            <div className="mt-4 rounded-card bg-error-soft px-4 py-8 text-center">
+              <p className="text-base font-medium text-error-ink">
+                The search did not run.
+              </p>
+              <p className="mx-auto mt-1.5 max-w-[46ch] text-sm leading-relaxed text-body">
+                {users.message}
+              </p>
+            </div>
+          ) : needle.length < 2 ? (
+            <p className="mt-4 rounded-card bg-white p-4 text-sm leading-relaxed text-body">
+              Type at least two characters of an email address or a name. A
+              short fragment matches too many people to be worth a search.
+            </p>
+          ) : users.state === "loading" ? (
+            <p className="mt-4 rounded-card bg-white p-4 text-sm leading-relaxed text-body">
+              Searching…
+            </p>
           ) : matches.length === 0 ? (
             <div className="mt-4 rounded-card bg-surface-2 px-4 py-8 text-center">
               <p className="text-base font-medium text-ink">
@@ -484,61 +518,102 @@ export function CreditAdjustTool() {
  * the request and records the result, so there is no synchronous `setState`
  * in the effect body and no cascading render when the search term changes.
  *
+ * Three things keep this from being a denial-of-service button against the
+ * customer table:
+ *
+ *  - the request waits until typing has paused for 300 ms;
+ *  - a term shorter than two characters sends nothing;
+ *  - a new search aborts the one before it.
+ *
  * When nothing is configured there is no directory to search, and the hook
  * says so without sending a request that would fail.
  */
-function useCustomerLookup(search: string): Query<Page<AdminUser>> {
+function useCustomerLookup(search: string): Query<Page<CustomerMatch>> {
+  const term = search.trim();
   const [settled, setSettled] = useState<{
     term: string;
-    result: Query<Page<AdminUser>>;
+    result: Query<Page<CustomerMatch>>;
   } | null>(null);
 
   useEffect(() => {
-    if (!SUPABASE_CONFIGURED) return;
+    if (!SUPABASE_CONFIGURED || term.length < 2) return;
     let cancelled = false;
+    const controller = new AbortController();
 
-    // Phase 6 must debounce this before pointing it at a live endpoint — a
-    // query per keystroke against a user table is a denial-of-service button.
-    void fetch(`/api/admin/users?q=${encodeURIComponent(search)}`, {
-      credentials: "same-origin",
-    })
-      .then((response) => response.json())
-      .then((payload: { ok: boolean; data?: { users: AdminUser[] } }) => {
-        if (!payload.ok || !payload.data) {
-          return {
-            state: "unavailable",
-            reason:
-              "The customer directory is not connected. This search reads from the authentication database.",
-          } as Query<Page<AdminUser>>;
-        }
-        return {
-          state: "ready",
-          data: {
-            items: payload.data.users,
-            total: payload.data.users.length,
-            page: 1,
-            pageSize: payload.data.users.length || 1,
-          },
-        } as Query<Page<AdminUser>>;
+    const timer = setTimeout(() => {
+      void fetch(`/api/admin/users?q=${encodeURIComponent(term)}`, {
+        credentials: "same-origin",
+        signal: controller.signal,
       })
-      .then((result) => {
-        if (!cancelled) setSettled({ term: search, result });
-      });
+        .then(async (response) => {
+          const payload = (await response.json().catch(() => null)) as
+            | { ok: true; data: { users: CustomerMatch[] } }
+            | { ok: false; error?: { code?: string; message?: string } }
+            | null;
+          if (!payload) {
+            return {
+              state: "error",
+              message:
+                "The directory returned something unreadable. Try again in a moment.",
+            } as Query<Page<CustomerMatch>>;
+          }
+          if (!payload.ok) {
+            const message =
+              payload.error?.message ?? "The directory could not be searched.";
+            // A service that is not configured is a different thing from a
+            // search that failed, and the panel says which it was.
+            return (
+              response.status === 503
+                ? { state: "unavailable", reason: message }
+                : { state: "error", message }
+            ) as Query<Page<CustomerMatch>>;
+          }
+          const found = payload.data.users;
+          if (found.length === 0) {
+            return { state: "empty" } as Query<Page<CustomerMatch>>;
+          }
+          return {
+            state: "ready",
+            data: {
+              items: found,
+              total: found.length,
+              page: 1,
+              pageSize: found.length,
+              truncated: false,
+            },
+          } as Query<Page<CustomerMatch>>;
+        })
+        .catch(() => {
+          if (controller.signal.aborted) return null;
+          return {
+            state: "error",
+            message:
+              "The search could not reach the server. Check your connection and try again.",
+          } as Query<Page<CustomerMatch>>;
+        })
+        .then((result) => {
+          if (result && !cancelled) setSettled({ term, result });
+        });
+    }, 300);
 
     return () => {
       cancelled = true;
+      clearTimeout(timer);
+      controller.abort();
     };
-  }, [search]);
+  }, [term]);
 
   if (!SUPABASE_CONFIGURED) {
     return {
       state: "unavailable",
       reason:
-        "The customer directory is not connected. This search reads from the authentication database.",
+        "Customer search reads the operational database, and this deployment has no database configured. No request was sent.",
     };
   }
 
-  return settled && settled.term === search
+  if (term.length < 2) return { state: "empty" };
+
+  return settled && settled.term === term
     ? settled.result
     : { state: "loading" };
 }

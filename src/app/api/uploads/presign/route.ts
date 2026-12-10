@@ -17,6 +17,8 @@ import { discardProject, projectForSource } from "@/lib/uploads/project";
 import { presignUpload, privateKey } from "@/lib/storage/r2";
 import { PROVIDER_MAX_BYTES } from "@/lib/clipsdk/billing";
 import { CLIPSDK, sourceFormatLabel } from "@/lib/dashboard/clipsdk";
+import { formatBytes } from "@/lib/dashboard/format";
+import { readLiveSettings } from "@/lib/settings/live";
 
 /**
  * Issues a short-lived upload URL for one source video.
@@ -30,7 +32,8 @@ import { CLIPSDK, sourceFormatLabel } from "@/lib/dashboard/clipsdk";
  *
  *  - **the extension and MIME type** are validated against the provider's
  *    accepted set, and must agree with each other;
- *  - **the size** is within the provider's limit;
+ *  - **the size** is within the provider's limit and within the operator's
+ *    own cap, which can be lower but never higher;
  *  - **the object key is derived from the session**, not from the request.
  *    A client-supplied key would let one customer write into another's
  *    prefix.
@@ -90,6 +93,17 @@ export async function POST(request: Request) {
 
     const { filename, contentType, sizeBytes, projectId, projectName } =
       parsed.data;
+    // The operator's cap. Checked here, before a URL is signed, so the file
+    // is refused before any of its bytes leave the browser.
+    const settings = await readLiveSettings();
+    if (sizeBytes > settings.uploadMaxBytes) {
+      return fail(
+        413,
+        "file_too_large",
+        `That file is larger than the ${formatBytes(settings.uploadMaxBytes)} limit.`,
+      );
+    }
+
     const extension = extensionOf(filename);
 
     if (!(ACCEPTED_EXTENSIONS as readonly string[]).includes(extension)) {
@@ -198,7 +212,7 @@ export async function POST(request: Request) {
       uploadUrl: upload.uploadUrl,
       contentType: upload.contentType,
       expiresAt: upload.expiresAt,
-      maxBytes: PROVIDER_MAX_BYTES,
+      maxBytes: settings.uploadMaxBytes,
       clientIp: clientIp(request) ?? null,
     });
   } catch (error) {

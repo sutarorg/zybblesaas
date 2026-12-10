@@ -1,12 +1,13 @@
 "use client";
 
-import { FilteredList } from "../FilteredList";
+import { FilteredList, type SortOption } from "../FilteredList";
 import type { DataTableColumn } from "../DataTable";
 import type { Query, Page, AdminPayment } from "@/lib/admin/types";
 import { PURCHASE_STATUS_META, type PurchaseStatus } from "@/lib/dashboard/types";
 import type { PillTone } from "../Primitives";
 import { StatusPill, TableEmptyState } from "../Primitives";
 import { formatDateTime, formatUsd } from "@/lib/dashboard/format";
+import { byDate, byNumber, byText, comparators, type ListSpec } from "@/lib/admin/list";
 
 /**
  * The payments list, as a client component.
@@ -41,11 +42,12 @@ export function PaymentsList({ query }: { query: Query<Page<AdminPayment>> }) {
           ]}
           sortOptions={SORT_OPTIONS}
           defaultSort="newest"
+          spec={SPEC}
           columns={columns}
           empty={
             <TableEmptyState
               title="No payments recorded."
-              description="Every Dodo Payments charge appears here with the provider's own identifier. With no payment service connected there is nothing to reconcile."
+              description="Every Dodo Payments charge appears here with the provider's own identifier."
               action={{ label: "Open the credit ledger", href: "/admin/credits" }}
             />
           }
@@ -63,12 +65,11 @@ const STATUS_OPTIONS = [
 const DISPUTE_OPTIONS = [
   { value: "all", label: "Any dispute state" },
   { value: "disputed", label: "Disputed" },
-  { value: "chargeback", label: "Chargeback" },
   { value: "none", label: "No dispute" },
 ];
-const SORT_OPTIONS = [
+const SORT_OPTIONS: SortOption[] = [
   { value: "newest", label: "Newest first" },
-  { value: "oldest", label: "Oldest first" },
+  { value: "oldest", label: "Oldest first", direction: "asc" },
   { value: "amount", label: "Largest amount" },
 ];
 function toneFor(status: AdminPayment["status"]) {
@@ -148,3 +149,23 @@ const columns: DataTableColumn<AdminPayment>[] = [
     sortable: true,
   },
 ];
+
+const SPEC: ListSpec<AdminPayment> = {
+  searchText: (row) =>
+    `${row.providerPaymentId} ${row.checkoutReference} ${row.userEmail} ${row.packName}`,
+  matches: (row, filters) => {
+    if (filters.status && row.status !== filters.status) return false;
+    if (filters.dispute && row.dispute !== filters.dispute) return false;
+    if (filters.pack && row.packName.toLowerCase() !== filters.pack) return false;
+    return true;
+  },
+  compare: comparators<AdminPayment>({
+    newest: byDate((row) => row.createdAt),
+    oldest: byDate((row) => row.createdAt),
+    purchased: byDate((row) => row.createdAt),
+    amount: byNumber((row) => row.amountUsd),
+    customer: byText((row) => row.userEmail),
+    reference: byText((row) => row.checkoutReference),
+    status: byText((row) => row.status),
+  }),
+};

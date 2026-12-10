@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { brandLogoRecords } from "@/lib/admin/data";
+import { contentFromDatabase, brandLogoRecords } from "@/lib/admin/data";
 import { BrandLogoManager } from "@/components/admin/content/BrandLogoManager";
 import { DataNotice } from "@/components/admin/Primitives";
 import { PageHeader, SkeletonRows } from "@/components/dashboard/Primitives";
 
+
 export const metadata: Metadata = { title: "Brand Logos" };
 
 /**
- * The seven brand names the owner supplied for a "Trusted by brands" strip.
+ * The brand names the owner supplied for a "Trusted by brands" strip.
  *
  * Spelling is preserved exactly as given — including "plam" — because
  * correcting a company name on the owner's behalf is itself a claim about
@@ -16,6 +17,11 @@ export const metadata: Metadata = { title: "Brand Logos" };
  * with that recorded.
  */
 export default function AdminBrandLogosPage() {
+  // Read per render, not once at module load: the layout's gate makes this
+  // page request-time, so this must be the environment the request runs in.
+  // False on a machine with no database, where the records come from
+  // `src/content/` and every write is refused.
+  const fromDatabase = contentFromDatabase();
   return (
     <>
       <PageHeader
@@ -26,13 +32,16 @@ export default function AdminBrandLogosPage() {
       <div className="flex flex-col gap-5">
         <DataNotice>
           <strong className="font-medium">
-            No brand here is cleared for publication.
+            Nothing is published until it is cleared.
           </strong>{" "}
           <span className="text-body">
-            The seven names were supplied by the owner, but neither the
-            customer relationship nor the wordmark licence has been confirmed
-            for any of them. Every entry is unpublished and no public claim is
-            made. Names and spellings are preserved exactly as supplied.
+            The names were supplied by the owner and are preserved exactly as
+            given. A brand is published only while its customer relationship,
+            its wordmark licence and its file are all recorded; until then no
+            endorsement is claimed. The position of each one is on its row.{" "}
+            {fromDatabase
+              ? "Changes are saved to the operational database and audited."
+              : "No database is configured here, so nothing on this page can be saved."}
           </span>
         </DataNotice>
 
