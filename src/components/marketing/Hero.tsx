@@ -1,5 +1,4 @@
 import Image from "next/image";
-import { ButtonLink } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Section";
 import { FORMATS } from "@/content/formats";
 import { publishedTestimonials } from "@/content/testimonials";
@@ -12,6 +11,7 @@ import {
   Users,
 } from "@/components/ui/Icons";
 import { ClipsWorkspacePreview } from "@/components/product/ProductPreviews";
+import { StartCreatingAction } from "./StartCreatingAction";
 
 const FORMAT_ICONS = {
   mic: Mic,
@@ -65,14 +65,13 @@ export function Hero() {
             content ready to share.
           </p>
 
-          <ButtonLink
-            href="/pricing"
+          <StartCreatingAction
             size="lg"
             withArrow
             className="mt-9 sm:mt-11"
           >
             Start Creating Free
-          </ButtonLink>
+          </StartCreatingAction>
 
           <div className="mt-6 flex items-center gap-3 sm:mt-7">
             {/* Decorative illustrations, not photographs of the people named
