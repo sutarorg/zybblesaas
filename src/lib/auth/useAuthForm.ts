@@ -107,6 +107,20 @@ export function useAuthForm<TSchema extends z.ZodType, TData = undefined>({
     [submitAttempted, validate, values],
   );
 
+  /**
+   * Marks a field as engaged with and validates, without a blur.
+   *
+   * For a control that is not a text field the user can "leave": when a
+   * button outside the form needs the checkbox ticked first, the checkbox
+   * has to be able to show why it is being asked.
+   */
+  const touchField = useCallback(
+    (name: string) => {
+      setTouched((current) => ({ ...current, [name]: true }));
+      setErrors(validate(values));
+    },
+    [validate, values],
+  );
   const handleSubmit = useCallback(
     async (event: React.FormEvent<HTMLFormElement>) => {
       event.preventDefault();
@@ -180,6 +194,7 @@ export function useAuthForm<TSchema extends z.ZodType, TData = undefined>({
     values: values as z.input<TSchema>,
     setValue,
     blurField,
+    touchField,
     fieldError,
     invalidFields,
     errors,

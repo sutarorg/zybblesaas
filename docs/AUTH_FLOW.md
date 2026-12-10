@@ -58,6 +58,8 @@ carry link tokens.
 | `PasswordField` | `Field` plus a real `<button>` toggle with `aria-pressed`, `aria-controls` and a polite live region |
 | `PasswordMeter` | Four bars, a label and the `PASSWORD_RULES` list, scored by `lib/auth/password.ts`. Advises; it never blocks |
 | `TermsCheckbox` | The accept-terms box. The Terms link opens the page without toggling the box |
+| `GoogleAuthButton` | "Continue with Google". A real `<button>` with three states — idle, starting (disabled, `aria-busy`, "Redirecting to Google…"), failed (our message under the button, linked by `aria-describedby`). `beforeStart` lets the sign-up form require the Terms box first; a ref stops a double click starting two flows |
+| `AuthDivider` | The hairline "or" between Google and the email form. A real `separator`, so the two groups are distinguishable without seeing the line |
 | `SubmitButton` | Same height and colour as the site's `Button`. No chevron while disabled — a disabled button is reporting a wait, not offering to go |
 | `Notice` | `error` / `warning` / `success` / `info` message, focusable through a ref |
 | `FormStatus` | The submission-level message above a form's fields |
@@ -98,6 +100,109 @@ cursor.
 
 Supabase returns `data.user` with `data.session === null` when email
 confirmation is required. That is what sets `requiresEmailVerification`.
+
+### Sign in with Google
+
+```
+/login or /signup
+  └─ (sign-up only) the Terms box must be ticked; if it is not, the message
+     appears under the button and focus moves to the box
+  └─ authClient.signInWithGoogle({ next })
+      ├─ not configured   → "Authentication isn't connected on this deployment"
+      ├─ Google disabled  → "Google sign-in isn't enabled for this Zybble deployment"
+      └─ ok               → the browser is already on its way to Google
+   (Google) → Supabase → /auth/callback?code=…
+      └─ completeCallback → ok, provider "google" → router.replace(next)
+```
+
+Things about this flow that are easy to get wrong:
+
+- **`signInWithOAuth` does not contact Supabase.** It builds the
+  authorisation URL and navigates, so a project with Google switched off
+  fails only *after* the visitor has left the site, on a raw Supabase error
+  page. The client therefore reads `GET {SUPABASE_URL}/auth/v1/settings`
+  first — it is public, and the publishable key is enough — with a four
+  second timeout. When the answer cannot be established (offline, a proxy, an
+  unexpected body) the attempt proceeds and Supabase decides; an unknown
+  answer is not a reason to refuse.
+- **No scopes are requested.** Supabase asks Google for `email` and
+  `profile` and nothing else. There is no Drive and no YouTube access.
+- **`redirectTo` is `{NEXT_PUBLIC_APP_URL}/auth/callback`**, plus `?next=`
+  only when `safeNext` accepts the path. Supabase echoes the whole query
+  string back, so an unvalidated value here would be an open redirect on
+  return.
+- **The callback continues on its own for Google.** The visitor has already
+  been through Google's consent screen; a "Continue" button would be a
+  second confirmation with nothing to confirm. The success view is still
+  rendered — announced, and there as a way through if the navigation is slow
+  — but the router is sent on as soon as the session exists. Email links
+  still stop at the button.
+- **The sign-up Terms gate is in the browser only.** Nothing is recorded:
+  there is no terms-acceptance column. See §6.
+
+A new Google account is created by Supabase on first sign-in. Migration
+`0015_profile_bootstrap.sql` creates its `profiles` and `credit_accounts`
+rows from the `auth.users` insert, reading `raw_user_meta_data->>'full_name'`
+— which GoTrue fills from the `name` claim in Google's OIDC token.
+
+### Set password — an account that has none
+
+An account created with Google has no password. The security page decides
+which form to show from Supabase's own data (`lib/auth/methods.ts`), on the
+server:
+
+| Evidence | Meaning |
+| --- | --- |
+| an `email` identity, or `app_metadata.providers` containing `email` | The account has a password → **Change password** |
+| `app_metadata.zybble_has_password === true` | Zybble created one through Set password → **Change password** |
+| neither | No password is on record → **Set password** |
+
+`user_metadata` is deliberately not evidence: the customer can write to it
+from the browser with `updateUser({ data })`. `app_metadata.provider` is not
+evidence either — it is the provider of the *latest* sign-in, so a customer
+who registered with Google and then set a password still reads as "google".
+
+```
+/dashboard/settings/security
+  └─ Set password: authClient.updatePassword({ password })
+      └─ ok → POST /api/auth/password-state  (the marker)
+          ├─ recorded   → the panel becomes Change password
+          └─ not_recorded → "Your password was created … but we couldn't
+                             record it" + "Record it now"
+  └─ Change password: authClient.updatePassword({ password, currentPassword })
+      ├─ reauthentication_required → a one-time code is emailed and a field
+      │                              for it appears; it is sent as `nonce`
+      ├─ current_password_incorrect / same_password → on the field
+      └─ ok → "Your password has been changed."
+```
+
+Why the marker exists: adding a password to an OAuth account with
+`updateUser({ password })` only creates an `email` identity when the project
+runs with `GOTRUE_EXPERIMENTAL_CREATE_EMAIL_IDENTITY_ON_PASSWORD_SET_ENABLED`,
+which is off by default. Without a record of its own, the page would offer
+"Set password" for ever and — with "Require current password when updating"
+switched on — every later attempt would be refused for a current password
+the customer was never asked for.
+
+`POST /api/auth/password-state` receives no password and no user id. It
+resolves the account from the session with `getUser()`, accepts only
+`{ "hasPassword": true }`, does nothing when a password is already on
+record, and writes `app_metadata.zybble_has_password` with the secret key.
+The marker is not a security boundary: a visitor who calls it without having
+set a password only makes their own account ask them for a current password
+they do not have.
+
+The reverse gap cannot be closed. An account whose password was created
+outside Zybble — by an administrator, or by a recovery link in an older build
+— has no marker, and with the experimental flag off it has no email identity
+either. Such an account looks Google-only; `passwordStateAmbiguous` says so,
+the Set password form says what to do, and if Supabase answers
+`current_password_required` the panel points at the reset link rather than
+pretending the password was not created.
+
+When the account's methods cannot be read at all, the panel pauses instead of
+guessing: "set" could change a password without the old one, and "update"
+would ask a Google-only customer for a password they have never had.
 
 ### Password reset
 
@@ -145,29 +250,59 @@ it fails with a PKCE verifier error.
 
 `verifyOtp({ token_hash, type })` is stateless and works from any device.
 `CallbackInput` still carries `code`, and the handler keeps that branch for
-OAuth and same-browser links.
+Google and same-browser links.
+
+Google sign-in always takes the PKCE branch. The browser client redeems
+`?code=` by itself while it initialises and then strips it from the address
+bar, so `completeCallback` treats "a session exists and the code is gone" as
+success rather than exchanging a second time — which would fail on a
+verifier that has already been consumed.
 
 Other properties of the flow that the UI accounts for:
 
 - A PKCE auth code is **single use** and valid for roughly five minutes.
-- Supabase reports failures on the query string as `error`, `error_code` and
-  `error_description`. `CallbackPanel` maps those to expired / already-used /
-  invalid without echoing the provider text.
+- Supabase reports failures as `error`, `error_code` and
+  `error_description`, in the query string for the PKCE flow and in the
+  fragment for the implicit one. The panel reads both.
+- **`error=access_denied` means two different things.** Google sends it,
+  with no `error_code`, when the consent screen is closed or refused —
+  "cancelled". Supabase sends the same value for its own refusals (sign-ups
+  disabled, a banned account, an address that belongs to someone else) and
+  always adds an `error_code`; and it answers a dead *email link* with 403
+  `otp_expired`, which its redirect turns into `access_denied` too. So the
+  code is read first: `otp_expired` is a dead link, a code on `access_denied`
+  is a refusal, and only a bare `access_denied` is called a cancellation.
+- The provider's own `error_description` is never shown: it can name
+  internals or say whether an address is registered.
+- Where to continue is `resolveCallbackNext(next, type)` in
+  `lib/auth/callback.ts`: `safeNextPath` rejects anything that is not a path
+  inside this application, `safeNext` additionally refuses to send a
+  signed-in visitor back to `/login` or `/signup`, and with nothing asked
+  for a recovery link goes to `/reset-password` and everything else to
+  `/dashboard`.
 
 ### The callback states
 
 | State | Trigger | Shown as |
 | --- | --- | --- |
-| Processing | `?code=` or `?token_hash=&type=` present | Spinner, "Verifying your link" |
-| Verified | `completeCallback` returns `ok` | Success card, continue button |
-| Expired | `error_description` contains "expired" | "This link has expired" + request a new one |
-| Invalid token | `error_description` contains "invalid" / "denied" | "This link isn't valid" |
-| Already used | `error_description` contains "already" / "used" | Warning tone, "you can sign in now" |
+| Processing | `?code=`, `?token_hash=&type=` or a fragment session | Spinner, "Verifying your link" |
+| Verified | `completeCallback` returns `ok` for an email link | "Your email is verified", continue button |
+| Recovery | `ok` with intent `recovery` | "Link verified", "Set a new password" |
+| Signed in with Google | `ok` with provider `google` | "You're signed in", and the router continues by itself |
+| Already signed in | opened directly with a session | "You're already signed in" |
+| Link expired | `error_code=otp_expired`, or "expired" | "This link has expired" + request a new one |
+| Link invalid | "invalid" / "denied" on a link failure | "This link isn't valid" |
+| Link already used | "already been used" | Warning tone, "you can sign in now" |
+| Link opened elsewhere | a `code_verifier` / `bad_code_verifier` code | "This link only works in the browser you started in" |
+| Cancelled | bare `error=access_denied` | "Sign-in was cancelled" |
+| Code expired / invalid | `flow_state_expired` / `flow_state_not_found` / `flow_state_already_used` / `bad_oauth_state` | "That sign-in took too long" / "That sign-in request isn't valid" |
+| Google not enabled | `provider_disabled` | "Google sign-in isn't enabled" |
+| Refused | `access_denied` with a code, or any other OAuth error | "That sign-in couldn't be completed" — names neither Google nor a link, because the same refusal arrives on either route |
 | Missing code | no recognised parameter | "This page needs an email link" |
 | Unexpected | any other outcome | "Something went wrong", eyebrow "Verification failed", no provider detail |
 
-A verified `recovery` link continues to `/reset-password`; anything else
-continues to `safeNextPath(next)`.
+`FAILURES` in `CallbackPanel` is a `Record<AuthErrorCode, Failure>`, so a new
+code in `lib/auth/types.ts` does not compile until it has copy here.
 
 ---
 
@@ -183,6 +318,13 @@ continues to `safeNextPath(next)`.
 | No secrets in client code | Only the Supabase URL and publishable key may reach the browser. `lib/env.ts` exposes `publicEnv()` with nothing else. |
 | `next` is validated | `safeNextPath` rejects anything not starting with `/`, plus `//` and `/\`, which browsers treat as protocol-relative. |
 | Callback request is made once | `CallbackPanel` holds the in-flight promise in a ref rather than a "started" boolean, so a remount cannot double-redeem a single-use PKCE code. |
+| Google asks for no extra scopes | `signInWithOAuth` is called with `redirectTo` only. Supabase requests `email` and `profile`; there is no Drive or YouTube access to revoke later. |
+| Google `next` is validated before it leaves the site | Supabase echoes the whole query string back to the callback, so an unvalidated `?next=` would be an open redirect on return. |
+| A disabled provider is reported before the visitor leaves | The SDK never reports a disabled provider; the public `/auth/v1/settings` endpoint is read first so the button can fail honestly. |
+| Set password records its own marker | Nothing in Supabase's default data says a password exists on an OAuth account. The record is written by trusted server code only, and it decides which form the page shows — never whether anything is authorised. |
+| The marker route takes no password and no user id | The account comes from the session cookie, and the strict schema rejects any other field. |
+| A wrong current password is sent, not checked here | `current_password` travels with the request. Whether Supabase checks it depends on the project's setting; the form never claims to have checked it itself. |
+| Sign out is a POST | A `GET` could be triggered by a prefetch or by an image on a third-party page, and signing a customer out because something else loaded a URL would be a real bug. |
 
 ### Password policy
 
@@ -213,11 +355,38 @@ made. A checkbox that controls nothing is a lie about how the session
 behaves, so the control is omitted. Tracked as
 `AUTH_BACKEND.rememberMe = false`.
 
-### No social sign-in
+### Google is the only social provider
 
-No OAuth provider is configured. Buttons that cannot complete a flow are
-worse than no buttons. `AUTH_BACKEND.socialProviders` is empty; add providers
-there and the decision can be revisited with real wiring.
+`AUTH_BACKEND.socialProviders` is `["google"]`. The button is rendered on
+both sign-in and sign-up; whether the Supabase project has the provider
+enabled is checked when it is pressed (§3). Nothing else is offered: a
+button that cannot complete a flow is worse than no button.
+
+Google sign-in is not "sign in with Google *instead of* an account". The
+account is the same Supabase user either way, and a Google-only account can
+add a password later from the security page. An address that already belongs
+to a password account is refused by Supabase rather than silently linked —
+the default "Linking accounts" setting is off, and turning it on is a
+decision about account takeover, not a convenience.
+
+### No record of Terms acceptance for Google sign-ups
+
+The sign-up form requires the Terms box before the Google flow starts, and
+the email form requires it in the schema. Neither is recorded: there is no
+terms-acceptance column in the database, and the Google flow leaves the site
+before anything could be written. If acceptance has to be provable, it needs
+a column and a migration, and the Google flow needs to carry the acceptance
+through the redirect and write it server-side on the callback.
+
+### The provider check is best-effort on self-hosted Supabase
+
+The availability check in §3 sends an `apikey` header. GoTrue's default CORS
+allow-list does not include it, so on a self-hosted instance with the default
+configuration the browser refuses the request and the check returns "unknown"
+— the attempt then proceeds and Supabase decides, which is the same outcome
+as a network hiccup. Hosted Supabase allows the header. Moving the check to
+the server would remove the dependency; it has not been done because the
+failure mode is already harmless.
 
 ### No proxy, and where the gate is instead
 
@@ -265,6 +434,68 @@ browser's Supabase client was never created.
 5. After a successful sign-in, `router.push()` **and** `router.refresh()` —
    without the refresh, Server Components still render the signed-out view.
 
+### Google sign-in setup
+
+The code is complete; these are the steps that make it work. None of them
+can be done from the repository.
+
+**Google Cloud Console** (console.cloud.google.com)
+
+1. Create a project, or pick the one Zybble already uses.
+2. **APIs & Services → OAuth consent screen** (called *Audience* in the
+   current console): choose **External**, fill in the app name, support
+   email and developer contact, and add the scopes `…/auth/userinfo.email`
+   and `…/auth/userinfo.profile`. While the app is in **Testing**, only
+   addresses added under *Test users* can sign in; add your own. Publishing
+   removes that limit, and a public app that requests only these two scopes
+   does not need Google's verification review.
+3. **APIs & Services → Credentials → Create credentials → OAuth client ID**
+   → **Web application**. Name it "Zybble".
+4. Under **Authorized JavaScript origins** add the Supabase project origin,
+   `https://<project-ref>.supabase.co` — and the site origin too, for
+   local testing. Under **Authorized redirect URIs** add exactly
+   `https://<project-ref>.supabase.co/auth/v1/callback`. This is Supabase's
+   callback, not the app's: Google must never redirect to
+   `zybble.com/auth/callback` directly.
+5. Copy the **Client ID** and **Client secret**. The secret is shown once.
+
+**Supabase dashboard**
+
+6. **Authentication → Sign In / Providers → Google**: switch it on, paste
+   the Client ID and Client secret, and save. Leave "Skip nonce checks" off.
+7. **Authentication → URL Configuration**: the Site URL is
+   `https://zybble.com`, and **Redirect URLs** must contain
+   `https://zybble.com/auth/callback` (a glob such as
+   `https://zybble.com/auth/callback*` also works, and is needed only if
+   `?next=` is to be echoed — it is, so add the glob). `redirect_to` must
+   match the Site URL or an entry here, or Supabase falls back to the Site
+   URL and the visitor lands on the home page instead of the callback.
+   Add `http://localhost:3000/auth/callback*` for local development.
+8. **Authentication → Sign In / Providers → Email**: two settings decide
+   how the security page behaves.
+   - **Require current password when updating** — recommended on. The
+     Change password form sends `current_password` either way; with this on
+     Supabase checks it. With it off the form still asks, and Supabase
+     ignores the value.
+   - **Secure password change** — when on, a password change from a session
+     older than 24 hours needs a one-time code. The panel handles this: it
+     emails the code and shows a field for it (§3).
+9. **Authentication → Emails**: the templates must use the `token_hash` URLs
+   in §4. The default `{{ .ConfirmationURL }}` works only in the browser
+   that started the flow.
+
+**Verify**
+
+10. Sign up at `/signup` with the Terms box ticked, using "Continue with
+    Google". A new account lands on `/dashboard`; a `profiles` row exists
+    with the name from Google.
+11. Open `/dashboard/settings/security`: the page shows **Set password**.
+    Create one, sign out, and sign in with the email address and that
+    password. The page now shows **Change password**.
+12. Sign in with Google from a second browser, then press "Continue with
+    Google" and close Google's consent screen: the callback says the
+    sign-in was cancelled and nothing changes.
+
 ---
 
 ## 8. The integration contract
@@ -276,16 +507,39 @@ interface AuthClient {
   signIn(input): Promise<AuthOutcome>;
   signUp(input): Promise<AuthOutcome<SignUpResult>>;
   requestPasswordReset(input): Promise<AuthOutcome>;
-  updatePassword(input): Promise<AuthOutcome>;
+  updatePassword(input: PasswordUpdateInput): Promise<AuthOutcome>;
+  signInWithGoogle(input: GoogleSignInInput): Promise<AuthOutcome>;
+  requestReauthentication(): Promise<AuthOutcome>;
   resendVerification(input): Promise<AuthOutcome>;
-  completeCallback(input): Promise<AuthOutcome<CallbackResult>>;
+  completeCallback(input: CallbackInput): Promise<AuthOutcome<CallbackResult>>;
+  signedInUser(): Promise<{ id; email; provider } | null>;
 }
+
+type PasswordUpdateInput = {
+  password: string;
+  currentPassword?: string;   // sent as current_password, only when given
+  nonce?: string;             // the one-time code from reauthenticate()
+};
+type GoogleSignInInput = { next?: string | null };
+type CallbackResult = {
+  intent: "signup" | "recovery" | "email_change" | "signin";
+  next: string;               // already validated as an internal path
+  provider: string | null;    // "google", "email", or unreadable
+};
 
 type AuthOutcome<T> =
   | { status: "ok"; data: T }
   | { status: "error"; code: AuthErrorCode; message: string }
   | { status: "not-implemented"; message: string };   // unconfigured only
 ```
+
+`AuthErrorCode` has 23 values. Ten were added with Google sign-in and Set
+password: `same_password`, `current_password_incorrect`,
+`current_password_required`, `reauthentication_required`,
+`reauthentication_invalid`, `code_expired`, `code_invalid`, `oauth_cancelled`,
+`oauth_failed`, `provider_disabled`. Every `Record<AuthErrorCode, …>` — the
+messages in `types.ts`, the failure copy in `CallbackPanel` — fails to
+compile until each has an entry.
 
 Every component handles all three branches, so nothing in the UI changes when
 the backend arrives or goes away.
@@ -294,9 +548,18 @@ the backend arrives or goes away.
 
 ## 9. Verification
 
-The harness is not committed. It was run against the dev server with a
-stubbed provider (Playwright intercepting `/auth/v1/**`) and against an
-unconfigured server.
+`npm test` covers the parts that can be decided without a provider:
+`tests/auth-callback.test.ts` (where a link continues, what a provider error
+means), `tests/auth-methods.test.ts` (which form the security page shows, for
+every account shape), `tests/auth-client.test.ts` (which fields are sent,
+which code each Supabase error becomes, the order the callback tries its
+options in, and the no-enumeration guarantees), `tests/auth-password-state.test.ts`
+(the marker route), `tests/google-auth-button.test.tsx`, `tests/callback-panel.test.tsx`
+and `tests/security-panels.test.tsx`.
+
+The harness for the visual pass is not committed. It was run against the dev
+server with a stubbed provider (Playwright intercepting `/auth/v1/**`) and
+against an unconfigured server.
 
 - **Layout** — all eight route variants at 1440×900 and 390×844: one `h1`,
   no horizontal overflow, no console errors.

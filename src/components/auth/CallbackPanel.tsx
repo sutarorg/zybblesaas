@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SITE } from "@/content/site";
 import { authClient } from "@/lib/auth/client";
+import { classifyCallbackError, resolveCallbackNext } from "@/lib/auth/callback";
 import {
   safeNextPath,
   type AuthErrorCode,
@@ -18,7 +19,7 @@ import { Notice } from "./Notice";
 import { authRequest } from "./request";
 
 /**
- * Where every email link lands.
+ * Where every email link and every Google sign-in lands.
  *
  * The provider can arrive here in several conditions and each needs a
  * different thing said. Every state below is reachable from the URL, so none
@@ -41,7 +42,7 @@ type View =
   /** Before the URL fragment has been read. Renders the same as processing. */
   | { kind: "checking" }
   | { kind: "processing" }
-  | { kind: "success"; next: string; intent: string }
+  | { kind: "success"; next: string; intent: string; provider: string | null }
   /** Opened directly by someone who already has a session. */
   | { kind: "signedIn"; next: string }
   | { kind: "failed"; code: AuthErrorCode };
@@ -56,7 +57,21 @@ type Failure = {
 };
 
 const LINK_PROBLEM = "Link problem";
+const SIGN_IN_PROBLEM = "Sign-in problem";
 const NOT_VERIFIED = "Verification failed";
+/**
+ * For a code that can only reach this page by being passed to the callback
+ * by something else — a password form, the auth client. There is nothing
+ * specific to say about a link, so the copy stays general.
+ */
+const GENERIC_FAILURE: Failure = {
+  eyebrow: NOT_VERIFIED,
+  title: "We couldn't complete this",
+  body: "Signing in directly should work.",
+  primary: { label: "Go to sign in", href: "/login" },
+  tone: "error",
+  Icon: Alert,
+};
 
 const FAILURES: Record<AuthErrorCode, Failure> = {
   link_expired: {
@@ -155,6 +170,62 @@ const FAILURES: Record<AuthErrorCode, Failure> = {
     tone: "error",
     Icon: Alert,
   },
+  not_configured: {
+    eyebrow: NOT_VERIFIED,
+    title: "Authentication isn't connected",
+    body: "This deployment has no authentication provider configured yet, so there is nothing to verify and nothing was changed.",
+    primary: { label: "Go to sign in", href: "/login" },
+    tone: "warning",
+    Icon: Alert,
+  },
+  provider_disabled: {
+    eyebrow: SIGN_IN_PROBLEM,
+    title: "Google sign-in isn't enabled",
+    body: "This Zybble deployment hasn't switched Google sign-in on. Sign in with your email and password instead.",
+    primary: { label: "Go to sign in", href: "/login" },
+    tone: "warning",
+    Icon: Lock,
+  },
+  oauth_cancelled: {
+    eyebrow: SIGN_IN_PROBLEM,
+    title: "Sign-in was cancelled",
+    body: "The Google sign-in window was closed before it finished. Nothing was changed — start again whenever you're ready, or sign in with your email and password.",
+    primary: { label: "Go to sign in", href: "/login" },
+    tone: "warning",
+    Icon: Lock,
+  },
+  oauth_failed: {
+    // Supabase uses the same `error` values for its own refusals on either
+    // route — Google sign-in or an email link — so this says "the sign-in
+    // service" rather than naming Google, which would be wrong for a link.
+    eyebrow: SIGN_IN_PROBLEM,
+    title: "That sign-in couldn't be completed",
+    body: "The sign-in service refused the request. Try again in a moment, or sign in with your email and password.",
+    primary: { label: "Go to sign in", href: "/login" },
+    tone: "error",
+    Icon: Alert,
+  },
+  code_expired: {
+    eyebrow: SIGN_IN_PROBLEM,
+    title: "That sign-in took too long",
+    body: "The request expired before it was finished. Start again from the sign-in page — it only takes a moment.",
+    primary: { label: "Go to sign in", href: "/login" },
+    tone: "warning",
+    Icon: Lock,
+  },
+  code_invalid: {
+    eyebrow: SIGN_IN_PROBLEM,
+    title: "That sign-in request isn't valid",
+    body: "It may already have been used, or the address was altered on the way. Start again from the sign-in page.",
+    primary: { label: "Go to sign in", href: "/login" },
+    tone: "error",
+    Icon: Alert,
+  },
+  same_password: GENERIC_FAILURE,
+  current_password_incorrect: GENERIC_FAILURE,
+  current_password_required: GENERIC_FAILURE,
+  reauthentication_required: GENERIC_FAILURE,
+  reauthentication_invalid: GENERIC_FAILURE,
 };
 
 /**
@@ -177,24 +248,6 @@ function primaryAction(
   return { label: "Go to sign in", href: "/login" };
 }
 
-/** Turns the provider's query-string error into one of our own codes. */
-function classifyProviderError(input: CallbackInput): AuthErrorCode | null {
-  const haystack = [input.error, input.errorCode, input.errorDescription]
-    .filter(Boolean)
-    .join(" ")
-    .toLowerCase();
-
-  if (!haystack) return null;
-  if (haystack.includes("expired")) return "link_expired";
-  if (haystack.includes("already") || haystack.includes("used")) {
-    return "link_already_used";
-  }
-  if (haystack.includes("invalid") || haystack.includes("denied")) {
-    return "link_invalid";
-  }
-  return "unknown";
-}
-
 /** The keys Supabase puts in the URL fragment for the implicit flow. */
 const FRAGMENT_KEYS = [
   "access_token",
@@ -207,6 +260,7 @@ const FRAGMENT_KEYS = [
 ] as const;
 
 export function CallbackPanel() {
+  const router = useRouter();
   const params = useSearchParams();
 
   /**
@@ -244,7 +298,7 @@ export function CallbackPanel() {
     };
   }, [params, fragment]);
 
-  const providerError = classifyProviderError(input);
+  const providerError = classifyCallbackError(input);
   const hasCredential = Boolean(
     input.code ||
       (input.tokenHash && input.type) ||
@@ -278,13 +332,14 @@ export function CallbackPanel() {
               // verified can arrive here with only `type` left in the URL.
               ? {
                   kind: "success",
-                  next: safeNextPath(input.next, "/dashboard"),
+                  next: resolveCallbackNext(input.next, input.type),
                   intent: input.type,
+                  provider: null,
                 }
               : hasSession
                 ? {
                     kind: "signedIn",
-                    next: safeNextPath(input.next, "/dashboard"),
+                    next: resolveCallbackNext(input.next, input.type),
                   }
                 : { kind: "failed", code: "missing_code" };
 
@@ -339,7 +394,12 @@ export function CallbackPanel() {
           const next = recovery
             ? "/reset-password"
             : safeNextPath(outcome.data.next, "/");
-          setView({ kind: "success", next, intent: outcome.data.intent });
+          setView({
+            kind: "success",
+            next,
+            intent: outcome.data.intent,
+            provider: outcome.data.provider,
+          });
 
           // Take the credential out of the address bar. A reload then shows
           // "you are already signed in" instead of trying to redeem a
@@ -369,6 +429,31 @@ export function CallbackPanel() {
       active = false;
     };
   }, [input, resolved.kind]);
+
+  /**
+   * Google sign-in does not stop at a "Continue" button.
+   *
+   * The visitor has already been through Google's consent screen; a second
+   * confirmation is friction with nothing to confirm. The success view is
+   * still rendered — announced, and there as a way through if the
+   * navigation is slow — but the router is sent on as soon as the session
+   * exists. The destination was validated by the auth client and is
+   * `/dashboard` unless the visitor asked for a specific page.
+   */
+  const continueTo =
+    resolved.kind === "success" && resolved.provider === "google"
+      ? resolved.next
+      : null;
+  const continued = useRef(false);
+  useEffect(() => {
+    if (!continueTo || continued.current) return;
+    continued.current = true;
+    router.replace(continueTo);
+    // The dashboard is rendered on the server from the session cookie the
+    // exchange has just written; refreshing makes sure nothing cached from
+    // before the sign-in is reused.
+    router.refresh();
+  }, [continueTo, router]);
 
   // Move focus to the result so it is announced rather than silently swapped.
   useEffect(() => {
@@ -411,6 +496,7 @@ export function CallbackPanel() {
   if (resolved.kind === "success" || resolved.kind === "signedIn") {
     const recovery = resolved.kind === "success" && resolved.intent === "recovery";
     const already = resolved.kind === "signedIn";
+    const google = resolved.kind === "success" && resolved.provider === "google";
     return (
       <div
         ref={resultRef}
@@ -423,20 +509,24 @@ export function CallbackPanel() {
               <Check className="size-5" strokeWidth={2} />
             </StatusMark>
           }
-          eyebrow={already ? "Signed in" : "Verified"}
+          eyebrow={already || google ? "Signed in" : "Verified"}
           title={
             recovery
               ? "Link verified"
               : already
                 ? "You're already signed in"
-                : "Your email is verified"
+                : google
+                  ? "You're signed in"
+                  : "Your email is verified"
           }
           lede={
             recovery
               ? "You can set a new password now."
               : already
                 ? "This page is only for email links, and you don't need one. Your account is ready to use."
-                : "Your account is ready to use."
+                : google
+                  ? "Signed in with Google. Taking you to your account…"
+                  : "Your account is ready to use."
           }
         />
         <div className="mt-7 w-full max-w-[22rem]">

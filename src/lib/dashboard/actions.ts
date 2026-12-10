@@ -205,4 +205,24 @@ export const dashboardActions = {
   async deleteAccount(): Promise<ActionResult> {
     return WRITE_UNAVAILABLE("Account deletion");
   },
+
+  /**
+   * Records, on the server, that this account now has a password created
+   * through Zybble's Set password form.
+   *
+   * The password itself was already set through the customer's own session
+   * before this is called. No password travels in this request, and no user
+   * id either: the route takes the account from the verified session, so
+   * this call can only ever describe the caller's own account.
+   *
+   * A failure here does not mean the password was not created — the panel
+   * says so and offers to record it again.
+   */
+  async recordPasswordCreated(): Promise<ActionResult> {
+    return call(
+      "/api/auth/password-state",
+      { hasPassword: true },
+      "Recording your password",
+    );
+  },
 };

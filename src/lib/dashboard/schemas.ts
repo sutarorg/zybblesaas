@@ -40,3 +40,27 @@ export const changePasswordSchema = z
   });
 
 export type ChangePasswordValues = z.infer<typeof changePasswordSchema>;
+
+/**
+ * Creating a password for an account that has none.
+ *
+ * The same length rules as a change — there is no weaker password for an
+ * account that happens to have signed up with Google — and no current
+ * password, because there is none to give. The field names match
+ * `changePasswordSchema` so the security panel can hold one set of values
+ * and validate it against whichever schema the account's mode calls for.
+ */
+export const setPasswordSchema = z
+  .object({
+    newPassword: z
+      .string()
+      .min(1, "Enter a password.")
+      .min(MIN_LENGTH, `Use at least ${MIN_LENGTH} characters.`)
+      .max(MAX_LENGTH, `Use ${MAX_LENGTH} characters or fewer.`),
+    confirmPassword: z.string().min(1, "Re-enter your password."),
+  })
+  .refine((values) => values.newPassword === values.confirmPassword, {
+    path: ["confirmPassword"],
+    message: "The two passwords don't match.",
+  });
+export type SetPasswordValues = z.infer<typeof setPasswordSchema>;
