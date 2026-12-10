@@ -7,7 +7,8 @@ import { publicEnv } from "@/lib/env";
  *
  * Publishable key only — everything it reaches is gated by row-level
  * security, which is why the policies in `db/migrations` are load-bearing
- * rather than defensive. This module must never import `serverEnv`.
+ * rather than defensive. This module must never import a server accessor
+ * such as `serverEnv`.
  */
 export function createClient() {
   const env = publicEnv();

@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { timingSafeEqual } from "node:crypto";
-import { serverEnv } from "@/lib/env";
+import { cronSecret } from "@/lib/env";
 import { fail, ok, toResponse } from "@/lib/api/respond";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { reclaimStaleTasks, enqueue } from "@/lib/queue/tasks";
@@ -31,7 +31,7 @@ function authorised(request: Request): boolean {
     ? header.slice("Bearer ".length).trim()
     : (request.headers.get("x-cron-secret") ?? "").trim();
 
-  const secret = serverEnv().CRON_SECRET;
+  const secret = cronSecret();
   const a = Buffer.from(provided);
   const b = Buffer.from(secret);
   if (a.length !== b.length) return false;

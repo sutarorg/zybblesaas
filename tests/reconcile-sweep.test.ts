@@ -24,7 +24,7 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock("next/server", () => ({ connection: async () => {}, after: h.after }));
-vi.mock("@/lib/env", () => ({ serverEnv: () => ({ CRON_SECRET: "sweep-secret" }) }));
+vi.mock("@/lib/env", () => ({ cronSecret: () => "sweep-secret" }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => h.db }));
 vi.mock("@/lib/queue/tasks", () => ({
   reclaimStaleTasks: h.reclaimStaleTasks,

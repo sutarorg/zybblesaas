@@ -3,14 +3,18 @@
  *
  * Three rules this module exists to enforce:
  *
- *  1. **A missing variable is a startup failure, not a request-time one.**
- *     `serverEnv()` throws with the variable's name rather than letting a
- *     client somewhere downstream throw on `undefined`.
+ *  1. **A missing variable fails where it is read, with its name.** Every
+ *     accessor throws with the variable's name rather than letting a client
+ *     somewhere downstream throw on `undefined`. The accessors are per
+ *     service — `storageEnv()`, `dodoEnv()`, `mailEnv()` and the rest — so
+ *     a variable one integration needs cannot take down another: a missing
+ *     contact inbox must not stop a payment, and a product id that is not
+ *     set yet must not stop an upload.
  *  2. **Public and private are separated at the type level.** `publicEnv`
- *     only ever returns values that are safe in a browser bundle;
- *     `serverEnv` is the only route to anything that is not. A secret key
- *     cannot be read by accident from a client component because the
- *     function is not importable there without a build error.
+ *     only ever returns values that are safe in a browser bundle; the
+ *     server accessors are the only route to anything that is not. A secret
+ *     key cannot be read by accident from a client component because they
+ *     are not importable there without a build error.
  *  3. **Every variable is documented in one place.** `ENV_REFERENCE` is
  *     generated from this file's own declarations, so
  *     `ENVIRONMENT_VARIABLES.md` cannot drift from what the code reads.
@@ -189,17 +193,54 @@ export function publicEnv(): PublicEnv {
  * workers and tests. Importing it into a client component pulls the secret
  * key into the browser bundle, which is why it lives behind a module of its
  * own rather than on a shared config object.
+ *
+ * Nothing in the application calls this. A module that reads the whole
+ * environment stops working the moment a variable belonging to some other
+ * integration is missing, and one missing variable becomes an outage of
+ * everything rather than of the thing it configures. Each module reads the
+ * accessor for its own service below; this stays as the definition of the
+ * complete set, and as the check that the set is complete.
  */
 export function serverEnv(): ServerEnv {
-  const accountId = requireValue("R2_ACCOUNT_ID");
   return {
     ...publicEnv(),
-    APP_BASE_URL: requireValue("APP_BASE_URL"),
+    ...databaseEnv(),
+    ...storageEnv(),
+    ...processingEnv(),
+    ...dodoEnv(),
+    DODO_PRODUCT_STARTER: requireValue("DODO_PRODUCT_STARTER"),
+    DODO_PRODUCT_CREATOR: requireValue("DODO_PRODUCT_CREATOR"),
+    DODO_PRODUCT_STUDIO: requireValue("DODO_PRODUCT_STUDIO"),
+    ...mailEnv(),
+    APP_BASE_URL: appBaseUrl(),
+    CRON_SECRET: cronSecret(),
+  };
+}
+
+/** Just the database: the project URL and the key that bypasses RLS. */
+export function databaseEnv(): Pick<
+  ServerEnv,
+  "NEXT_PUBLIC_SUPABASE_URL" | "SUPABASE_SECRET_KEY"
+> {
+  return {
+    NEXT_PUBLIC_SUPABASE_URL: requireValue("NEXT_PUBLIC_SUPABASE_URL"),
     SUPABASE_SECRET_KEY: requireValue("SUPABASE_SECRET_KEY"),
+  };
+}
 
-    CLIPSDK_API_KEY: requireValue("CLIPSDK_API_KEY"),
-    CLIPSDK_WEBHOOK_SECRET: requireValue("CLIPSDK_WEBHOOK_SECRET"),
-
+/** Just object storage. */
+export function storageEnv(): Pick<
+  ServerEnv,
+  | "R2_ACCOUNT_ID"
+  | "R2_ENDPOINT"
+  | "R2_ACCESS_KEY_ID"
+  | "R2_SECRET_ACCESS_KEY"
+  | "R2_PRIVATE_BUCKET"
+  | "R2_PUBLIC_BUCKET"
+  | "R2_PUBLIC_BASE_URL"
+> {
+  const accountId = requireValue("R2_ACCOUNT_ID");
+  return {
     R2_ACCOUNT_ID: accountId,
     R2_ENDPOINT:
       read("R2_ENDPOINT") ??
@@ -209,22 +250,59 @@ export function serverEnv(): ServerEnv {
     R2_PRIVATE_BUCKET: requireValue("R2_PRIVATE_BUCKET"),
     R2_PUBLIC_BUCKET: requireValue("R2_PUBLIC_BUCKET"),
     R2_PUBLIC_BASE_URL: requireValue("R2_PUBLIC_BASE_URL"),
+  };
+}
 
+/** Just the processing provider. */
+export function processingEnv(): Pick<
+  ServerEnv,
+  "CLIPSDK_API_KEY" | "CLIPSDK_WEBHOOK_SECRET"
+> {
+  return {
+    CLIPSDK_API_KEY: requireValue("CLIPSDK_API_KEY"),
+    CLIPSDK_WEBHOOK_SECRET: requireValue("CLIPSDK_WEBHOOK_SECRET"),
+  };
+}
+
+/**
+ * Just the payment provider's credentials: the API key, the signing secret
+ * for its webhooks and which of its two environments the key belongs to.
+ */
+export function dodoEnv(): Pick<
+  ServerEnv,
+  | "DODO_PAYMENTS_API_KEY"
+  | "DODO_PAYMENTS_WEBHOOK_KEY"
+  | "DODO_PAYMENTS_ENVIRONMENT"
+> {
+  return {
     DODO_PAYMENTS_API_KEY: requireValue("DODO_PAYMENTS_API_KEY"),
     DODO_PAYMENTS_WEBHOOK_KEY: requireValue("DODO_PAYMENTS_WEBHOOK_KEY"),
     DODO_PAYMENTS_ENVIRONMENT: requireValue(
       "DODO_PAYMENTS_ENVIRONMENT",
     ) as ServerEnv["DODO_PAYMENTS_ENVIRONMENT"],
-    DODO_PRODUCT_STARTER: requireValue("DODO_PRODUCT_STARTER"),
-    DODO_PRODUCT_CREATOR: requireValue("DODO_PRODUCT_CREATOR"),
-    DODO_PRODUCT_STUDIO: requireValue("DODO_PRODUCT_STUDIO"),
+  };
+}
 
+/** Just email: the sender, the key that sends, and the inbox that receives. */
+export function mailEnv(): Pick<
+  ServerEnv,
+  "RESEND_API_KEY" | "RESEND_FROM_EMAIL" | "CONTACT_INBOX_EMAIL"
+> {
+  return {
     RESEND_API_KEY: requireValue("RESEND_API_KEY"),
     RESEND_FROM_EMAIL: requireValue("RESEND_FROM_EMAIL"),
     CONTACT_INBOX_EMAIL: requireValue("CONTACT_INBOX_EMAIL"),
-
-    CRON_SECRET: requireValue("CRON_SECRET"),
   };
+}
+
+/** The public origin of the running site, without a trailing slash. */
+export function appBaseUrl(): string {
+  return requireValue("APP_BASE_URL").replace(/\/$/, "");
+}
+
+/** The shared secret a scheduler presents to the internal routes. */
+export function cronSecret(): string {
+  return requireValue("CRON_SECRET");
 }
 
 /**
@@ -235,6 +313,10 @@ export function serverEnv(): ServerEnv {
  * that decides whether a payment matches a catalogue entry should not be
  * blocked because an R2 bucket name is missing — that coupling would turn a
  * configuration gap in storage into a billing failure.
+ *
+ * Unlike the other accessors this one does not throw. A product id that is
+ * not set is a pack that cannot be bought yet, which the caller reports as
+ * "payments are not configured" rather than as a failure.
  */
 export function paymentEnv(): Pick<
   ServerEnv,

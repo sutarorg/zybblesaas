@@ -41,6 +41,24 @@ live in the hosting provider's environment settings.
 
 ---
 
+## What "required" means
+
+A variable is required by the feature it configures, not by the whole
+application. Each part of the code reads only its own service's variables, so
+a missing `CONTACT_INBOX_EMAIL` stops the contact form and nothing else: a
+purchase, an upload and a generation all keep working. The error names the
+variable and appears in the server log beside the request that needed it.
+
+Two consequences worth knowing before a launch:
+
+- A payment needs the Dodo variables, the Supabase variables and
+  `APP_BASE_URL`. It does not need R2, ClipSDK, Resend or the contact inbox.
+- A Dodo product id that is not set does not stop anything else either. That
+  pack simply cannot be bought, and checkout says payments are not configured
+  instead of failing.
+
+---
+
 ## What "public" means
 
 A variable prefixed `NEXT_PUBLIC_` is compiled into the browser bundle and is

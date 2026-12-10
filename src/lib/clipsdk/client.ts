@@ -1,4 +1,4 @@
-import { serverEnv } from "@/lib/env";
+import { processingEnv } from "@/lib/env";
 import type { ProviderClipsRequest } from "./request";
 
 /**
@@ -184,7 +184,7 @@ export function messageForJobFailure(code: string, fallback: string): string {
 
 function authHeaders(idempotencyKey?: string): HeadersInit {
   const headers: Record<string, string> = {
-    Authorization: `Bearer ${serverEnv().CLIPSDK_API_KEY}`,
+    Authorization: `Bearer ${processingEnv().CLIPSDK_API_KEY}`,
     "Content-Type": "application/json",
   };
   if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey;

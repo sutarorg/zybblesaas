@@ -1,8 +1,9 @@
 import { connection } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Json } from "@/lib/supabase/database.types";
-import { serverEnv } from "@/lib/env";
+import { appBaseUrl } from "@/lib/env";
 import { logServerError, logServerWarning } from "@/lib/api/log";
+import { toResponse } from "@/lib/api/respond";
 import { reconcilePayment, verifyWebhook } from "@/lib/payments/dodo";
 import {
   isUniqueViolation,
@@ -71,7 +72,16 @@ export async function POST(request: Request) {
     "webhook-timestamp": request.headers.get("webhook-timestamp") ?? "",
   };
 
-  const verified = verifyWebhook(rawBody, headers);
+  let verified: ReturnType<typeof verifyWebhook>;
+  try {
+    verified = verifyWebhook(rawBody, headers);
+  } catch (error) {
+    // Not a signature problem: this deployment cannot verify anything. A
+    // 5xx is retried by the provider; a 401 could be read as a broken
+    // endpoint and switched off.
+    return toResponse(error, "api/webhooks/dodo");
+  }
+
   if (!verified.ok) {
     // Nothing about why is returned: that would tell an attacker how close
     // they got. The reason is logged for an operator.
@@ -396,7 +406,7 @@ async function fulfilPayment(
         amountUsd: reconciliation.pack.priceUsd,
         orderReference: order.id.slice(0, 12).toUpperCase(),
       }),
-      serverEnv().APP_BASE_URL,
+      appBaseUrl(),
     );
 
     try {

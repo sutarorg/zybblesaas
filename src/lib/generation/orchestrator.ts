@@ -35,7 +35,7 @@ import {
   generationFailedEmail,
   generationStartedEmail,
 } from "@/lib/mail/templates";
-import { serverEnv } from "@/lib/env";
+import { appBaseUrl, storageEnv } from "@/lib/env";
 import { logServerError, logServerWarning } from "@/lib/api/log";
 
 /**
@@ -298,7 +298,7 @@ export async function submitGeneration(generationId: string): Promise<void> {
     throw new Error(`Source video for ${generationId} could not be loaded.`);
   }
 
-  const env = serverEnv();
+  const appUrl = appBaseUrl();
   const params = generation.params as GenerationParams;
 
   const request = {
@@ -310,7 +310,7 @@ export async function submitGeneration(generationId: string): Promise<void> {
       ? { from_job: generation.from_provider_job_id }
       : { video_url: await providerVideoUrl(generation, source) }),
     ...toProviderRequest(params),
-    webhook_url: `${env.APP_BASE_URL.replace(/\/$/, "")}/api/webhooks/clipsdk`,
+    webhook_url: `${appUrl}/api/webhooks/clipsdk`,
   };
 
   let result: Awaited<ReturnType<typeof createClips>>;
@@ -356,13 +356,12 @@ export async function submitGeneration(generationId: string): Promise<void> {
   // "we've started" email before the job exists would be a claim we cannot
   // stand behind.
   if (source.original_filename) {
-    const env2 = serverEnv();
     const content = resolveAppUrl(
       generationStartedEmail({
         filename: source.original_filename,
         clips: params.clips,
       }),
-      env2.APP_BASE_URL,
+      appUrl,
     );
     await enqueue({
       type: "email.send",
@@ -977,7 +976,7 @@ async function handleFailure(
         "The processing service did not say why. Nothing was charged.",
       ),
     }),
-    serverEnv().APP_BASE_URL,
+    appBaseUrl(),
   );
 
   await enqueue({
@@ -1090,7 +1089,7 @@ async function upsertClips(
             id: `${clipId}-${asset.kind}`,
             extension: extensionFor(asset.kind),
           }),
-          r2_bucket: serverEnv().R2_PRIVATE_BUCKET,
+          r2_bucket: storageEnv().R2_PRIVATE_BUCKET,
           mime_type: contentTypeFor(asset.kind),
           copy_status: "pending",
         },
@@ -1259,7 +1258,7 @@ export async function settleGeneration(generationId: string): Promise<void> {
       clipCount,
       creditsCharged: settled.data.charged,
     }),
-    serverEnv().APP_BASE_URL,
+    appBaseUrl(),
   );
 
   await enqueue({

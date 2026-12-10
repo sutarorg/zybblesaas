@@ -1,5 +1,5 @@
 import { connection } from "next/server";
-import { serverEnv } from "@/lib/env";
+import { processingEnv } from "@/lib/env";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   eventIdempotencyKey,
@@ -50,7 +50,7 @@ export async function POST(request: Request) {
   const verification = verifyClipsdkSignature(
     rawBody,
     signature,
-    serverEnv().CLIPSDK_WEBHOOK_SECRET,
+    processingEnv().CLIPSDK_WEBHOOK_SECRET,
   );
 
   if (!verification.ok) {

@@ -13,7 +13,7 @@ import { rateLimit, requireActiveUser } from "@/lib/authz";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendEmail } from "@/lib/mail/resend";
 import { supportMessageEmail } from "@/lib/mail/templates";
-import { serverEnv } from "@/lib/env";
+import { mailEnv } from "@/lib/env";
 import { classifyStoreError } from "@/lib/storage/errors";
 
 /**
@@ -143,7 +143,7 @@ export async function POST(request: Request) {
       reference,
     });
     const sent = await sendEmail({
-      to: serverEnv().CONTACT_INBOX_EMAIL,
+      to: mailEnv().CONTACT_INBOX_EMAIL,
       subject: notification.subject,
       html: notification.html,
       text: notification.text,

@@ -12,7 +12,7 @@ import {
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { Readable } from "node:stream";
-import { serverEnv } from "@/lib/env";
+import { storageEnv } from "@/lib/env";
 
 /**
  * Cloudflare R2 through the S3-compatible API.
@@ -70,7 +70,7 @@ let cached: S3Client | null = null;
 
 function client(): S3Client {
   if (cached) return cached;
-  const env = serverEnv();
+  const env = storageEnv();
   cached = new S3Client({
     // Required by the SDK and ignored by R2.
     region: "auto",
@@ -108,7 +108,7 @@ export async function presignUpload(args: {
   contentType: string;
   expiresInSeconds?: number;
 }): Promise<PresignedUpload> {
-  const env = serverEnv();
+  const env = storageEnv();
   const expiresIn = Math.min(args.expiresInSeconds ?? 900, 3600);
 
   const uploadUrl = await getSignedUrl(
@@ -146,7 +146,7 @@ export async function startMultipart(args: {
   objectKey: string;
   contentType: string;
 }): Promise<MultipartStart> {
-  const env = serverEnv();
+  const env = storageEnv();
   const result = await client().send(
     new CreateMultipartUploadCommand({
       Bucket: env.R2_PRIVATE_BUCKET,
@@ -167,7 +167,7 @@ export async function presignUploadPart(args: {
   partNumber: number;
   expiresInSeconds?: number;
 }): Promise<string> {
-  const env = serverEnv();
+  const env = storageEnv();
   return getSignedUrl(
     client(),
     new UploadPartCommand({
@@ -185,7 +185,7 @@ export async function completeMultipart(args: {
   uploadId: string;
   parts: Array<{ ETag: string; PartNumber: number }>;
 }): Promise<void> {
-  const env = serverEnv();
+  const env = storageEnv();
   await client().send(
     new CompleteMultipartUploadCommand({
       Bucket: env.R2_PRIVATE_BUCKET,
@@ -200,7 +200,7 @@ export async function abortMultipart(args: {
   objectKey: string;
   uploadId: string;
 }): Promise<void> {
-  const env = serverEnv();
+  const env = storageEnv();
   await client().send(
     new AbortMultipartUploadCommand({
       Bucket: env.R2_PRIVATE_BUCKET,
@@ -223,7 +223,7 @@ export async function presignDownload(args: {
   expiresInSeconds?: number;
   filename?: string;
 }): Promise<string> {
-  const env = serverEnv();
+  const env = storageEnv();
   const expiresIn = Math.min(args.expiresInSeconds ?? 600, 3600);
 
   const disposition = args.filename
@@ -265,7 +265,7 @@ export async function objectExists(objectKey: string): Promise<{
   sizeBytes: number | null;
   contentType: string | null;
 }> {
-  const env = serverEnv();
+  const env = storageEnv();
   try {
     const head = await client().send(
       new HeadObjectCommand({
@@ -291,7 +291,7 @@ export async function putPrivateObject(args: {
   body: Uint8Array;
   contentType: string;
 }): Promise<{ sizeBytes: number }> {
-  const env = serverEnv();
+  const env = storageEnv();
   await client().send(
     new PutObjectCommand({
       Bucket: env.R2_PRIVATE_BUCKET,
@@ -315,7 +315,7 @@ export async function publishShowcaseAsset(args: {
   body: Uint8Array;
   contentType: string;
 }): Promise<{ publicUrl: string }> {
-  const env = serverEnv();
+  const env = storageEnv();
   await client().send(
     new PutObjectCommand({
       Bucket: env.R2_PUBLIC_BUCKET,
@@ -331,11 +331,11 @@ export async function publishShowcaseAsset(args: {
 
 /** Public URL for an already-published showcase asset. */
 export function publicUrlFor(objectKey: string): string {
-  return `${serverEnv().R2_PUBLIC_BASE_URL.replace(/\/$/, "")}/${objectKey}`;
+  return `${storageEnv().R2_PUBLIC_BASE_URL.replace(/\/$/, "")}/${objectKey}`;
 }
 
 export async function deletePrivateObject(objectKey: string): Promise<void> {
-  const env = serverEnv();
+  const env = storageEnv();
   await client().send(
     new DeleteObjectCommand({
       Bucket: env.R2_PRIVATE_BUCKET,
@@ -356,7 +356,7 @@ export async function copyPrivateObject(args: {
   toKey: string;
   contentType?: string;
 }): Promise<void> {
-  const env = serverEnv();
+  const env = storageEnv();
   await client().send(
     new CopyObjectCommand({
       Bucket: env.R2_PRIVATE_BUCKET,
@@ -379,7 +379,7 @@ export async function readObjectRange(
   start: number,
   end: number,
 ): Promise<Uint8Array> {
-  const env = serverEnv();
+  const env = storageEnv();
   const result = await client().send(
     new GetObjectCommand({
       Bucket: env.R2_PRIVATE_BUCKET,

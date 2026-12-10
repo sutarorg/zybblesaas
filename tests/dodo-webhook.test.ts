@@ -26,8 +26,8 @@ import {
 const KEY = Buffer.from("0123456789abcdef0123456789abcdef");
 const SECRET = `whsec_${KEY.toString("base64")}`;
 
-// The client reads the signing key when it is first built, so this has to
-// be in place before the first call.
+// The client is built once, on first use, and keeps the signing key it was
+// given then, so this has to be in place before the first call.
 process.env.DODO_PAYMENTS_WEBHOOK_KEY = SECRET;
 
 const NOW = Math.floor(Date.now() / 1000);
