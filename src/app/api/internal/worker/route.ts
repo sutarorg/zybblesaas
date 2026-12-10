@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { timingSafeEqual } from "node:crypto";
-import { serverEnv } from "@/lib/env";
+import { cronSecret } from "@/lib/env";
 import { fail, ok, toResponse } from "@/lib/api/respond";
 import { drainQueue } from "@/lib/queue/worker";
 
@@ -35,7 +35,7 @@ function authorised(request: Request): boolean {
     ? header.slice("Bearer ".length).trim()
     : (request.headers.get("x-cron-secret") ?? "").trim();
 
-  const secret = serverEnv().CRON_SECRET;
+  const secret = cronSecret();
   const a = Buffer.from(provided);
   const b = Buffer.from(secret);
 
@@ -43,6 +43,21 @@ function authorised(request: Request): boolean {
   // prefix through response timing.
   if (a.length !== b.length) return false;
   return timingSafeEqual(a, b);
+}
+
+/**
+ * How many tasks one visit claims.
+ *
+ * Five unless the caller asks for more, and never more than 25: a batch that
+ * large already runs close to the function's time limit. A `batch` that is
+ * not a number — a scheduler with a typo in its URL, say — falls back to the
+ * default instead of reaching the database as `NaN`, which it would reject.
+ */
+function batchSizeFrom(url: URL): number {
+  const raw = url.searchParams.get("batch");
+  const requested = raw === null ? Number.NaN : Number(raw);
+  if (!Number.isFinite(requested)) return 5;
+  return Math.min(Math.max(Math.trunc(requested), 1), 25);
 }
 
 export async function POST(request: Request) {
@@ -58,10 +73,9 @@ export async function POST(request: Request) {
       return fail(401, "unauthorised", "That request was not authorised.");
     }
 
-    const url = new URL(request.url);
-    const batchSize = Math.min(Number(url.searchParams.get("batch") ?? "5"), 25);
-
-    const { workerId, claimed, results } = await drainQueue({ batchSize });
+    const { workerId, claimed, results } = await drainQueue({
+      batchSize: batchSizeFrom(new URL(request.url)),
+    });
 
     return ok({
       workerId,

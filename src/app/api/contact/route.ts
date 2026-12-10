@@ -14,7 +14,7 @@ import {
   contactAcknowledgementEmail,
   contactReceivedEmail,
 } from "@/lib/mail/templates";
-import { serverEnv } from "@/lib/env";
+import { mailEnv } from "@/lib/env";
 import { logServerError } from "@/lib/api/log";
 
 /**
@@ -134,7 +134,7 @@ export async function POST(request: Request) {
     }
 
     // ── to the owner ───────────────────────────────────────────────────
-    const inbox = serverEnv().CONTACT_INBOX_EMAIL;
+    const inbox = mailEnv().CONTACT_INBOX_EMAIL;
     const notification = contactReceivedEmail({ name, subject, message });
     const sent = await sendEmail({
       to: inbox,

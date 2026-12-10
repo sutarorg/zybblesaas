@@ -17,7 +17,7 @@ import {
   createCheckout,
 } from "@/lib/payments/dodo";
 import { expectedAmountCents, findPack } from "@/lib/payments/catalog";
-import { serverEnv } from "@/lib/env";
+import { appBaseUrl, envStatus, paymentEnv } from "@/lib/env";
 
 /**
  * Starts a purchase.
@@ -65,9 +65,20 @@ export async function POST(request: Request) {
       return fail(400, "unknown_pack", "That credit pack does not exist.");
     }
 
-    const env = serverEnv();
-    const productId = env[pack.envKey];
-    if (!productId) {
+    // Checked before an order exists. A deployment without the provider's
+    // credentials must say so rather than create an order it cannot take to
+    // checkout, and a variable belonging to some other integration is not
+    // this route's concern — the contact inbox being unset must not stop a
+    // purchase.
+    const productId = paymentEnv()[pack.envKey];
+    const status = envStatus();
+    if (
+      !productId ||
+      !status.DODO_PAYMENTS_API_KEY ||
+      !status.DODO_PAYMENTS_WEBHOOK_KEY ||
+      !status.DODO_PAYMENTS_ENVIRONMENT ||
+      !status.APP_BASE_URL
+    ) {
       return fail(
         503,
         "not_configured",
@@ -116,7 +127,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const appUrl = env.APP_BASE_URL.replace(/\/$/, "");
+    const appUrl = appBaseUrl();
     let session: { sessionId: string; checkoutUrl: string };
     try {
       session = await createCheckout({

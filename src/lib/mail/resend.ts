@@ -1,5 +1,5 @@
 import { Resend } from "resend";
-import { serverEnv } from "@/lib/env";
+import { mailEnv } from "@/lib/env";
 import { logServerError } from "@/lib/api/log";
 
 /**
@@ -24,7 +24,7 @@ let cached: Resend | null = null;
 
 function resend(): Resend {
   if (cached) return cached;
-  cached = new Resend(serverEnv().RESEND_API_KEY);
+  cached = new Resend(mailEnv().RESEND_API_KEY);
   return cached;
 }
 
@@ -42,7 +42,7 @@ export async function sendEmail(args: {
   /** Prevents a retried task from sending the same message twice. */
   idempotencyKey?: string;
 }): Promise<SendResult> {
-  const env = serverEnv();
+  const env = mailEnv();
 
   try {
     const { data, error } = await resend().emails.send(

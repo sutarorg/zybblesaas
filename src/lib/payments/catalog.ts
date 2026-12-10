@@ -1,4 +1,4 @@
-import { paymentEnv, serverEnv } from "@/lib/env";
+import { paymentEnv } from "@/lib/env";
 
 /**
  * The credit pack catalogue.
@@ -60,7 +60,7 @@ export function findPack(slug: string): CreditPack | null {
 
 /** The Dodo product id for a pack, resolved from the environment. */
 export function productIdFor(pack: CreditPack): string {
-  return serverEnv()[pack.envKey];
+  return paymentEnv()[pack.envKey];
 }
 
 /**

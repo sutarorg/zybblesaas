@@ -1,6 +1,6 @@
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
-import { serverEnv } from "@/lib/env";
+import { databaseEnv } from "@/lib/env";
 
 /**
  * Supabase client for trusted server code: webhooks, workers, server
@@ -36,7 +36,7 @@ import { serverEnv } from "@/lib/env";
  */
 function stripBearerSecret() {
   return async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-    const env = serverEnv();
+    const env = databaseEnv();
     const headers = new Headers(init?.headers);
 
     // The secret key travels on `apikey`, set by the SDK. It must not also
@@ -63,7 +63,7 @@ let cached: ReturnType<typeof createSupabaseClient<Database>> | null = null;
 export function createAdminClient() {
   if (cached) return cached;
 
-  const env = serverEnv();
+  const env = databaseEnv();
   cached = createSupabaseClient<Database>(
     env.NEXT_PUBLIC_SUPABASE_URL,
     env.SUPABASE_SECRET_KEY,

@@ -1,5 +1,5 @@
 import DodoPayments from "dodopayments";
-import { serverEnv } from "@/lib/env";
+import { appBaseUrl, dodoEnv } from "@/lib/env";
 import { logServerError, logServerWarning } from "@/lib/api/log";
 import {
   type CreditPack,
@@ -27,12 +27,18 @@ let cached: DodoPayments | null = null;
 
 export function dodo(): DodoPayments {
   if (cached) return cached;
-  const env = serverEnv();
+  const env = dodoEnv();
   cached = new DodoPayments({
     bearerToken: env.DODO_PAYMENTS_API_KEY,
     // A test-mode key only works against test_mode. The two are switched
     // together or neither works.
     environment: env.DODO_PAYMENTS_ENVIRONMENT,
+    // `webhooks.unwrap` verifies with the client's own key, and refuses to
+    // verify at all when it has none. The SDK would fall back to reading
+    // `DODO_PAYMENTS_WEBHOOK_KEY` from the environment itself; passing the
+    // value `dodoEnv()` validated means the secret that was checked is
+    // the secret that verifies, whatever the SDK's default is.
+    webhookKey: env.DODO_PAYMENTS_WEBHOOK_KEY,
   });
   return cached;
 }
@@ -97,7 +103,7 @@ export async function createCheckout(args: {
         email: args.email,
         ...(args.name ? { name: args.name } : {}),
       },
-      return_url: args.successUrl || serverEnv().APP_BASE_URL,
+      return_url: args.successUrl || appBaseUrl(),
       // Our own reference travels with the payment, so the webhook can find
       // the order without trusting anything in the redirect.
       metadata: {
@@ -179,8 +185,14 @@ export function verifyWebhook(
     return { ok: false, reason: "malformed" };
   }
 
+  // Built before verification is attempted. A missing signing key is a
+  // configuration failure; caught by the `try` below it would be reported
+  // as a bad signature, which tells an operator the wrong thing and can
+  // make the provider treat a working endpoint as hostile.
+  const client = dodo();
+
   try {
-    const unwrapped = dodo().webhooks.unwrap(rawBody, {
+    const unwrapped = client.webhooks.unwrap(rawBody, {
       headers: {
         "webhook-id": headers["webhook-id"],
         "webhook-signature": headers["webhook-signature"],
