@@ -71,7 +71,7 @@ longer emits a fallback shell for the route.
 | All titles ≤ 60 characters | ✅ | Longest is 53. Google shows about 60, and replaces a generic title, so the 12 pages that carried one or two words ("Features", "Blog") now say what the page is and name ZYBBLE |
 | Unique meta description per route | ✅ | 49 unique descriptions |
 | Descriptions in range | ✅ | Min 129, max 159 characters. Google shows about 155–160, so the two that ran to 162 were shortened |
-| Site name for search results | ✅ | `WebSite.name`, `Organization.name`, `og:site_name`, `application-name` and the title template are all `SITE.wordmark` — ZYBBLE, as the logo sets it. The home page title leads with it. `tests/seo.test.ts` pins this |
+| Site name for search results | ✅ | `WebSite.name`, `Organization.name`, `og:site_name`, `application-name` and the title template are all `SITE.wordmark` — ZYBBLE, as the logo sets it. The home page title is the category phrase on its own, with no brand prefix; `og:site_name` and the structured data carry the name. `tests/seo.test.ts` pins this |
 | Favicon | ✅ | `src/app/icon.png` (192×192: larger than 48 and a multiple of 48), `src/app/favicon.ico` (16–256, with a 48px entry) and `src/app/apple-icon.png` (180×180), all drawn from `public/images/zybble-logo.png`. `robots.txt` blocks none of them |
 | Self-referencing canonical on every route | ✅ | 49/49 |
 | No canonical inherited from a layout | ✅ | Declared per page via `pageMetadata()` |

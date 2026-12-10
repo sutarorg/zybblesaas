@@ -5,6 +5,7 @@ import { fail, ok, parseBody, toResponse } from "@/lib/api/respond";
 import { logServerError } from "@/lib/api/log";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { recordAudit } from "@/lib/admin/audit";
+import { kickWorker } from "@/lib/queue/kick";
 
 
 const schema = z.object({
@@ -109,6 +110,9 @@ export async function POST(
         "The retry could not be queued. Check the job before trying again.",
       );
     }
+    // Queued, so the scheduled worker is not what the operator waits for.
+    kickWorker("admin.generations.retry");
+
     return ok({ generationId, queued: true });
   } catch (error) {
     return toResponse(error, "api.admin.generations.retry");

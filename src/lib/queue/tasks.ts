@@ -24,8 +24,7 @@ export type TaskType =
   | "generation.reconcile"   // check a stale job against the provider
   | "email.send"             // transactional email
   | "uploads.cleanup"        // remove abandoned uploads
-  | "storage.delete"         // honour a deletion request
-  | "orders.reconcile";      // find orders that never got a session
+  | "orders.reconcile";      // close orders that never got a session
 
 export type TaskRow = {
   id: string;

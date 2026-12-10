@@ -10,6 +10,7 @@ import {
 import { elevatedFromPricingReason, estimateJob } from "@/lib/clipsdk/billing";
 import { followUpFor } from "@/lib/clipsdk/follow-up";
 import { startGeneration } from "@/lib/generation/orchestrator";
+import { kickWorker } from "@/lib/queue/kick";
 
 /**
  * Starts a follow-up job: more clips from the video of a finished job.
@@ -135,6 +136,9 @@ export async function POST(
         started.reason,
       );
     }
+
+    // Queued, so it is sent to the provider now, after this response.
+    kickWorker("generations.more");
 
     return created({
       generationId: started.generationId,

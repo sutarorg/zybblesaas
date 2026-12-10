@@ -7,6 +7,7 @@ import {
   verifyClipsdkSignature,
 } from "@/lib/clipsdk/webhook";
 import { enqueue } from "@/lib/queue/tasks";
+import { kickWorker } from "@/lib/queue/kick";
 import { logServerError, logServerWarning } from "@/lib/api/log";
 import { isUniqueViolation } from "@/lib/payments/dodo-webhook";
 import type { ProviderJob } from "@/lib/clipsdk/client";
@@ -152,6 +153,11 @@ export async function POST(request: Request) {
       .eq("provider_event_id", providerEventId);
     return new Response(null, { status: 200 });
   }
+
+  // The task is queued and the delivery is answered next. The work itself —
+  // recording the result, copying the clips, finishing and settling the job —
+  // runs after this response rather than waiting for the scheduled worker.
+  kickWorker("webhooks.clipsdk");
 
   await db
     .from("webhook_events")

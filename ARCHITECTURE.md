@@ -25,7 +25,7 @@ solving one.
  └─────────────┘
         │                                           
         │            ┌──────────────┐              
-        └───────────▶│ task_queue   │◀── worker ── cron
+        └───────────▶│ task_queue   │◀── worker ── kick + cron
                      │ (Postgres)   │
                      └──────────────┘
                               │

@@ -13,6 +13,7 @@ import {
 import { grantCredits } from "@/lib/credits/ledger";
 import { resolveAppUrl, purchaseEmail } from "@/lib/mail/templates";
 import { enqueue } from "@/lib/queue/tasks";
+import { kickWorker } from "@/lib/queue/kick";
 
 /**
  * Dodo Payments webhook receiver.
@@ -152,7 +153,6 @@ export async function POST(request: Request) {
   const outcome = await dispatch({
     type: envelope.type,
     facts,
-    data: envelope.data,
     webhookId: verified.webhookId,
   });
 
@@ -195,10 +195,9 @@ type Outcome =
 async function dispatch(args: {
   type: string;
   facts: PaymentFacts;
-  data: Record<string, unknown>;
   webhookId: string;
 }): Promise<Outcome> {
-  const { type, facts, data, webhookId } = args;
+  const { type, facts, webhookId } = args;
 
   if (type === "payment.succeeded") {
     return fulfilPayment(facts, webhookId);
@@ -208,27 +207,15 @@ async function dispatch(args: {
     return markNotCompleted(facts);
   }
 
-  if (type.startsWith("refund") || type.startsWith("dispute")) {
-    // Refunds and disputes change what the customer is owed. They are
-    // recorded for reconciliation and the ledger is corrected by an
-    // administrator — automatic reversal here would risk double-refunding
-    // through both the provider's action and ours.
-    try {
-      await enqueue({
-        type: "orders.reconcile",
-        payload: { reason: type, event: data } as Json,
-        idempotencyKey: `dispute:${webhookId}`,
-      });
-    } catch (error) {
-      logServerError("api/webhooks/dodo", error, { stage: "reconcile.enqueue" });
-      return { status: "retry", reason: "The reconciliation task could not be queued." };
-    }
-    return { status: "done" };
-  }
-
-  // An event type we do not act on is still acknowledged: failing it would
-  // make Dodo retry for ever for something we have deliberately chosen to
-  // ignore.
+  // Refunds and disputes change what the customer is owed. The delivery is
+  // the record — it is in `webhook_events`, listed in /admin/webhooks — and
+  // the ledger is corrected by an administrator from there. Nothing is
+  // reversed here: doing it automatically would risk refunding twice, once
+  // through the provider's action and once through ours.
+  //
+  // An event type we do not act on is acknowledged all the same: failing it
+  // would make Dodo retry for ever for something we have deliberately
+  // chosen to ignore.
   return { status: "done" };
 }
 
@@ -285,25 +272,14 @@ async function fulfilPayment(
   const order = await findOrder(facts);
 
   if (!order) {
+    // A verified payment with no order behind it. There is nothing to
+    // reconcile it against, so the delivery is the record: it is in
+    // `webhook_events` with this reason, and /admin/webhooks lists it.
     logServerError(
       "api/webhooks/dodo",
       new Error("No order matches this payment."),
       { stage: "fulfil" },
     );
-    try {
-      await enqueue({
-        type: "orders.reconcile",
-        payload: {
-          reason: "no_order",
-          paymentId,
-          event: facts as unknown as Json,
-        } as Json,
-        idempotencyKey: `reconcile:${paymentId}`,
-      });
-    } catch (error) {
-      logServerError("api/webhooks/dodo", error, { stage: "reconcile.enqueue" });
-      return { status: "retry", reason: "The reconciliation task could not be queued." };
-    }
     return { status: "flagged", reason: "no order for payment" };
   }
 
@@ -445,6 +421,8 @@ async function fulfilPayment(
     }
   }
 
+  // The receipt is queued. Send it now, after this response.
+  kickWorker("webhooks.dodo.receipt");
   return { status: "done" };
 }
 

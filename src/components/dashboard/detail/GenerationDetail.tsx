@@ -19,7 +19,7 @@ import {
   formatLongDuration,
 } from "@/lib/dashboard/format";
 import type { Clip, Generation, Query } from "@/lib/dashboard/types";
-import { STATUS_META } from "@/lib/dashboard/types";
+import { IN_FLIGHT_STATUSES, STATUS_META } from "@/lib/dashboard/types";
 import {
   EmptyState,
   PageHeader,
@@ -31,6 +31,7 @@ import {
   UnavailableState,
 } from "../Primitives";
 import { QueryView } from "../QueryView";
+import { AutoRefresh } from "../AutoRefresh";
 import { ClipCard } from "../Records";
 import { GenerationTimeline } from "./GenerationTimeline";
 import { ClipLength } from "../upload/GenerationConfigPanel";
@@ -55,8 +56,15 @@ export function GenerationDetail({
   /** The customer's balance, or null when it could not be read. */
   availableCredits: number | null;
 }) {
+  // A job that is still moving updates the page by itself. One that has
+  // finished is left alone.
+  const inFlight =
+    generation.state === "ready" &&
+    IN_FLIGHT_STATUSES.includes(generation.data.status);
+
   return (
     <>
+      {inFlight ? <AutoRefresh /> : null}
       {generation.state === "loading" ? (
         <div className="mb-7">
           <Skeleton className="h-9 w-72" />

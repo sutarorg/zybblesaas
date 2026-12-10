@@ -639,6 +639,14 @@ nobody has a browser open: submitting a job to ClipSDK, copying the finished
 clips into storage and settling the credits are all queue tasks, and nothing
 else drains the queue.
 
+The schedule is the backstop, not the main driver. A request that queues work
+— a job started, a provider webhook, a receipt — drains the queue itself once
+it has answered, and a job page that is still open keeps draining while the
+job is in flight (`src/lib/queue/kick.ts`). That is what finishes a job while
+the customer is watching it. The schedule is still needed for work left
+behind when nobody is looking: a browser closed half way through, a webhook
+that arrived while the function was being replaced.
+
 Both routes answer `POST` and `GET` under the same `CRON_SECRET`, compared in
 constant time. Vercel Cron sends `GET` with `Authorization: Bearer
 $CRON_SECRET`; an external scheduler can send either.
@@ -663,6 +671,18 @@ workflows** in `.github/workflows/`:
 Then open the **Actions** tab. "Reconciliation sweep" should show a green run
 within fifteen minutes and "Queue worker" every five after that. A run that
 fails with `401 unauthorised` means the two `CRON_SECRET` values differ.
+
+**GitHub's scheduler is not reliable enough to be the only driver.** Through
+2026 it created scheduled runs hours late or not at all. This repository's
+five-minute worker ran four times in the two days after it was merged, and
+all four failed with an HTTP error from the endpoint — which answers `503
+not_configured` while any required environment variable is missing. Other
+public repositories report the same delays, and GitHub Support's answer is to
+start anything that has to run on time from outside GitHub. So: treat the
+workflows as a safety net, check the Actions tab for runs that are hours
+apart rather than minutes, and use **Run workflow** to confirm the secret is
+in place. If the project ever moves to a scheduler you control, point it at
+the same two endpoints.
 
 What GitHub's scheduler can and cannot do:
 
