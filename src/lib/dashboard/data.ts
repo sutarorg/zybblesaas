@@ -11,8 +11,11 @@ import type {
   SourceVideo,
 } from "./types";
 import { createClient } from "@/lib/supabase/server";
+import { connection } from "next/server";
 import { currentUser } from "@/lib/authz";
 import { ensureAccount } from "@/lib/auth/account";
+import type { AuthMethods } from "@/lib/auth/methods";
+import { readAuthMethods } from "@/lib/auth/methods.server";
 import { logServerWarning } from "@/lib/api/log";
 import type { Database, Json } from "@/lib/supabase/database.types";
 import { readStoredParams } from "./clipsdk";
@@ -173,6 +176,29 @@ export const dashboardData = {
       });
     } catch {
       return failed<Account>();
+    }
+  },
+
+  /**
+   * Which ways the signed-in customer can sign in.
+   *
+   * Read from the verified user record, never from a request: the security
+   * page uses it to decide between Set password and Change password, and a
+   * mode chosen from anything the browser supplied would let a visitor pick
+   * which fields they are asked for. `lib/auth/methods.ts` says what the
+   * answer is derived from and where it cannot be exact.
+   */
+  async authMethods(): Promise<Query<AuthMethods>> {
+    // `connection()` first, and outside the `try`: its rejection while the
+    // static shell is being prepared is how the framework falls back to the
+    // Suspense boundary above this read, and catching it would fill that
+    // boundary with an error state instead.
+    await connection();
+    try {
+      const methods = await readAuthMethods();
+      return methods ? ready(methods) : unavailable(NO_BACKEND);
+    } catch {
+      return failed<AuthMethods>();
     }
   },
 

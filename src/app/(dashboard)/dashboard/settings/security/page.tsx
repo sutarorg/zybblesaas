@@ -49,6 +49,17 @@ async function SecuritySection({
   searchParams: SearchParams;
 }) {
   const preview = await previewFrom(searchParams);
-  const account = applyPreview(await dashboardData.account(), preview);
-  return <SecurityPanels account={account} />;
+  // Two independent reads, so a failure in one does not hide the other:
+  // the profile row says who the customer is, and the verified user record
+  // says which sign-in methods the account has.
+  const [account, authMethods] = await Promise.all([
+    dashboardData.account(),
+    dashboardData.authMethods(),
+  ]);
+  return (
+    <SecurityPanels
+      account={applyPreview(account, preview)}
+      authMethods={applyPreview(authMethods, preview)}
+    />
+  );
 }

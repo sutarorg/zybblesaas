@@ -7,7 +7,9 @@ import { authClient } from "@/lib/auth/client";
 import { loginSchema, type LoginValues } from "@/lib/auth/schemas";
 import { safeNext } from "@/lib/auth/safe-next";
 import { useAuthForm } from "@/lib/auth/useAuthForm";
+import { AuthDivider } from "../AuthDivider";
 import { Field } from "../Field";
+import { GoogleAuthButton } from "../GoogleAuthButton";
 import { FormStatus } from "../FormStatus";
 import { PasswordField } from "../PasswordField";
 import { authRequest } from "../request";
@@ -36,50 +38,56 @@ export function LoginForm() {
   const values = form.values as LoginValues;
 
   return (
-    <form onSubmit={form.handleSubmit} noValidate className="flex flex-col gap-4">
-      <FormStatus
-        status={form.status}
-        message={form.formMessage}
-        summaryRef={form.summaryRef}
-        invalidFields={form.invalidFields}
-        errors={form.errors}
-        fieldLabels={LABELS}
-      />
+    <div className="flex flex-col gap-5">
+      {/* The same `?next=` the email form honours, so signing in either way
+          lands on the page the visitor was heading for. */}
+      <GoogleAuthButton next={searchParams.get("next")} />
+      <AuthDivider />
+      <form onSubmit={form.handleSubmit} noValidate className="flex flex-col gap-4">
+        <FormStatus
+          status={form.status}
+          message={form.formMessage}
+          summaryRef={form.summaryRef}
+          invalidFields={form.invalidFields}
+          errors={form.errors}
+          fieldLabels={LABELS}
+        />
 
-      <Field
-        id={`${id}-email`}
-        label="Email"
-        type="email"
-        inputMode="email"
-        autoComplete="email"
-        autoFocus
-        value={values.email}
-        onChange={(event) => form.setValue("email", event.target.value)}
-        onBlur={() => form.blurField("email")}
-        error={form.fieldError("email")}
-      />
+        <Field
+          id={`${id}-email`}
+          label="Email"
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          autoFocus
+          value={values.email}
+          onChange={(event) => form.setValue("email", event.target.value)}
+          onBlur={() => form.blurField("email")}
+          error={form.fieldError("email")}
+        />
 
-      <PasswordField
-        id={`${id}-password`}
-        label="Password"
-        autoComplete="current-password"
-        value={values.password}
-        onChange={(event) => form.setValue("password", event.target.value)}
-        onBlur={() => form.blurField("password")}
-        error={form.fieldError("password")}
-        labelAction={
-          <Link
-            href="/forgot-password"
-            className="rounded-sm text-base font-medium text-violet transition-colors duration-150 hover:text-violet-hover"
-          >
-            Forgot password?
-          </Link>
-        }
-      />
+        <PasswordField
+          id={`${id}-password`}
+          label="Password"
+          autoComplete="current-password"
+          value={values.password}
+          onChange={(event) => form.setValue("password", event.target.value)}
+          onBlur={() => form.blurField("password")}
+          error={form.fieldError("password")}
+          labelAction={
+            <Link
+              href="/forgot-password"
+              className="rounded-sm text-base font-medium text-violet transition-colors duration-150 hover:text-violet-hover"
+            >
+              Forgot password?
+            </Link>
+          }
+        />
 
-      <SubmitButton loading={form.isSubmitting} loadingLabel="Signing in…">
-        Sign in
-      </SubmitButton>
-    </form>
+        <SubmitButton loading={form.isSubmitting} loadingLabel="Signing in…">
+          Sign in
+        </SubmitButton>
+      </form>
+    </div>
   );
 }
