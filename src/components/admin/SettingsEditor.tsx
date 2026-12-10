@@ -1,27 +1,35 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { adminActions } from "@/lib/admin/actions";
+import {
+  LIVE_SETTINGS,
+  validateSetting,
+  type LiveSettingKey,
+} from "@/lib/admin/settings";
 import type { AdminSetting } from "@/lib/admin/types";
 import { ConfirmAction } from "./ConfirmAction";
 
 /**
- * Changing one application setting.
+ * The "Change" button and dialog for one editable setting.
  *
- * Every setting in this panel governs something a customer experiences — an
- * upload limit, a retention period, what is charged. So each change goes
- * through the same audited path as an account action: state the new value,
- * see the old one beside it, and write down why.
- *
- * The dialog shows the change as a diff before it applies, because "what is
- * this actually going to do" is much easier to answer from two values side
- * by side than from a number in a form.
+ * The same `validateSetting` the API uses runs here as the operator types,
+ * so the dialog cannot offer to save a value the server would refuse. The
+ * server still validates: this is convenience, not the boundary.
  */
 export function ConfirmActionClient({
   setting,
+  current,
+  disabled = false,
 }: {
   setting: Omit<AdminSetting, "value">;
+  /** The value shown on the page, for the before → after line. */
+  current: string;
+  /** True when the settings table could not be read, so nothing can be saved. */
+  disabled?: boolean;
 }) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState("");
   const [result, setResult] = useState<{
@@ -29,22 +37,31 @@ export function ConfirmActionClient({
     message: string;
   } | null>(null);
 
-  const trimmed = value.trim();
-  const valid = trimmed.length > 0;
+  const definition = LIVE_SETTINGS[setting.key as LiveSettingKey];
+  const check = value.trim() ? validateSetting(setting.key, value) : null;
+  const valid = Boolean(check?.ok);
+  const normalised = check?.ok ? check.value : value.trim();
+  const message = check && !check.ok ? check.message : null;
 
   return (
     <>
       <button
         type="button"
+        disabled={disabled}
+        title={
+          disabled
+            ? "The settings table could not be read, so nothing can be saved."
+            : undefined
+        }
         onClick={() => {
           setResult(null);
+          setValue("");
           setOpen(true);
         }}
-        className="inline-flex h-10 shrink-0 items-center rounded-control border border-line bg-white px-4 text-base font-medium text-ink transition-colors duration-150 hover:border-line-strong hover:bg-surface"
+        className="inline-flex h-10 shrink-0 items-center rounded-control border border-line bg-white px-4 text-base font-medium text-ink transition-colors duration-150 hover:border-line-strong hover:bg-surface disabled:pointer-events-none disabled:opacity-50"
       >
         Change
       </button>
-
       <ConfirmAction
         open={open}
         title={setting.label}
@@ -62,13 +79,7 @@ export function ConfirmActionClient({
         ]}
         changes={
           valid
-            ? [
-                {
-                  label: setting.label,
-                  from: "current value (not connected)",
-                  to: trimmed,
-                },
-              ]
+            ? [{ label: setting.label, from: current, to: normalised }]
             : undefined
         }
         fields={
@@ -79,14 +90,35 @@ export function ConfirmActionClient({
             >
               New value
             </label>
-            <input
-              id="setting-value"
-              type="text"
-              value={value}
-              onChange={(event) => setValue(event.target.value)}
-              placeholder="Enter the new value"
-              className="mt-2 h-11 w-full rounded-control bg-white px-3.5 text-base text-ink transition-colors duration-150 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
-            />
+            {definition?.kind === "switch" ? (
+              <select
+                id="setting-value"
+                value={value}
+                onChange={(event) => setValue(event.target.value)}
+                className="mt-2 h-11 w-full rounded-control bg-white px-3.5 text-base text-ink transition-colors duration-150 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
+              >
+                <option value="">Choose…</option>
+                {definition.allowed.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                id="setting-value"
+                type="text"
+                inputMode="numeric"
+                value={value}
+                onChange={(event) => setValue(event.target.value)}
+                placeholder="Enter the new value"
+                aria-describedby="setting-value-hint"
+                className="mt-2 h-11 w-full rounded-control bg-white px-3.5 text-base text-ink transition-colors duration-150 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
+              />
+            )}
+            <p id="setting-value-hint" className="mt-1.5 text-sm leading-relaxed text-body">
+              {message ?? `Enter ${definition?.hint ?? "a value"}.`}
+            </p>
           </div>
         }
         fieldsValid={valid}
@@ -98,20 +130,25 @@ export function ConfirmActionClient({
           setOpen(false);
           setValue("");
         }}
-        onConfirm={async () => {
-          const outcome = await adminActions.updateSetting();
+        onConfirm={async (reason) => {
+          const outcome = await adminActions.updateSetting(
+            setting.key,
+            normalised,
+            reason,
+          );
           if (outcome.status === "ok") {
             setOpen(false);
             setValue("");
             setResult(null);
+            // The value on the page came from the server; ask for it again.
+            router.refresh();
             return;
           }
-          // Failure keeps the dialog open so the reason is visible. A
-          // message rendered inside a dialog that closes on the same tick is
-          // a message nobody ever reads.
+          // Failure leaves the dialog open: a message shown inside a dialog
+          // that closes on the same tick is a message nobody reads.
           setResult({
             tone: outcome.status === "unavailable" ? "warning" : "error",
-            message: outcome.message ?? "That did not go through.",
+            message: outcome.message,
           });
         }}
         result={result}

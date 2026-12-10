@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { cn } from "@/lib/cn";
-import { actionMessage, adminActions } from "@/lib/admin/actions";
+import { adminActions } from "@/lib/admin/actions";
+import { reorderUpdates, useContentSave } from "./useContentSave";
 import type { BrandLogoRecord, Query } from "@/lib/admin/types";
 import { formatDateTime } from "@/lib/dashboard/format";
 import { ConfirmAction } from "../ConfirmAction";
@@ -22,7 +23,7 @@ import {
 /**
  * The brand logo manager.
  *
- * The seven names below were supplied by the owner for a "Trusted by brands"
+ * The names below were supplied by the owner for a "Trusted by brands"
  * strip. Listing a company there is not decoration — it is a public claim
  * that they are a Zybble customer, client or partner. Reproducing their
  * wordmark is a separate claim: that we hold a licence to use it.
@@ -42,51 +43,73 @@ import {
  * the brand's own authorised file, uploaded and recorded.
  */
 export function BrandLogoManager({ records }: { records: Query<BrandLogoRecord[]> }) {
-  const [items, setItems] = useState<BrandLogoRecord[]>(
+  const { items, busy, result, setResult, commit } = useContentSave(
     records.state === "ready" ? records.data : [],
+    adminActions.updateBrandLogo,
   );
-  const [gating, setGating] = useState<BrandLogoRecord | null>(null);
+  const [publishing, setPublishing] = useState<BrandLogoRecord | null>(null);
+  const [attesting, setAttesting] = useState<{
+    item: BrandLogoRecord;
+    key: "relationshipVerified" | "assetLicensed";
+  } | null>(null);
   const [uploading, setUploading] = useState<BrandLogoRecord | null>(null);
+  const [pathDraft, setPathDraft] = useState({ assetPath: "", monochromePath: "" });
   const [editingAlt, setEditingAlt] = useState<BrandLogoRecord | null>(null);
   const [altDraft, setAltDraft] = useState("");
-  const [result, setResult] = useState<{
-    tone: "warning" | "error";
-    message: string;
-  } | null>(null);
 
   const cleared = items.filter(
     (item) => item.relationshipVerified && item.assetLicensed && item.assetPath,
   );
   const published = items.filter((item) => item.published);
 
-  const move = (index: number, direction: -1 | 1) => {
-    const next = [...items];
+  const move = async (index: number, direction: -1 | 1) => {
     const target = index + direction;
-    if (target < 0 || target >= next.length) return;
+    if (busy || target < 0 || target >= items.length) return;
+    const next = [...items];
     const [moved] = next.splice(index, 1);
     next.splice(target, 0, moved);
-    setItems(next);
+    const ordered = next.map((item, position) => ({ ...item, order: position }));
+    await commit(ordered, reorderUpdates(ordered), "Reordered the brand entries.");
   };
 
-  const toggleGate = (id: string, key: "relationshipVerified" | "assetLicensed") => {
-    setItems((current) =>
-      current.map((item) => (item.id === id ? { ...item, [key]: !item[key] } : item)),
-    );
+  // A gate is a claim about another company, so it is confirmed with a
+  // reason rather than flipped.
+  const toggleGate = (
+    item: BrandLogoRecord,
+    key: "relationshipVerified" | "assetLicensed",
+  ) => {
+    setResult(null);
+    setAttesting({ item, key });
   };
 
   const ready = (item: BrandLogoRecord) =>
     item.relationshipVerified && item.assetLicensed && item.assetPath !== null;
 
+  const openFile = (item: BrandLogoRecord) => {
+    setResult(null);
+    setPathDraft({
+      assetPath: item.assetPath ?? "",
+      monochromePath: item.monochromePath ?? "",
+    });
+    setUploading(item);
+  };
+
   const togglePublish = (item: BrandLogoRecord) => {
+    // Publication rests on two statements about another company and on the
+    // file itself. Whichever is missing is recorded first.
     if (!ready(item) && !item.published) {
-      setGating(item);
+      setResult(null);
+      if (!item.relationshipVerified) {
+        setAttesting({ item, key: "relationshipVerified" });
+      } else if (!item.assetLicensed) {
+        setAttesting({ item, key: "assetLicensed" });
+      } else {
+        openFile(item);
+      }
       return;
     }
-    setItems((current) =>
-      current.map((entry) =>
-        entry.id === item.id ? { ...entry, published: !entry.published } : entry,
-      ),
-    );
+    setResult(null);
+    setPublishing(item);
   };
 
   return (
@@ -99,7 +122,7 @@ export function BrandLogoManager({ records }: { records: Query<BrandLogoRecord[]
             : `${cleared.length} of ${items.length} are cleared for publication`
         }
         pendingText="A brand strip is a claim about real relationships and real trade marks. Both the relationship and the licence must be confirmed for a name to appear there."
-        satisfiedText="Every name shown publicly has a confirmed relationship and a licensed wordmark."
+        satisfiedText="Every published name has a confirmed relationship and a licensed wordmark."
       />
 
       <Panel>
@@ -190,11 +213,11 @@ export function BrandLogoManager({ records }: { records: Query<BrandLogoRecord[]
                     </div>
                     <button
                       type="button"
-                      onClick={() => setUploading(item)}
+                      onClick={() => openFile(item)}
                       className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-control border border-line bg-white px-3 text-xs font-medium text-ink transition-colors duration-150 hover:border-line-strong hover:bg-surface"
                     >
                       <Upload className="size-3" />
-                      Upload
+                      Record file
                     </button>
                   </div>
 
@@ -203,6 +226,7 @@ export function BrandLogoManager({ records }: { records: Query<BrandLogoRecord[]
                     <button
                       type="button"
                       onClick={() => {
+                        setResult(null);
                         setEditingAlt(item);
                         setAltDraft(item.altText);
                       }}
@@ -218,13 +242,13 @@ export function BrandLogoManager({ records }: { records: Query<BrandLogoRecord[]
                       checked={item.relationshipVerified}
                       label="Relationship confirmed"
                       detail="A real, current customer, client or partner relationship exists."
-                      onToggle={() => toggleGate(item.id, "relationshipVerified")}
+                      onToggle={() => toggleGate(item, "relationshipVerified")}
                     />
                     <GateToggle
                       checked={item.assetLicensed}
                       label="Wordmark licensed"
                       detail="Written permission to use their own authorised logo file."
-                      onToggle={() => toggleGate(item.id, "assetLicensed")}
+                      onToggle={() => toggleGate(item, "assetLicensed")}
                     />
                   </div>
 
@@ -237,7 +261,6 @@ export function BrandLogoManager({ records }: { records: Query<BrandLogoRecord[]
                       type="button"
                       onClick={() => togglePublish(item)}
                       aria-pressed={item.published}
-                      disabled={!ready(item) && !item.published}
                       className={cn(
                         "inline-flex h-9 items-center gap-1.5 rounded-control px-3 text-sm font-medium transition-colors duration-150 disabled:pointer-events-none disabled:opacity-45",
                         item.published
@@ -277,74 +300,211 @@ export function BrandLogoManager({ records }: { records: Query<BrandLogoRecord[]
         </ul>
       </Panel>
 
-      {/* ---- gates ---- */}
+
+      {/* ---- publish / unpublish ---- */}
       <ConfirmAction
-        open={gating !== null}
-        title="This brand is not cleared for publication"
+        open={publishing !== null}
+        title={publishing?.published ? "Unpublish this brand" : "Publish this brand"}
         intro={
           <>
-            Publishing{" "}
             <strong className="font-medium text-ink">
-              {gating?.name ?? "this name"}
+              {publishing?.displayName ?? "This brand"}
             </strong>{" "}
-            would claim a customer relationship and reproduce a trade mark.
-            Neither has been confirmed.
+            {publishing?.published
+              ? "is marked as published."
+              : "will be marked as published, which claims the relationship and shows the wordmark."}
           </>
         }
         consequences={[
-          "Confirm the relationship is real and current before claiming it.",
-          "Obtain written permission to use their own authorised wordmark file.",
-          "A generated or redrawn logo is never an acceptable substitute.",
-          "If either is uncertain, leave the name unpublished.",
+          "The change is recorded against your name with the reason you give.",
+          "The previous state is preserved in the audit log.",
+          "The public site does not read this table yet, so the live page does not change.",
         ]}
+        changes={
+          publishing
+            ? [
+                {
+                  label: "Published",
+                  from: publishing.published ? "Yes" : "No",
+                  to: publishing.published ? "No" : "Yes",
+                },
+              ]
+            : undefined
+        }
         typedPhrase={null}
-        confirmLabel="I understand"
-        reasonLabel="What is the clearance position?"
-        reasonHint="Recorded against this brand so the next administrator does not repeat the research."
-        onCancel={() => setGating(null)}
-        onConfirm={() => setGating(null)}
+        confirmLabel={publishing?.published ? "Unpublish" : "Publish"}
+        reasonLabel="Reason for the change"
+        reasonHint="What changed, and who asked for it?"
+        onCancel={() => setPublishing(null)}
+        onConfirm={async (reason) => {
+          if (!publishing) return;
+          const next = items.map((entry) =>
+            entry.id === publishing.id
+              ? { ...entry, published: !entry.published }
+              : entry,
+          );
+          const saved = await commit(
+            next,
+            [{ id: publishing.id, changes: { published: !publishing.published } }],
+            reason,
+          );
+          if (saved) setPublishing(null);
+        }}
+        result={result}
       />
 
-      {/* ---- asset upload ---- */}
+      {/* ---- a gate ---- */}
+      <ConfirmAction
+        open={attesting !== null}
+        title={
+          attesting?.key === "relationshipVerified"
+            ? attesting.item.relationshipVerified
+              ? "Withdraw the confirmed relationship"
+              : "Record a confirmed relationship"
+            : attesting?.item.assetLicensed
+              ? "Withdraw the wordmark licence"
+              : "Record the wordmark licence"
+        }
+        intro={
+          <>
+            This is a claim about{" "}
+            <strong className="font-medium text-ink">
+              {attesting?.item.displayName ?? "this brand"}
+            </strong>
+            , and it is what publication rests on. Only record it if you have
+            confirmed it.
+          </>
+        }
+        consequences={[
+          "The position is recorded against your name with the reason you give.",
+          "A brand can be published only while the relationship, the licence and the file are all recorded. Taking one back from a published brand is refused until the brand is unpublished.",
+        ]}
+        changes={
+          attesting
+            ? [
+                {
+                  label:
+                    attesting.key === "relationshipVerified"
+                      ? "Relationship confirmed"
+                      : "Wordmark licensed",
+                  from: attesting.item[attesting.key] ? "Yes" : "No",
+                  to: attesting.item[attesting.key] ? "No" : "Yes",
+                },
+              ]
+            : undefined
+        }
+        typedPhrase={null}
+        confirmLabel="Record this"
+        reasonLabel="How do you know?"
+        reasonHint={
+          attesting?.key === "relationshipVerified"
+            ? "What the relationship is, and how you confirmed it is current."
+            : "Who granted permission to use the wordmark, in writing, and where that is filed."
+        }
+        onCancel={() => setAttesting(null)}
+        onConfirm={async (reason) => {
+          if (!attesting) return;
+          const { item, key } = attesting;
+          const value = !item[key];
+          const next = items.map((entry) =>
+            entry.id === item.id ? { ...entry, [key]: value } : entry,
+          );
+          const saved = await commit(next, [{ id: item.id, changes: { [key]: value } }], reason);
+          if (saved) setAttesting(null);
+        }}
+        result={result}
+      />
+
+      {/* ---- wordmark file ---- */}
       <ConfirmAction
         open={uploading !== null}
-        title="Upload an authorised wordmark"
+        title="Record an authorised wordmark"
         intro={
           <>
             For{" "}
             <strong className="font-medium text-ink">
               {uploading?.name ?? "this brand"}
             </strong>
-            . Only the brand&apos;s own authorised file is accepted.
+            . Only the brand&apos;s own authorised file is accepted, and this
+            records where that file is — it does not upload it.
           </>
         }
         consequences={[
+          "Place the file under the site's public folder, then give its path below.",
           "Supply the original file provided by the brand or their agency.",
           "A monochrome white version is needed for the dark brand strip.",
-          "Record the written permission alongside the file.",
-          "Never upload a generated, redrawn or approximated logo.",
+          "Never record a generated, redrawn or approximated logo.",
         ]}
+        fields={
+          <div className="flex flex-col gap-3">
+            <div>
+              <label
+                htmlFor="brand-asset-path"
+                className="block text-base font-medium text-ink"
+              >
+                Wordmark file
+              </label>
+              <input
+                id="brand-asset-path"
+                type="text"
+                value={pathDraft.assetPath}
+                onChange={(event) =>
+                  setPathDraft((current) => ({
+                    ...current,
+                    assetPath: event.target.value,
+                  }))
+                }
+                placeholder="/images/brands/example.svg"
+                className="mt-1.5 h-11 w-full rounded-control bg-white px-3.5 text-base text-ink transition-colors duration-150 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="brand-mono-path"
+                className="block text-base font-medium text-ink"
+              >
+                Monochrome version (optional)
+              </label>
+              <input
+                id="brand-mono-path"
+                type="text"
+                value={pathDraft.monochromePath}
+                onChange={(event) =>
+                  setPathDraft((current) => ({
+                    ...current,
+                    monochromePath: event.target.value,
+                  }))
+                }
+                placeholder="/images/brands/example-mono.svg"
+                className="mt-1.5 h-11 w-full rounded-control bg-white px-3.5 text-base text-ink transition-colors duration-150 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet"
+              />
+            </div>
+          </div>
+        }
+        fieldsValid={[pathDraft.assetPath, pathDraft.monochromePath].every(
+          (value) => value.trim() === "" || value.trim().startsWith("/"),
+        )}
         typedPhrase={null}
-        confirmLabel="Choose file"
+        confirmLabel="Save the file record"
         reasonLabel="Where did this file come from?"
         reasonHint="Who provided it, and where the written permission is filed."
         onCancel={() => {
           setUploading(null);
           setResult(null);
         }}
-        onConfirm={async () => {
-          const outcome = await adminActions.updateBrandLogo();
-          if (outcome.status === "ok") {
-            setUploading(null);
-            setResult(null);
-            return;
-          }
-          // Failure leaves the dialog open: a message shown inside a dialog
-          // that closes on the same tick is a message nobody reads.
-          setResult({
-            tone: outcome.status === "unavailable" ? "warning" : "error",
-            message: actionMessage(outcome),
-          });
+        onConfirm={async (reason) => {
+          if (!uploading) return;
+          const assetPath = pathDraft.assetPath.trim() || null;
+          const monochromePath = pathDraft.monochromePath.trim() || null;
+          const next = items.map((entry) =>
+            entry.id === uploading.id ? { ...entry, assetPath, monochromePath } : entry,
+          );
+          const saved = await commit(
+            next,
+            [{ id: uploading.id, changes: { assetPath, monochromePath } }],
+            reason,
+          );
+          if (saved) setUploading(null);
         }}
         result={result}
       />
@@ -378,17 +538,18 @@ export function BrandLogoManager({ records }: { records: Query<BrandLogoRecord[]
         confirmLabel="Save alt text"
         reasonLabel="Reason for the change"
         onCancel={() => setEditingAlt(null)}
-        onConfirm={async () => {
-          const outcome = await adminActions.updateBrandLogo();
-          if (outcome.status === "ok") {
-            setEditingAlt(null);
-            setResult(null);
-            return;
-          }
-          setResult({
-            tone: outcome.status === "unavailable" ? "warning" : "error",
-            message: actionMessage(outcome),
-          });
+        onConfirm={async (reason) => {
+          if (!editingAlt) return;
+          const altText = altDraft.trim();
+          const next = items.map((entry) =>
+            entry.id === editingAlt.id ? { ...entry, altText } : entry,
+          );
+          const saved = await commit(
+            next,
+            [{ id: editingAlt.id, changes: { altText } }],
+            reason,
+          );
+          if (saved) setEditingAlt(null);
         }}
         result={result}
       />

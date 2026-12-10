@@ -818,6 +818,25 @@ export type Database = {
         ];
       };
 
+      app_settings: {
+        Row: {
+          key: string;
+          value: string;
+          updated_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          key: string;
+          value: string;
+          updated_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["app_settings"]["Insert"]>;
+        Relationships: [];
+      };
+
       admin_audit_logs: {
         Row: {
           id: string;
@@ -992,3 +1011,4 @@ export type SourceVideo = TableRow<"source_videos">;
 export type CreditAccount = TableRow<"credit_accounts">;
 export type AdminRoleRow = TableRow<"admin_roles">;
 export type AdminNote = TableRow<"admin_notes">;
+export type AppSetting = TableRow<"app_settings">;

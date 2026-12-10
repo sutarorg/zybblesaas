@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import type { BusinessMetric, MetricGroup } from "@/lib/admin/types";
+import type { Query } from "@/lib/dashboard/types";
 import { Alert, Clock, ExternalLink, ShieldCheck } from "@/components/ui/Icons";
 
 /**
@@ -167,6 +168,25 @@ export function DataNotice({ children }: { children: ReactNode }) {
       <div className="min-w-0 text-base leading-relaxed text-ink">{children}</div>
     </div>
   );
+}
+
+/**
+ * The sentence to show under a panel that has nothing to render.
+ *
+ * A panel that falls back to "No record." when the read actually failed
+ * hides the failure; this names the cause for each state instead.
+ */
+export function reasonFor(query: Query<unknown>): string {
+  switch (query.state) {
+    case "unavailable":
+      return query.reason;
+    case "error":
+      return query.message;
+    case "loading":
+      return "Still loading.";
+    default:
+      return "No record.";
+  }
 }
 
 /** Explains a governance gate that is not yet satisfied. */

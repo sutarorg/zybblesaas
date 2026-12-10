@@ -11,6 +11,7 @@ import { elevatedFromPricingReason, estimateJob } from "@/lib/clipsdk/billing";
 import { followUpFor } from "@/lib/clipsdk/follow-up";
 import { startGeneration } from "@/lib/generation/orchestrator";
 import { kickWorker } from "@/lib/queue/kick";
+import { readLiveSettings } from "@/lib/settings/live";
 
 /**
  * Starts a follow-up job: more clips from the video of a finished job.
@@ -47,6 +48,16 @@ export async function POST(
 
   try {
     const user = await requireActiveUser();
+    // The operator's switch, read on every request that would start a job,
+    // so turning it off takes effect at once. Jobs already running are left
+    // to finish and no credits are touched.
+    if (!(await readLiveSettings()).processing) {
+      return fail(
+        503,
+        "processing_paused",
+        "New generations are paused while we deal with a processing issue. Nothing was charged. Please try again shortly.",
+      );
+    }
     const { id } = await params;
     const parsed = await parseBody(request, schema);
     if (!parsed.ok) return parsed.response;

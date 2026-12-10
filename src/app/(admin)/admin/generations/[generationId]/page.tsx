@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { z } from "zod";
 import { adminData, applyPreview, previewFrom } from "@/lib/admin/data";
 import { GenerationPanels } from "@/components/admin/GenerationPanels";
 import {
@@ -11,7 +13,10 @@ import { ChevronLeft } from "@/components/ui/Icons";
 
 export const metadata: Metadata = { title: "Generation" };
 
-/** Blocking so an unknown job returns a real 404 in Phase 6. */
+/**
+ * Blocking, so an unknown id returns a real 404: the reads run before
+ * anything is sent and `notFound()` below decides the status.
+ */
 export const instant = false;
 
 type Params = {
@@ -24,6 +29,9 @@ export default async function AdminGenerationDetailPage({
   searchParams,
 }: Params) {
   const { generationId } = await params;
+  // An id that is not a uuid cannot name a job, and asking the database
+  // about it would fail rather than answer.
+  if (!z.uuid().safeParse(generationId).success) notFound();
   const preview = await previewFrom(searchParams);
 
   const [generation, webhooks, assets] = await Promise.all([
@@ -31,6 +39,10 @@ export default async function AdminGenerationDetailPage({
     adminData.generationWebhooks(generationId),
     adminData.generationAssets(generationId),
   ]);
+  // An id that matches no job is a 404, not a page of empty panels. The
+  // development preview override is exempt: its purpose is to show the
+  // empty state.
+  if (!preview && generation.state === "empty") notFound();
 
   return (
     <>

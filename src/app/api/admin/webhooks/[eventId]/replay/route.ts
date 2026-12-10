@@ -7,7 +7,6 @@ import { logServerError } from "@/lib/api/log";
 import { recordAudit } from "@/lib/admin/audit";
 import { kickWorker } from "@/lib/queue/kick";
 
-
 const schema = z.object({
   reason: z.string().trim().min(12).max(500),
 });
@@ -15,10 +14,17 @@ const schema = z.object({
 /**
  * Replays a webhook event.
  *
- * Idempotency keys make this safe in principle, and the operator's reason
- * makes it accountable. It is still gated to the owner tier: replaying a
- * payment event is the sort of thing that should require the narrowest
- * possible audience.
+ * A replay does not re-feed the stored event. What is stored is a summary
+ * of what the provider said, not the job itself, and the handler that
+ * records a finished job reads the job's clips, source and lock state —
+ * none of which a summary carries. Feeding it back would record a result
+ * that was never sent.
+ *
+ * So a replay asks the provider for the job again and applies whatever it
+ * says now, through the same path the scheduled reconciliation uses. The
+ * operator's reason makes it accountable, and it is gated to the owner tier:
+ * replaying a provider event is the sort of thing that should require the
+ * narrowest possible audience.
  */
 export async function POST(
   request: Request,
@@ -38,7 +44,7 @@ export async function POST(
     const db = createAdminClient();
     const { data: event, error: lookupError } = await db
       .from("webhook_events")
-      .select("id, provider, event_type, payload, related_record_id")
+      .select("id, provider, event_type, related_record_id")
       .eq("id", eventId)
       .maybeSingle();
 
@@ -53,6 +59,51 @@ export async function POST(
       return fail(503, "unavailable", "That event could not be loaded. Nothing was replayed.");
     }
     if (!event) return fail(404, "not_found", "That event does not exist.");
+
+    // Only a processing event can be replayed. A payment event cannot be:
+    // its signature is not stored, and re-processing it would mean trusting
+    // a payload this application cannot verify. Payments are corrected from
+    // the payment record instead.
+    if (event.provider !== "clipsdk" || !event.related_record_id) {
+      return fail(
+        409,
+        "not_replayable",
+        "Only a ClipSDK job event can be replayed. A payment event is reconciled from the payment record instead.",
+      );
+    }
+
+    const { data: generation, error: generationError } = await db
+      .from("generations")
+      .select("id, status")
+      .eq("provider_job_id", event.related_record_id)
+      .maybeSingle();
+    if (generationError) {
+      logServerError("api.admin.webhooks.replay", generationError, {
+        eventId,
+        stage: "generation",
+      });
+      return fail(
+        503,
+        "unavailable",
+        "The job this event belongs to could not be loaded. Nothing was replayed.",
+      );
+    }
+    if (!generation) {
+      return fail(
+        409,
+        "not_replayable",
+        "No generation is linked to this event, so there is nothing to replay.",
+      );
+    }
+    // A finished job is finished: asking the provider about it again would
+    // queue work that changes nothing.
+    if (generation.status === "completed" || generation.status === "failed") {
+      return fail(
+        409,
+        "already_settled",
+        `That job is already ${generation.status}, so replaying its event would change nothing.`,
+      );
+    }
 
     const recorded = await recordAudit({
       actor,
@@ -69,21 +120,16 @@ export async function POST(
 
     const { enqueue } = await import("@/lib/queue/tasks");
     await enqueue({
-      type: "generation.processed",
-      payload: {
-        jobId: event.related_record_id,
-        event: event.event_type.includes("failed") ? "failed" : "succeeded",
-        providerEventId: `${eventId}:replay`,
-        job: event.payload,
-      },
+      type: "generation.reconcile",
+      payload: { generationId: generation.id },
       idempotencyKey: `replay:${eventId}:${crypto.randomUUID()}`,
     });
 
     // Queued, so it is replayed now, after this response.
     kickWorker("admin.webhooks.replay");
 
-    return ok({ eventId, queued: true });
+    return ok({ eventId, queued: true, generationId: generation.id });
   } catch (error) {
-    return toResponse(error, "api.admin.webhooks.replay");
+    return toResponse(error, "api/admin/webhooks.replay");
   }
 }

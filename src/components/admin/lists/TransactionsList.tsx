@@ -7,6 +7,7 @@ import Link from "next/link";
 import { TRANSACTION_LABELS } from "@/lib/dashboard/credits";
 import { TableEmptyState } from "../Primitives";
 import { formatCredits, formatDateTime } from "@/lib/dashboard/format";
+import { byDate, byNumber, byText, comparators, withinWindow, type ListSpec } from "@/lib/admin/list";
 
 /**
  * The transactions list, as a client component.
@@ -59,10 +60,11 @@ export function TransactionsList({ query }: { query: Query<Page<AdminCreditTrans
           ]}
           sortOptions={[
             { value: "newest", label: "Newest first" },
-            { value: "oldest", label: "Oldest first" },
+            { value: "oldest", label: "Oldest first", direction: "asc" },
             { value: "amount", label: "Largest movement" },
           ]}
           defaultSort="newest"
+          spec={SPEC}
           columns={columns}
           empty={
             <TableEmptyState
@@ -181,3 +183,22 @@ const columns: DataTableColumn<AdminCreditTransaction>[] = [
       ),
   },
 ];
+
+const SPEC: ListSpec<AdminCreditTransaction> = {
+  searchText: (row) =>
+    `${row.userEmail} ${row.description} ${row.reason ?? ""} ${row.idempotencyKey ?? ""} ${row.actorName ?? ""}`,
+  matches: (row, filters) => {
+    if (filters.kind && row.kind !== filters.kind) return false;
+    if (filters.actor === "system" && row.actorName !== null) return false;
+    if (filters.actor === "admin" && row.actorName === null) return false;
+    if (filters.window && !withinWindow(row.createdAt, filters.window)) return false;
+    return true;
+  },
+  compare: comparators<AdminCreditTransaction>({
+    newest: byDate((row) => row.createdAt),
+    oldest: byDate((row) => row.createdAt),
+    when: byDate((row) => row.createdAt),
+    amount: byNumber((row) => Math.abs(row.amount)),
+    kind: byText((row) => row.kind),
+  }),
+};

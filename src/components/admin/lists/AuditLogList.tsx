@@ -5,6 +5,7 @@ import type { DataTableColumn } from "../DataTable";
 import type { Query, Page, AuditLogEntry } from "@/lib/admin/types";
 import { TableEmptyState } from "../Primitives";
 import { formatDateTime } from "@/lib/dashboard/format";
+import { byDate, byText, comparators, withinWindow, type ListSpec } from "@/lib/admin/list";
 
 /**
  * The audit entries list, as a client component.
@@ -63,9 +64,10 @@ export function AuditLogList({ query }: { query: Query<Page<AuditLogEntry>> }) {
           ]}
           sortOptions={[
             { value: "newest", label: "Newest first" },
-            { value: "oldest", label: "Oldest first" },
+            { value: "oldest", label: "Oldest first", direction: "asc" },
           ]}
           defaultSort="newest"
+          spec={SPEC}
           columns={columns}
           empty={
             <TableEmptyState
@@ -101,7 +103,9 @@ const columns: DataTableColumn<AuditLogEntry>[] = [
     render: (row) => (
       <span>
         <span className="block text-body">{row.actorName}</span>
-        <span className="block text-sm text-muted">{row.actorRole}</span>
+        <span className="block text-sm text-muted">
+          {row.actorRole ?? "role not recorded"}
+        </span>
       </span>
     ),
   },
@@ -165,3 +169,46 @@ const columns: DataTableColumn<AuditLogEntry>[] = [
       ),
   },
 ];
+
+/** Which part of the business an audit action belongs to. */
+const ACTION_CATEGORY: Record<string, string> = {
+  suspend_user: "user",
+  reactivate_user: "user",
+  add_admin_note: "user",
+  grant_credits: "credit",
+  adjust_credits: "credit",
+  record_refund: "payment",
+  retry_generation: "processing",
+  reconcile_generation: "processing",
+  delete_asset: "processing",
+  replay_webhook: "processing",
+  update_showcase_item: "content",
+  update_testimonial: "content",
+  update_brand_logo: "content",
+  update_setting: "setting",
+  grant_role: "role",
+  revoke_role: "role",
+};
+
+/** An action that failed part-way is filed under the action it attempted. */
+function actionCategory(action: string): string | null {
+  return ACTION_CATEGORY[action.replace(/_(failed|incomplete)$/, "")] ?? null;
+}
+
+const SPEC: ListSpec<AuditLogEntry> = {
+  searchText: (row) =>
+    `${row.actorName} ${row.action} ${row.targetType} ${row.targetId} ${row.targetLabel ?? ""} ${row.reason ?? ""}`,
+  matches: (row, filters) => {
+    if (filters.action && actionCategory(row.action) !== filters.action) return false;
+    if (filters.actor && row.actorRole !== filters.actor) return false;
+    if (filters.window && !withinWindow(row.createdAt, filters.window)) return false;
+    return true;
+  },
+  compare: comparators<AuditLogEntry>({
+    newest: byDate((row) => row.createdAt),
+    oldest: byDate((row) => row.createdAt),
+    when: byDate((row) => row.createdAt),
+    action: byText((row) => row.action),
+    actor: byText((row) => row.actorName),
+  }),
+};

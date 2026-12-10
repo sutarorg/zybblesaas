@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { ChevronDown, ChevronRight, ChevronLeft } from "@/components/ui/Icons";
@@ -230,9 +231,9 @@ export function DataTable<T>({
                             )}
                           >
                             {href && index === 0 ? (
-                              <a href={href} className="zy-link min-h-6">
+                              <Link href={href} className="zy-link min-h-6">
                                 {column.render(row)}
-                              </a>
+                              </Link>
                             ) : (
                               column.render(row)
                             )}

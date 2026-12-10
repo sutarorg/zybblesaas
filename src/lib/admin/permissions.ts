@@ -5,10 +5,11 @@ import type { AdminRole } from "./types";
  *
  * Two hard rules run through this file:
  *
- * 1. **This is the interface contract, not the security boundary.** Phase 6
- *    must enforce every permission below in Server Actions and in row-level
- *    security. Hiding a button is ergonomics; it is not access control. The
- *    UI is the *third* layer, after the API and the database.
+ * 1. **This is the interface contract, and the server checks it.** Every
+ *    API route and every read runs `requirePermission` against this list
+ *    before it does anything, and an unknown permission is denied. Hiding a
+ *    button is ergonomics; it is not access control. The UI is the *third*
+ *    layer, after the API and the database.
  * 2. **Roles are named after jobs, not scopes.** "Finance operator" is a
  *    thing a person can be trusted to explain; "billing:write:org_scope" is
  *    not. A role whose name does not describe its work gets over-granted
@@ -304,6 +305,14 @@ export const PERMISSIONS: PermissionGroup[] = [
         label: "View contact submissions",
         sensitive: true,
         detail: "Includes names and email addresses of people who wrote in.",
+        roles: ["owner", "support"],
+      },
+      {
+        id: "contact:manage",
+        label: "Mark a contact submission as read",
+        sensitive: false,
+        detail:
+          "Records that a message has been dealt with, or puts it back as unread. Audited, and reversible.",
         roles: ["owner", "support"],
       },
       {

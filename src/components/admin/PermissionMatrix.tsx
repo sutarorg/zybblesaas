@@ -40,9 +40,11 @@ import {
  *  3. **Sensitive actions** — who could do the dangerous things? The short
  *     list a reviewer needs before signing anything off.
  *
- * This is a description of the model, not its enforcement. Phase 6 must
- * check every permission here in the Server Actions and in row-level
- * security. Rendering a tick in this table grants nothing.
+ * This table is a description of the model, and the model is what the server
+ * checks: every API route and every read runs `requirePermission` against
+ * this same list before it does anything. Rendering a tick here still grants
+ * nothing, and withholding a control here withholds nothing either — the
+ * check is on the server, where a request cannot talk its way past it.
  */
 export function PermissionMatrix() {
   const [explainRole, setExplainRole] = useState<AdminRole>("support");
@@ -64,8 +66,8 @@ export function PermissionMatrix() {
     <div className="flex flex-col gap-5">
       <GovernanceGate
         satisfied={false}
-        title="This screen describes the model — it does not enforce it"
-        pendingText="Server-side authorization, role verification and row-level security are not connected in this build. Hiding a control is ergonomics, not access control. Treat every permission listed here as though it were available to everyone until the backend enforces it."
+        title="This screen cannot change who holds a role"
+        pendingText="Every permission listed here is enforced on the server: each API route and each read checks it before it runs, and the role is read from the database on every request. What is missing is a way to grant or revoke a role from this panel — admin_roles is changed in the database directly, so a grant is only as good as the change management around it."
         satisfiedText=""
       />
 

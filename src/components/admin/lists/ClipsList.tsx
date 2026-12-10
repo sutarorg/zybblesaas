@@ -5,6 +5,7 @@ import type { DataTableColumn } from "../DataTable";
 import type { Query, Page, AdminClip } from "@/lib/admin/types";
 import { StatusPill, TableEmptyState } from "../Primitives";
 import { formatBytes, formatDateTime, formatDuration } from "@/lib/dashboard/format";
+import { byDate, byNumber, byText, comparators, type ListSpec } from "@/lib/admin/list";
 
 /**
  * The clips list, as a client component.
@@ -35,15 +36,6 @@ export function ClipsList({ query }: { query: Query<Page<AdminClip>> }) {
               ],
             },
             {
-              id: "review",
-              label: "Review",
-              options: [
-                { value: "all", label: "Any review state" },
-                { value: "flagged", label: "Flagged for review" },
-                { value: "clear", label: "Not flagged" },
-              ],
-            },
-            {
               id: "aspect",
               label: "Aspect ratio",
               options: [
@@ -57,16 +49,17 @@ export function ClipsList({ query }: { query: Query<Page<AdminClip>> }) {
           ]}
           sortOptions={[
             { value: "newest", label: "Newest first" },
-            { value: "oldest", label: "Oldest first" },
+            { value: "oldest", label: "Oldest first", direction: "asc" },
             { value: "duration", label: "Longest first" },
             { value: "size", label: "Largest file" },
           ]}
           defaultSort="newest"
+          spec={SPEC}
           columns={columns}
           empty={
             <TableEmptyState
               title="No clip assets recorded."
-              description="A row appears for every clip the provider renders. With no processing or storage service connected there are no assets to inspect."
+              description="A row appears for every clip the provider renders."
             />
           }
         />
@@ -146,16 +139,6 @@ const columns: DataTableColumn<AdminClip>[] = [
     sortable: true,
   },
   {
-    key: "review",
-    header: "Review",
-    render: (row) =>
-      row.flagged ? (
-        <StatusPill tone="warning">{row.flagReason ?? "Flagged"}</StatusPill>
-      ) : (
-        <span className="text-muted">—</span>
-      ),
-  },
-  {
     key: "created",
     header: "Created",
     align: "right",
@@ -164,3 +147,21 @@ const columns: DataTableColumn<AdminClip>[] = [
     sortable: true,
   },
 ];
+
+const SPEC: ListSpec<AdminClip> = {
+  searchText: (row) => `${row.title} ${row.userEmail} ${row.storageKey ?? ""}`,
+  matches: (row, filters) => {
+    if (filters.asset && row.assetStatus !== filters.asset) return false;
+    if (filters.aspect && row.aspect !== filters.aspect) return false;
+    return true;
+  },
+  compare: comparators<AdminClip>({
+    newest: byDate((row) => row.createdAt),
+    oldest: byDate((row) => row.createdAt),
+    created: byDate((row) => row.createdAt),
+    duration: byNumber((row) => row.durationSeconds),
+    size: byNumber((row) => row.sizeBytes),
+    shape: byText((row) => row.aspect),
+    copy: byText((row) => row.assetStatus),
+  }),
+};

@@ -20,10 +20,10 @@ type PageProps = { searchParams: SearchParams };
  * `lib/admin/permissions.ts` is marked sensitive so it is reviewed during
  * access review rather than granted in passing.
  *
- * Phase 6 must enforce that permission at the data layer. Rendering this
- * page for someone without it would be a disclosure of names and email
- * addresses, which is exactly the kind of failure a UI-only check does not
- * prevent.
+ * The data layer enforces that permission: the read runs
+ * `requirePermission("contact:view")` before it touches the table, so
+ * someone without it is shown the reason instead of a single name or email
+ * address.
  */
 export default function AdminContactPage({ searchParams }: PageProps) {
   return (

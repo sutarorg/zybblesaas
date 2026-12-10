@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { z } from "zod";
 import {
   adminData,
   applyPreview,
@@ -18,9 +20,9 @@ export const metadata: Metadata = { title: "User" };
 /**
  * Blocking render, matching the other detail routes.
  *
- * Once Phase 6 connects the database this page calls `notFound()` for a
- * customer that does not exist. Streaming the shell first would commit a 200
- * before that check runs, turning a real 404 into a soft one.
+ * The reads run before anything is sent, so `notFound()` below produces a
+ * real 404 for an id that matches no account. Streaming the shell first
+ * would commit a 200 before that check runs, turning it into a soft one.
  */
 export const instant = false;
 
@@ -28,6 +30,9 @@ type Params = { params: Promise<{ userId: string }>; searchParams: Promise<Recor
 
 export default async function AdminUserDetailPage({ params, searchParams }: Params) {
   const { userId } = await params;
+  // An id that is not a uuid cannot name an account, and asking the database
+  // about it would fail rather than answer.
+  if (!z.uuid().safeParse(userId).success) notFound();
   const preview = await previewFrom(searchParams);
 
   const [user, ledger, purchases, notes] = await Promise.all([
@@ -36,6 +41,10 @@ export default async function AdminUserDetailPage({ params, searchParams }: Para
     adminData.userPayments(userId),
     adminData.userNotes(userId),
   ]);
+  // An id that matches no account is a 404, not a page of empty panels. The
+  // development preview override is exempt: its purpose is to show the
+  // empty state.
+  if (!preview && user.state === "empty") notFound();
 
   return (
     <>

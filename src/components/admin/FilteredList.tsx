@@ -3,20 +3,19 @@
 import { useState, type ReactNode } from "react";
 import type { Query } from "@/lib/dashboard/types";
 import type { Page } from "@/lib/admin/types";
+import type { ListSpec } from "@/lib/admin/list";
 import type { DataTableColumn } from "./DataTable";
-import { ListSurface } from "./ListSurface";
+import { ListSurface, type SortOption } from "./ListSurface";
 import type { ToolbarFilter } from "@/components/dashboard/Toolbar";
 
+export type { SortOption } from "./ListSurface";
+
 /**
- * A list page's working state, in one place.
+ * A list with search, filters and sort state wired to it.
  *
- * Search text, the filter selections, the sort key and the page number all
- * live here so each page declares *what* it filters on and nothing else.
- * Ten list pages with ten copies of the same state is how two of them end up
- * behaving differently for no reason.
- *
- * Changing a filter resets to page 1. Landing on page 7 of a filter that now
- * returns 3 rows is a small thing that makes a table feel broken.
+ * The state lives here; `ListSurface` applies it to the rows through the
+ * list's `spec`, which says what is searchable, what each filter means and
+ * how each sort key orders two rows.
  */
 export function FilteredList<T>({
   caption,
@@ -27,6 +26,7 @@ export function FilteredList<T>({
   filterConfig = [],
   sortOptions = [],
   defaultSort,
+  spec,
   noun,
   empty,
   rowHref,
@@ -39,9 +39,14 @@ export function FilteredList<T>({
   query: Query<Page<T>>;
   rowKey: (row: T) => string;
   searchPlaceholder?: string;
-  filterConfig?: Array<{ id: string; label: string; options: Array<{ value: string; label: string }> }>;
-  sortOptions?: Array<{ value: string; label: string }>;
+  filterConfig?: Array<{
+    id: string;
+    label: string;
+    options: Array<{ value: string; label: string }>;
+  }>;
+  sortOptions?: SortOption[];
   defaultSort?: string;
+  spec: ListSpec<T>;
   noun: string;
   empty: ReactNode;
   rowHref?: (row: T) => string | null;
@@ -50,11 +55,9 @@ export function FilteredList<T>({
   toolbarExtra?: ReactNode;
 }) {
   const [search, setSearch] = useState("");
-  const [sortValue, setSortValue] = useState(defaultSort ?? sortOptions[0]?.value ?? "");
   const [values, setValues] = useState<Record<string, string>>(() =>
     Object.fromEntries(filterConfig.map((filter) => [filter.id, "all"])),
   );
-
   const filters: ToolbarFilter[] = filterConfig.map((filter) => ({
     id: filter.id,
     label: filter.label,
@@ -64,7 +67,6 @@ export function FilteredList<T>({
       setValues((current) => ({ ...current, [filter.id]: value }));
     },
   }));
-
   return (
     <ListSurface
       caption={caption}
@@ -72,6 +74,7 @@ export function FilteredList<T>({
       query={query}
       rowKey={rowKey}
       noun={noun}
+      spec={spec}
       search={
         searchPlaceholder
           ? {
@@ -84,11 +87,7 @@ export function FilteredList<T>({
       filters={filters}
       sort={
         sortOptions.length > 0
-          ? {
-              options: sortOptions,
-              value: sortValue,
-              onChange: setSortValue,
-            }
+          ? { options: sortOptions, initial: defaultSort ?? sortOptions[0]?.value }
           : undefined
       }
       rowHref={rowHref}
