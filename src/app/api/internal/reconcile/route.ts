@@ -4,6 +4,7 @@ import { serverEnv } from "@/lib/env";
 import { fail, ok, toResponse } from "@/lib/api/respond";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { reclaimStaleTasks, enqueue } from "@/lib/queue/tasks";
+import { kickWorker } from "@/lib/queue/kick";
 
 /**
  * Reconciliation sweep.
@@ -62,22 +63,32 @@ export async function POST(request: Request) {
     summary.reclaimedTasks = await reclaimStaleTasks();
 
     // ── generations that never reached a terminal state ────────────────
-    // Anything submitted more than 30 minutes ago and still in flight is
-    // either slow or missed its webhook. Either way a poll is the answer.
+    // A job the provider accepted more than 30 minutes ago and that is still
+    // waiting on it is either slow or missed its webhook. Either way a poll
+    // is the answer.
+    //
+    // Only jobs the provider has are polled: a job that was never sent has
+    // nothing to poll, and its own submit task is what sends it. "copying"
+    // is left out too — the provider is done with those, and the files are
+    // being copied by tasks that are already queued.
     const cutoff = new Date(Date.now() - 30 * 60_000).toISOString();
     const { data: stale } = await db
       .from("generations")
       .select("id, idempotency_key")
-      .in("status", ["queued", "processing", "copying"])
+      .in("status", ["queued", "processing"])
       .lt("submitted_at", cutoff)
-      .is("provider_job_id", null)
+      .not("provider_job_id", "is", null)
       .limit(50);
 
+    // One sweep task per job per hour. A fixed key would queue exactly one
+    // poll for the life of the job, and a job whose first poll failed three
+    // times would never be looked at again.
+    const hour = new Date().toISOString().slice(0, 13);
     for (const generation of stale ?? []) {
       await enqueue({
         type: "generation.reconcile",
         payload: { generationId: generation.id },
-        idempotencyKey: `${generation.idempotency_key}:reconcile-sweep`,
+        idempotencyKey: `${generation.idempotency_key}:reconcile-sweep:${hour}`,
         maxAttempts: 3,
       });
       summary.staleGenerations += 1;
@@ -118,6 +129,10 @@ export async function POST(request: Request) {
       });
       summary.orphanedOrders += 1;
     }
+
+    // Anything the sweep queued runs now, after this response, instead of
+    // waiting for the next scheduled visit.
+    kickWorker("internal.reconcile");
 
     return ok({
       ranAt: new Date().toISOString(),

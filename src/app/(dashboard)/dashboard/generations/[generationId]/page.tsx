@@ -5,6 +5,8 @@ import {
   resolvePreviewState,
 } from "@/lib/dashboard/data";
 import { GenerationDetail } from "@/components/dashboard/detail/GenerationDetail";
+import { IN_FLIGHT_STATUSES } from "@/lib/dashboard/types";
+import { kickWorker } from "@/lib/queue/kick";
 
 export const metadata: Metadata = { title: "Generation" };
 
@@ -28,6 +30,17 @@ export default async function GenerationPage({
     dashboardData.clips({ generationId }),
     dashboardData.credits(),
   ]);
+
+  // A job that is still moving is the one thing this page can push along.
+  // The page refreshes itself while the job is in flight, and every render
+  // drains the queue once more, so work that outlasted the last kick — a
+  // long copy, a task waiting on another — does not wait for the schedule.
+  if (
+    generation.state === "ready" &&
+    IN_FLIGHT_STATUSES.includes(generation.data.status)
+  ) {
+    kickWorker("generation.page");
+  }
 
   return (
     <GenerationDetail

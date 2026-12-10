@@ -1338,14 +1338,36 @@ export async function reconcileGeneration(generationId: string): Promise<void> {
   const db = supabase();
   const { data: generation } = await db
     .from("generations")
-    .select("provider_job_id, status")
+    .select(
+      "id, user_id, idempotency_key, credits_reserved, source_video_id, provider_job_id, status",
+    )
     .eq("id", generationId)
     .maybeSingle();
 
   if (!generation?.provider_job_id) return;
   if (generation.status === "completed" || generation.status === "failed") return;
 
-  const job = await getJob(generation.provider_job_id);
+  let job: ProviderJob;
+  try {
+    job = await getJob(generation.provider_job_id);
+  } catch (error) {
+    if (error instanceof ClipSdkError && error.status === 404) {
+      // The provider has no record of the job: it expired before it
+      // finished, or it is gone. No result will ever arrive, so the job ends
+      // here and the reservation goes back rather than sitting in
+      // "processing" for ever with the customer's credits held.
+      await handleFailure(generation, {
+        // Zybble's own code, not the provider's: the customer is told the
+        // job ran past the processing window, which is what a missing job
+        // means here.
+        code: "JOB_EXPIRED",
+        message: error.message,
+        key: `${generation.idempotency_key}:lost`,
+      });
+      return;
+    }
+    throw error;
+  }
 
   if (job.status === "succeeded") {
     await recordProviderResult(generation.provider_job_id, "succeeded", job);
@@ -1358,10 +1380,14 @@ export async function reconcileGeneration(generationId: string): Promise<void> {
 
   // Still running. Queue another look; the provider allows 12 hours before a
   // job expires.
+  //
+  // The key is the ten-minute window rather than the instant, so several
+  // tasks watching the same job — the safety net from submission, the
+  // sweep's, a retry — queue one next look between them instead of one each.
   await enqueue({
     type: "generation.reconcile",
     payload: { generationId },
-    idempotencyKey: `reconcile:${generationId}:${Date.now()}`,
+    idempotencyKey: `reconcile:${generationId}:${Math.floor(Date.now() / 600_000)}`,
     runAt: new Date(Date.now() + 10 * 60_000),
     maxAttempts: 8,
   });

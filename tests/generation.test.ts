@@ -1053,3 +1053,99 @@ describe("settling a generation", () => {
     expect(enqueue).not.toHaveBeenCalled();
   });
 });
+
+describe("reconciling a job the provider was given", () => {
+  /** A job the provider has accepted and is still working on. */
+  function inFlight(overrides: Row = {}) {
+    db = makeDb(
+      seed({ status: "processing", provider_job_id: "job_1", ...overrides }),
+    );
+  }
+
+  it("ends the job and gives the credits back when the provider no longer has it", async () => {
+    const { reconcileGeneration } = await import("@/lib/generation/orchestrator");
+    const { getJob } = await import("@/lib/clipsdk/client");
+    inFlight();
+    vi.mocked(getJob).mockRejectedValue(
+      new ClipSdkError("JOB_NOT_FOUND", "No such job.", 404),
+    );
+
+    await reconcileGeneration(GENERATION);
+
+    const generation = db.tables.generations[0];
+    expect(generation.status).toBe("failed");
+    expect(generation.provider_error_code).toBe("JOB_EXPIRED");
+    // Nothing was produced, so nothing is charged and the hold is released.
+    expect(generation.financially_settled).toBe(true);
+    expect(releaseCredits).toHaveBeenCalledWith(
+      expect.objectContaining({ generationId: GENERATION, amount: 14 }),
+    );
+    // The customer is told, and nothing is queued to look again.
+    expect(enqueue.mock.calls.map(([task]) => task.type)).toEqual(["email.send"]);
+  });
+
+  it("lets any other provider failure be retried by the queue", async () => {
+    const { reconcileGeneration } = await import("@/lib/generation/orchestrator");
+    const { getJob } = await import("@/lib/clipsdk/client");
+    inFlight();
+    vi.mocked(getJob).mockRejectedValue(
+      new ClipSdkError("INTERNAL", "Something broke.", 500),
+    );
+
+    await expect(reconcileGeneration(GENERATION)).rejects.toBeInstanceOf(ClipSdkError);
+
+    expect(db.tables.generations[0].status).toBe("processing");
+    expect(releaseCredits).not.toHaveBeenCalled();
+  });
+
+  it("queues one more look for a job that is still running, keyed to the window", async () => {
+    const { reconcileGeneration } = await import("@/lib/generation/orchestrator");
+    const { getJob } = await import("@/lib/clipsdk/client");
+    inFlight();
+    vi.mocked(getJob).mockResolvedValue({ id: "job_1", status: "running" } as never);
+
+    await reconcileGeneration(GENERATION);
+    await reconcileGeneration(GENERATION);
+
+    const looks = enqueue.mock.calls.map(([task]) => task);
+    expect(looks).toHaveLength(2);
+    expect(looks[0]).toMatchObject({
+      type: "generation.reconcile",
+      payload: { generationId: GENERATION },
+      maxAttempts: 8,
+    });
+    // Two looks in the same ten minutes queue the same task, so several
+    // watchers — the safety net, the sweep, a retry — make one next look.
+    expect(looks[0].idempotencyKey).toBe(looks[1].idempotencyKey);
+    expect(looks[0].idempotencyKey).toMatch(
+      new RegExp(`^reconcile:${GENERATION}:\\d+$`),
+    );
+    expect(looks[0].runAt.getTime() - Date.now()).toBeGreaterThan(9 * 60_000);
+    // A job that is still running is not failed and not charged.
+    expect(db.tables.generations[0].status).toBe("processing");
+    expect(releaseCredits).not.toHaveBeenCalled();
+  });
+
+  it("leaves a job that never reached the provider alone", async () => {
+    const { reconcileGeneration } = await import("@/lib/generation/orchestrator");
+    const { getJob } = await import("@/lib/clipsdk/client");
+    db = makeDb(seed({ status: "pending", provider_job_id: null }));
+
+    await reconcileGeneration(GENERATION);
+
+    expect(getJob).not.toHaveBeenCalled();
+    expect(enqueue).not.toHaveBeenCalled();
+    expect(releaseCredits).not.toHaveBeenCalled();
+  });
+
+  it("leaves a job that has already finished alone", async () => {
+    const { reconcileGeneration } = await import("@/lib/generation/orchestrator");
+    const { getJob } = await import("@/lib/clipsdk/client");
+    inFlight({ status: "completed" });
+
+    await reconcileGeneration(GENERATION);
+
+    expect(getJob).not.toHaveBeenCalled();
+    expect(enqueue).not.toHaveBeenCalled();
+  });
+});

@@ -18,6 +18,12 @@
 # `CRON_SECRET` must exist as a repository secret — Settings → Secrets and
 # variables → Actions → New repository secret — with the same value as the
 # Vercel variable of that name. Without it every run fails with 401.
+#
+# This schedule is the backstop. The app drains the queue itself after a
+# request has queued work, so a job finishes while the customer is watching
+# it; what is left behind when nobody is looking is what this is for. GitHub
+# has been creating scheduled runs hours late or not at all, so do not treat
+# a quiet Actions tab as a healthy queue — see DEPLOYMENT.md, section 7.5.
 
 name: Queue worker
 

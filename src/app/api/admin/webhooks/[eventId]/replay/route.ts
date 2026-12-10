@@ -5,6 +5,7 @@ import { fail, ok, parseBody, toResponse } from "@/lib/api/respond";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { logServerError } from "@/lib/api/log";
 import { recordAudit } from "@/lib/admin/audit";
+import { kickWorker } from "@/lib/queue/kick";
 
 
 const schema = z.object({
@@ -77,6 +78,9 @@ export async function POST(
       },
       idempotencyKey: `replay:${eventId}:${crypto.randomUUID()}`,
     });
+
+    // Queued, so it is replayed now, after this response.
+    kickWorker("admin.webhooks.replay");
 
     return ok({ eventId, queued: true });
   } catch (error) {

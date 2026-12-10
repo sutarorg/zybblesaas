@@ -21,6 +21,7 @@ import {
   type SourceCharacteristics,
 } from "@/lib/clipsdk/billing";
 import { startGeneration } from "@/lib/generation/orchestrator";
+import { kickWorker } from "@/lib/queue/kick";
 import { generationParamsSchema } from "@/lib/dashboard/clipsdk";
 
 /**
@@ -166,6 +167,10 @@ export async function POST(request: Request) {
         started.reason,
       );
     }
+
+    // The job is queued. Send it to the provider now, after this response,
+    // rather than waiting for the scheduled worker.
+    kickWorker("generations.create");
 
     return created({
       generationId: started.generationId,

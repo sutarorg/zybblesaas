@@ -13,6 +13,11 @@
 # `CRON_SECRET` must exist as a repository secret — Settings → Secrets and
 # variables → Actions → New repository secret — with the same value as the
 # Vercel variable of that name. Without it every run fails with 401.
+#
+# GitHub has been creating scheduled runs hours late or not at all, so this
+# sweep cannot be the only thing that recovers stranded work. The app drains
+# the queue itself after a request has queued work; this is what recovers
+# what is left behind. See DEPLOYMENT.md, section 7.5.
 
 name: Reconciliation sweep
 

@@ -302,3 +302,18 @@ export const STAGE_ORDER: GenerationStatus[] = [
   "copying",
   "completed",
 ];
+
+/**
+ * Statuses a job can still move on from.
+ *
+ * The generation page refreshes itself and drains the queue while the job is
+ * in one of these, and stops when it is not. The list lives here so the page
+ * and the component that renders it cannot disagree about what "in flight"
+ * means.
+ */
+export const IN_FLIGHT_STATUSES: readonly GenerationStatus[] = [
+  "pending",
+  "queued",
+  "processing",
+  "copying",
+];

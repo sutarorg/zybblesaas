@@ -639,9 +639,12 @@ function mapGeneration(row: JoinedGeneration): Generation {
             row.provider_error_code,
             "This job did not complete. Nothing was charged.",
           ),
+          // A job the provider lost or timed out is not the customer's
+          // fault and runs again from the same file.
           retryable:
             row.provider_error_code === "TIMEOUT" ||
-            row.provider_error_code === "INTERNAL",
+            row.provider_error_code === "INTERNAL" ||
+            row.provider_error_code === "JOB_EXPIRED",
         }
       : null,
     timeline: timelineFor(row),

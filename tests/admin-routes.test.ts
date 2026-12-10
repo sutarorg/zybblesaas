@@ -56,6 +56,8 @@ const h = vi.hoisted(() => {
     deletePrivateObject: vi.fn(),
     enqueue: vi.fn(),
     reconcileGeneration: vi.fn(),
+    /** `after()` from `next/server`: the routes that queue work schedule a drain on it. */
+    after: vi.fn(),
   };
 
   /**
@@ -178,7 +180,7 @@ const h = vi.hoisted(() => {
   return { state, makeDb };
 });
 
-vi.mock("next/server", () => ({ connection: async () => {} }));
+vi.mock("next/server", () => ({ connection: async () => {}, after: h.state.after }));
 
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
@@ -212,6 +214,7 @@ vi.mock("@/lib/generation/orchestrator", () => ({
 
 vi.mock("@/lib/api/log", () => ({
   logServerError: () => "TEST-REF",
+  logServerWarning: () => "TEST-REF",
   newReference: () => "TEST-REF",
 }));
 
