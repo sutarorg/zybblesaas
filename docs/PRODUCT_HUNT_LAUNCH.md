@@ -187,7 +187,7 @@ Product Hunt's own checklist starts with "Product works in production, signup in
 2. **Payments.** `/api/checkout` answers 503 `not_configured` until `DODO_PRODUCT_STARTER`, `DODO_PRODUCT_CREATOR` and `DODO_PRODUCT_STUDIO` are set, and go-live needs `DODO_PAYMENTS_ENVIRONMENT=live_mode` with live keys (DEPLOYMENT.md, sections 4.6 and 4.7).
 3. **Migration `0020_credit_accounts_select_own.sql`.** Until it is applied, a user's credit balance is invisible to them (DEPLOYMENT.md, section 1.7).
 4. **Contact form.** Send a test message through `/contact` and confirm it reaches the inbox.
-5. **"Start Creating Free".** The hero button and the closing call to action both say this and link to `/pricing`. The site's comparison copy says there is no trial. Product Hunt visitors will arrive expecting something free. Either the button or the pricing has to change before launch.
+5. **"Start Creating Free".** The hero button and the closing call to action both say this and link to `/signup` (or `/dashboard` for a visitor who is already signed in). The site's comparison copy says there is no trial. Product Hunt visitors will arrive expecting something free. Either the button or the pricing has to change before launch.
 6. **Background worker.** The queue is drained by the app itself after a request queues work, and by the GitHub Actions schedule as a backstop. Confirm in production that a job reaches "Completed" without anyone running the workflow by hand.
 7. **Gallery, video and first comment** are in place.
 

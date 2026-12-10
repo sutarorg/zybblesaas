@@ -364,7 +364,7 @@ function PasswordPanel({
           setting
             ? access.kind === "known" && access.googleLinked
               ? access.ambiguous
-                ? "This account signs in with Google and Zybble has no password recorded for it. Add one and you can sign in with your email address too. If you set a password before and this page does not know about it, use the reset link below instead."
+                ? "You use Google to sign in. Set a password to also log in with your email. Already have one? Use the reset link below."
                 : "This account signs in with Google and has no password on record. Add one and you can sign in with your email address too."
               : "This account has no password on record. Add one to sign in with your email address."
             : "Choose something long. Length protects an account far more than mixed symbols do."
