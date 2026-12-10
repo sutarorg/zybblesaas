@@ -108,9 +108,13 @@ describe("Set password — an account with no password on record", () => {
     expect(screen.getByRole("button", { name: "Set password" })).toBeTruthy();
   });
 
-  it("says the account signs in with Google", () => {
+  it("says the account uses Google to sign in", () => {
     show(ready(GOOGLE_ONLY));
-    expect(screen.getByText(/signs in with Google/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        "You use Google to sign in. Set a password to also log in with your email. Already have one? Use the reset link below.",
+      ),
+    ).toBeTruthy();
   });
 
   it("sends the password and nothing else, then records it", async () => {
