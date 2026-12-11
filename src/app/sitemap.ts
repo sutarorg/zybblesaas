@@ -19,10 +19,11 @@ type Entry = {
 };
 
 const CORE: Entry[] = [
-  // Dated because the home page's title, site name and calls to action changed
-  // on 8 December 2026. `lastModified` is the hint Google uses to decide when
-  // to recrawl, so a stale result is not left standing.
-  { path: "/", priority: 1, changeFrequency: "weekly", lastModified: "2026-12-08" },
+  // Dated because the home page's title, site name, logo and calls to action
+  // changed between 8 and 10 December 2026, the calls to action last.
+  // `lastModified` is the hint Google uses to decide when to recrawl, so a
+  // stale result is not left standing.
+  { path: "/", priority: 1, changeFrequency: "weekly", lastModified: "2026-12-10" },
   { path: "/features", priority: 0.9, changeFrequency: "monthly" },
   { path: "/how-it-works", priority: 0.9, changeFrequency: "monthly" },
   { path: "/examples", priority: 0.8, changeFrequency: "monthly" },
