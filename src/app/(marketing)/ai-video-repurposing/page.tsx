@@ -4,18 +4,22 @@ import { pageMetadata } from "@/lib/seo";
 import { breadcrumbSchema, graph } from "@/lib/schema";
 import { JsonLd } from "@/components/seo/JsonLd";
 import {
-  Callout,
-  CardGrid,
-  CtaBand,
-  DataTable,
-  FaqSection,
-  NumberedSteps,
-  PageHero,
-  RelatedLinks,
-  Section,
-  Tile,
-} from "@/components/pages/kit";
-import { BacklogIllustration } from "@/components/pages/illustrations";
+  Band,
+  ClosingBand,
+  FaqList,
+  Head,
+  NextLinks,
+  Note,
+  PageTitle,
+  Sheet,
+  SpecTable,
+  Standfirst,
+  Steps,
+  Trail,
+} from "@/components/site/primitives";
+import { LongToShortFigure } from "@/components/site/figures-usecases";
+import { ButtonLink } from "@/components/ui/Button";
+import { Eyebrow } from "@/components/ui/Section";
 
 export const metadata: Metadata = pageMetadata({
   title: "AI Video Repurposing Tool for Long Videos",
@@ -25,6 +29,21 @@ export const metadata: Metadata = pageMetadata({
     "AI video repurposing, AI video repurposing software, long form video repurposing, automatic video clipping",
   path: "/ai-video-repurposing",
 });
+
+const NOT_THREE_THINGS = [
+  {
+    title: "It is not a new video",
+    body: "Nothing is invented. Every clip is a passage from the recording you uploaded, with a new frame and captions. The words are the words that were spoken.",
+  },
+  {
+    title: "It is not a highlight reel",
+    body: "A highlight reel needs the whole video to make sense. A repurposed clip does not: it is chosen because it survives being lifted out of context.",
+  },
+  {
+    title: "It is not posting",
+    body: "Zybble produces the files. What you publish, where, and when stays with you — which is the part that needs a human anyway.",
+  },
+];
 
 const MANUAL_VS = {
   caption: "The same job, done by hand and done by Zybble",
@@ -104,6 +123,24 @@ const POOR_SOURCES = [
   },
 ];
 
+const ECONOMICS = [
+  {
+    value: "60",
+    label: "credits for a one-hour recording",
+    body: "Whether you ask for three clips or twenty, as long as the clips add up to no more than an hour. The Starter pack covers one hour and forty minutes.",
+  },
+  {
+    value: "0",
+    label: "credits for a failed job",
+    body: "A job that fails, is cancelled, or returns no clips releases the whole reservation back to your balance.",
+  },
+  {
+    value: "1",
+    label: "pass over the recording",
+    body: "You do not pay per clip, per ratio or per download. A second aspect ratio is a second job, because it is a second pass.",
+  },
+];
+
 const FAQ = [
   {
     question: "Is repurposing the same as editing?",
@@ -177,165 +214,205 @@ export default function AiVideoRepurposingPage() {
         ])}
       />
 
-      <PageHero
-        crumb={[
-          { label: "Home", href: "/" },
-          { label: "AI video repurposing" },
-        ]}
-        eyebrow="AI video repurposing"
-        title="The recording is finished."
-        accent="The clips are not."
-        lede="Repurposing means taking one long video and cutting the parts that stand on their own into short, captioned clips. Done by hand it is a second full day of work. This page explains what Zybble automates, what it leaves to you, and what kind of recording makes it worthwhile."
-        actions={[
-          { label: "See how it works", href: "/how-it-works" },
-          { label: "See the packs", href: "/pricing" },
-        ]}
-        aside={<BacklogIllustration />}
-      />
-
-      <Section
-        eyebrow="The idea"
-        title="One recording,"
-        accent="several short videos."
-        lede="A long video is written for one audience on one occasion. The same material contains a dozen smaller pieces, each of which could be a complete short video for a different person on a different day."
-      >
-        <div className="grid gap-4 lg:grid-cols-3 lg:gap-5">
-          <Tile>
-            <h3 className="text-xl text-ink">It is not a new video</h3>
-            <p className="mt-2.5 text-base leading-relaxed text-body">
-              Nothing is invented. Every clip is a passage from the recording you
-              uploaded, with a new frame and captions. The words are the words
-              that were spoken.
-            </p>
-          </Tile>
-          <Tile>
-            <h3 className="text-xl text-ink">It is not a highlight reel</h3>
-            <p className="mt-2.5 text-base leading-relaxed text-body">
-              A highlight reel needs the whole video to make sense. A repurposed
-              clip does not: it is chosen because it survives being lifted out of
-              context.
-            </p>
-          </Tile>
-          <Tile>
-            <h3 className="text-xl text-ink">It is not posting</h3>
-            <p className="mt-2.5 text-base leading-relaxed text-body">
-              Zybble produces the files. What you publish, where, and when stays
-              with you — which is the part that needs a human anyway.
-            </p>
-          </Tile>
+      {/* ---- Opening ---- */}
+      <Band as="header" pad="tight" className="pt-8 sm:pt-12 lg:pt-16">
+        <Trail
+          items={[{ label: "Home", href: "/" }, { label: "AI video repurposing" }]}
+        />
+        <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-center lg:gap-16">
+          <div>
+            <Eyebrow>AI video repurposing</Eyebrow>
+            <PageTitle
+              lead="The recording is finished."
+              trail="The clips are not."
+              className="mt-5"
+            />
+            <Standfirst className="mt-6">
+              Repurposing means taking one long video and cutting the parts
+              that stand on their own into short, captioned clips. Done by hand
+              it is a second full day of work. This page explains what Zybble
+              automates, what it leaves to you, and what kind of recording
+              makes it worthwhile.
+            </Standfirst>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <ButtonLink href="/how-it-works" size="lg" withArrow>
+                See how it works
+              </ButtonLink>
+              <ButtonLink href="/pricing" variant="secondary" size="lg">
+                See the packs
+              </ButtonLink>
+            </div>
+          </div>
+          <div className="mx-auto w-full max-w-[30rem] lg:max-w-none">
+            <LongToShortFigure />
+          </div>
         </div>
-      </Section>
+      </Band>
 
-      <Section
-        eyebrow="By hand vs by tool"
-        title="The same job,"
-        accent="six steps either way."
-        lede="Nothing in the left-hand column is creative. That is why it is the part a tool can take."
-      >
-        <DataTable caption={MANUAL_VS.caption} columns={MANUAL_VS.columns} rows={MANUAL_VS.rows} />
-        <Callout title="What stays manual" className="mt-6">
-          <p>
-            Deciding whether a clip is good, writing a caption for the post,
-            choosing a thumbnail, and publishing. Those four need someone who
-            knows the audience. Zybble does not try to guess them.
-          </p>
-        </Callout>
-      </Section>
+      {/* ---- The idea ---- */}
+      <Band tone="surface">
+        <Head
+          kicker="The idea"
+          title="One recording, several short videos."
+          lede="A long video is written for one audience on one occasion. The same material contains a dozen smaller pieces, each of which could be a complete short video for a different person on a different day."
+        />
+        <ul className="mt-10 grid gap-8 border-t border-line pt-8 lg:mt-14 lg:grid-cols-3 lg:gap-12">
+          {NOT_THREE_THINGS.map((item) => (
+            <li key={item.title}>
+              <h3 className="text-xl font-semibold text-ink">{item.title}</h3>
+              <p className="mt-2 text-base leading-relaxed text-body">{item.body}</p>
+            </li>
+          ))}
+        </ul>
+      </Band>
 
-      <Section
-        eyebrow="Workflow"
-        title="Six habits"
-        accent="that make repurposing pay."
-        lede="None of them require a new tool. They are the difference between a folder of clips and a publishing rhythm."
-      >
-        <NumberedSteps items={WORKFLOW} />
-      </Section>
+      {/* ---- By hand vs by tool ---- */}
+      <Band tone="canvas">
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,0.7fr)] lg:items-end lg:gap-16">
+          <Head
+            kicker="By hand vs by tool"
+            title="The same job, six steps either way."
+            lede="Nothing in the “By hand” column is creative. That is why it is the part a tool can take."
+          />
+          <Note label="What stays manual">
+            <p>
+              Deciding whether a clip is good, writing a caption for the post,
+              choosing a thumbnail, and publishing. Those four need someone who
+              knows the audience. Zybble does not try to guess them.
+            </p>
+          </Note>
+        </div>
+        <SpecTable
+          className="mt-10 lg:mt-14"
+          caption={MANUAL_VS.caption}
+          columns={MANUAL_VS.columns}
+          rows={MANUAL_VS.rows}
+        />
+      </Band>
 
-      <Section
-        eyebrow="Source material"
-        title="What repurposes well,"
-        accent="and what does not."
-        lede="The tool reads speech, so the recording's character decides the result more than any setting."
-      >
-        <div className="grid gap-4 lg:grid-cols-2 lg:gap-5">
-          <Tile>
-            <h3 className="text-xl text-ink">Good sources</h3>
-            <div className="mt-4 flex flex-col gap-4">
+      {/* ---- Workflow ---- */}
+      <Band tone="surface">
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] lg:items-start lg:gap-16">
+          <div className="lg:sticky lg:top-28">
+            <Eyebrow>Workflow</Eyebrow>
+            <h2 className="text-feature mt-4 text-ink">
+              Six habits that make repurposing pay.
+            </h2>
+            <p className="text-copy mt-4 text-body">
+              None of them require a new tool. They are the difference between
+              a folder of clips and a publishing rhythm.
+            </p>
+          </div>
+          <Steps
+            items={WORKFLOW.map((item) => (
+              <>
+                <h3 className="text-xl font-semibold text-ink">{item.title}</h3>
+                <p className="mt-2 max-w-measure text-base leading-relaxed text-body">
+                  {item.body}
+                </p>
+              </>
+            ))}
+          />
+        </div>
+      </Band>
+
+      {/* ---- Source material ---- */}
+      <Band tone="canvas">
+        <Head
+          kicker="Source material"
+          title="What repurposes well, and what does not."
+          lede="The tool reads speech, so the recording's character decides the result more than any setting."
+        />
+        <div className="mt-10 grid gap-10 lg:mt-14 lg:grid-cols-2 lg:gap-16">
+          <section aria-labelledby="good-sources">
+            <h3 id="good-sources" className="text-xl font-semibold text-ink">
+              Good sources
+            </h3>
+            <dl className="mt-4 border-t border-line">
               {GOOD_SOURCES.map((item) => (
-                <div key={item.title}>
-                  <h4 className="text-base font-semibold text-ink">{item.title}</h4>
-                  <p className="mt-1 text-base leading-relaxed text-body">{item.body}</p>
+                <div key={item.title} className="border-b border-line py-4">
+                  <dt className="text-base font-semibold text-ink">{item.title}</dt>
+                  <dd className="mt-1 text-base leading-relaxed text-body">
+                    {item.body}
+                  </dd>
                 </div>
               ))}
-            </div>
-          </Tile>
-          <Tile>
-            <h3 className="text-xl text-ink">Poor sources</h3>
-            <div className="mt-4 flex flex-col gap-4">
+            </dl>
+          </section>
+          <section aria-labelledby="poor-sources">
+            <h3 id="poor-sources" className="text-xl font-semibold text-ink">
+              Poor sources
+            </h3>
+            <dl className="mt-4 border-t border-line">
               {POOR_SOURCES.map((item) => (
-                <div key={item.title}>
-                  <h4 className="text-base font-semibold text-ink">{item.title}</h4>
-                  <p className="mt-1 text-base leading-relaxed text-body">{item.body}</p>
+                <div key={item.title} className="border-b border-line py-4">
+                  <dt className="text-base font-semibold text-ink">{item.title}</dt>
+                  <dd className="mt-1 text-base leading-relaxed text-body">
+                    {item.body}
+                  </dd>
                 </div>
               ))}
-            </div>
-          </Tile>
+            </dl>
+          </section>
         </div>
-      </Section>
+      </Band>
 
-      <Section
-        eyebrow="The economics"
-        title="What it costs"
-        accent="to repurpose an hour."
-        lede="One credit for each started minute of the source, or the total minutes of the clips if they come to more."
-      >
-        <CardGrid columns={3}>
-          <Tile>
-            <p className="text-4xl font-semibold tracking-[-0.03em] tabular-nums text-ink">60</p>
-            <p className="mt-2 text-base font-medium text-ink">credits for a one-hour recording</p>
-            <p className="mt-1.5 text-sm leading-relaxed text-body">
-              Whether you ask for three clips or twenty, as long as the clips
-              add up to no more than an hour. The Starter pack covers one hour
-              and forty minutes.
-            </p>
-          </Tile>
-          <Tile>
-            <p className="text-4xl font-semibold tracking-[-0.03em] tabular-nums text-ink">0</p>
-            <p className="mt-2 text-base font-medium text-ink">credits for a failed job</p>
-            <p className="mt-1.5 text-sm leading-relaxed text-body">
-              A job that fails, is cancelled, or returns no clips releases the
-              whole reservation back to your balance.
-            </p>
-          </Tile>
-          <Tile>
-            <p className="text-4xl font-semibold tracking-[-0.03em] tabular-nums text-ink">1</p>
-            <p className="mt-2 text-base font-medium text-ink">pass over the recording</p>
-            <p className="mt-1.5 text-sm leading-relaxed text-body">
-              You do not pay per clip, per ratio or per download. A second
-              aspect ratio is a second job, because it is a second pass.
-            </p>
-          </Tile>
-        </CardGrid>
-        <p className="mt-6 text-base text-body">
-          The{" "}
-          <Link href="/tools/video-repurposing-calculator" className="zy-link">
-            repurposing calculator
-          </Link>{" "}
-          turns a publishing schedule into a credit estimate.
-        </p>
-      </Section>
+      {/* ---- The economics ---- */}
+      <Band tone="surface">
+        <Head
+          kicker="The economics"
+          title="What it costs to repurpose an hour."
+          lede="One credit for each started minute of the source, or the total minutes of the clips if they come to more."
+        />
+        <ul className="mt-10 grid gap-8 border-t border-line pt-8 lg:mt-14 lg:grid-cols-3 lg:gap-12">
+          {ECONOMICS.map((item) => (
+            <li key={item.label}>
+              <p className="text-5xl font-semibold tracking-[-0.03em] tabular-nums text-ink">
+                {item.value}
+              </p>
+              <h3 className="mt-3 text-lg font-medium text-ink">{item.label}</h3>
+              <p className="mt-2 text-base leading-relaxed text-body">{item.body}</p>
+            </li>
+          ))}
+        </ul>
+        <Sheet tone="white" className="mt-12 max-w-[52rem]">
+          <p className="text-copy text-body">
+            The{" "}
+            <Link href="/tools/video-repurposing-calculator" className="zy-link">
+              repurposing calculator
+            </Link>{" "}
+            turns a publishing schedule into a credit estimate.
+          </p>
+        </Sheet>
+      </Band>
 
-      <FaqSection id="faq" title="Questions about repurposing." items={FAQ} />
+      <Band tone="canvas">
+        <FaqList
+          id="faq"
+          title="Questions about repurposing."
+          items={FAQ.map((item) => ({
+            question: item.question,
+            answer: <p>{item.answer}</p>,
+          }))}
+        />
+      </Band>
 
-      <RelatedLinks
-        title="Where to go next"
-        lede="The pages below go deeper on a format, a platform or a kind of team."
-        links={RELATED}
-      />
+      <Band tone="canvas" pad="tight">
+        <NextLinks
+          title="Where to go next"
+          links={RELATED}
+        />
+      </Band>
 
-      <CtaBand
-        title="Start with the recording"
-        accent="you know best."
+      <ClosingBand
+        kicker="Next step"
+        title={
+          <>
+            Start with the recording
+            <br />
+            <span className="font-normal text-white/70">you know best.</span>
+          </>
+        }
         body="Not your best one — the one you can judge. You will know within one job whether the clips are the ones you would have chosen."
         primary={{ label: "See the packs", href: "/pricing" }}
         secondary={{ label: "Read how it works", href: "/how-it-works" }}

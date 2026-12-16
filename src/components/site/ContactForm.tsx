@@ -19,12 +19,13 @@ import { Check } from "@/components/ui/Icons";
  * than showing a success panel.
  */
 
+/** The four kinds of message the page describes, then two that also arrive. */
 const TOPICS = [
   "A job that did not work",
   "Credits or billing",
   "A question about the product",
-  "A bug report",
   "Procurement or security review",
+  "A bug report",
   "Something else",
 ];
 
@@ -106,12 +107,12 @@ export function ContactForm({ initialSubject = "" }: { initialSubject?: string }
 
   if (status === "sent") {
     return (
-      <div className="rounded-tile bg-surface p-7 sm:p-9">
-        <span className="flex size-12 items-center justify-center rounded-card bg-success-soft text-success-ink">
+      <div className="rounded-tile bg-white p-7 ring-1 ring-line sm:p-10">
+        <span className="flex size-12 items-center justify-center rounded-pill bg-success-soft text-success-ink">
           <Check className="size-6" />
         </span>
-        <h3 className="mt-5 text-2xl text-ink">Message sent</h3>
-        <p className="mt-2.5 text-base leading-relaxed text-body">
+        <h3 className="mt-5 text-2xl font-semibold text-ink">Message sent</h3>
+        <p className="mt-2.5 max-w-measure text-base leading-relaxed text-body">
           Thank you. We have your message and will reply to the address you gave.
         </p>
         <Button variant="secondary" size="sm" className="mt-6" onClick={() => setStatus("idle")}>
@@ -122,7 +123,11 @@ export function ContactForm({ initialSubject = "" }: { initialSubject?: string }
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="rounded-tile bg-surface p-6 sm:p-8">
+    <form
+      onSubmit={handleSubmit}
+      noValidate
+      className="rounded-tile bg-white p-6 ring-1 ring-line sm:p-10"
+    >
       {/* Spam trap. Hidden from people and from assistive technology; a bot
           that fills it in has its submission dropped by Web3Forms. */}
       <div className="hidden" aria-hidden="true">
@@ -156,31 +161,28 @@ export function ContactForm({ initialSubject = "" }: { initialSubject?: string }
         />
       </div>
 
-      <fieldset className="mt-5">
+      <fieldset className="mt-6">
         <legend className="text-sm font-medium text-ink">What is it about?</legend>
-        <div className="mt-2.5 flex flex-wrap gap-2">
-          {TOPICS.map((topic) => {
-            const selected = values.subject === topic;
-            return (
-              <button
-                key={topic}
-                type="button"
-                aria-pressed={selected}
-                onClick={() => set("subject")(selected ? "" : topic)}
-                className={
-                  selected
-                    ? "rounded-control bg-violet px-3.5 py-2 text-sm font-medium text-white transition-colors duration-150"
-                    : "rounded-control bg-white px-3.5 py-2 text-sm font-medium text-body transition-colors duration-150 hover:bg-surface-2 hover:text-ink"
-                }
-              >
+        <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
+          {TOPICS.map((topic) => (
+            <label key={topic} className="cursor-pointer">
+              <input
+                type="radio"
+                name="contact-topic"
+                value={topic}
+                checked={values.subject === topic}
+                onChange={() => set("subject")(topic)}
+                className="peer sr-only"
+              />
+              <span className="flex min-h-11 items-center rounded-control bg-surface px-4 text-sm font-medium text-body transition-colors duration-150 hover:bg-surface-2 hover:text-ink peer-checked:bg-violet peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-violet peer-focus-visible:ring-offset-2">
                 {topic}
-              </button>
-            );
-          })}
+              </span>
+            </label>
+          ))}
         </div>
       </fieldset>
 
-      <div className="mt-5">
+      <div className="mt-6">
         <label htmlFor="contact-subject" className="block text-sm font-medium text-ink">
           Subject
         </label>
@@ -192,7 +194,7 @@ export function ContactForm({ initialSubject = "" }: { initialSubject?: string }
           aria-invalid={Boolean(errors.subject)}
           aria-describedby={errors.subject ? "contact-subject-error" : undefined}
           placeholder="A one-line summary, or pick a topic above"
-          className={`mt-2 h-11 w-full rounded-control bg-white px-4 text-base text-ink placeholder:text-muted focus:outline-none ${
+          className={`mt-2 h-12 w-full rounded-control bg-surface px-4 text-base text-ink placeholder:text-muted focus:outline-none ${
             errors.subject ? "ring-2 ring-error/40" : "focus:ring-2 focus:ring-violet/40"
           }`}
         />
@@ -203,7 +205,7 @@ export function ContactForm({ initialSubject = "" }: { initialSubject?: string }
         ) : null}
       </div>
 
-      <div className="mt-5">
+      <div className="mt-6">
         <div className="flex items-baseline justify-between gap-4">
           <label htmlFor="contact-message" className="block text-sm font-medium text-ink">
             Message
@@ -220,7 +222,7 @@ export function ContactForm({ initialSubject = "" }: { initialSubject?: string }
           aria-invalid={Boolean(errors.message)}
           aria-describedby={errors.message ? "contact-message-error" : "contact-message-hint"}
           placeholder="What happened, what you expected, and anything that would help us reproduce it."
-          className={`mt-2 w-full rounded-control bg-white p-4 text-base leading-relaxed text-ink placeholder:text-muted focus:outline-none ${
+          className={`mt-2 w-full rounded-control bg-surface p-4 text-base leading-relaxed text-ink placeholder:text-muted focus:outline-none ${
             errors.message ? "ring-2 ring-error/40" : "focus:ring-2 focus:ring-violet/40"
           }`}
         />
@@ -237,7 +239,7 @@ export function ContactForm({ initialSubject = "" }: { initialSubject?: string }
       </div>
 
       {failure ? (
-        <div role="alert" className="mt-5 rounded-card bg-error-soft px-4 py-3 text-sm text-error-ink">
+        <div role="alert" className="mt-6 rounded-card bg-error-soft px-4 py-3 text-sm text-error-ink">
           <p>{failure}</p>
           <p className="mt-1.5">
             You can also write to{" "}
@@ -249,7 +251,7 @@ export function ContactForm({ initialSubject = "" }: { initialSubject?: string }
         </div>
       ) : null}
 
-      <div className="mt-6 flex flex-wrap items-center gap-3">
+      <div className="mt-7 flex flex-wrap items-center gap-4">
         <Button type="submit" size="lg" disabled={status === "sending"} withArrow>
           {status === "sending" ? "Sending…" : "Send message"}
         </Button>
@@ -289,7 +291,7 @@ function Field({
         onChange={(event) => onChange(event.target.value)}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? `${id}-error` : undefined}
-        className={`mt-2 h-11 w-full rounded-control bg-white px-4 text-base text-ink placeholder:text-muted focus:outline-none ${
+        className={`mt-2 h-12 w-full rounded-control bg-surface px-4 text-base text-ink placeholder:text-muted focus:outline-none ${
           error ? "ring-2 ring-error/40" : "focus:ring-2 focus:ring-violet/40"
         }`}
       />

@@ -4,9 +4,8 @@ import { breadcrumbSchema, graph } from "@/lib/schema";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { SITE } from "@/content/site";
 import type { Block } from "@/content/articles/types";
-import { LegalDocument } from "@/components/pages/LegalDocument";
-import { Tile } from "@/components/pages/kit";
-import { DocumentIllustration } from "@/components/pages/illustrations";
+import { LegalDocument } from "@/components/site/LegalDocument";
+import { Marks, Sheet } from "@/components/site/primitives";
 
 export const metadata: Metadata = pageMetadata({
   title: "ZYBBLE Privacy Policy",
@@ -245,6 +244,18 @@ const BLOCKS: Block[] = [
   },
 ];
 
+const SHORT_VERSION = [
+  "Your uploads are used to make your clips.",
+  "They are not sold and not used to train models for others.",
+  "Zybble never connects to your social accounts.",
+  "You can delete a project and its files.",
+];
+
+const OTHER_DOCUMENTS = [
+  { label: "Terms of Service", href: "/terms" },
+  { label: "Refund Policy", href: "/refund-policy" },
+];
+
 export default function PrivacyPage() {
   return (
     <>
@@ -263,18 +274,13 @@ export default function PrivacyPage() {
         lede="What Zybble collects, why, who processes it, how long it is kept, and how to exercise your rights."
         updated="3 December 2026"
         blocks={BLOCKS}
-        art={<DocumentIllustration />}
-        aside={
-          <Tile>
-            <p className="text-sm font-semibold text-ink">The short version</p>
-            <ul className="mt-3 flex flex-col gap-2 text-sm leading-relaxed text-body">
-              <li>Your uploads are used to make your clips.</li>
-              <li>They are not sold and not used to train models for others.</li>
-              <li>Zybble never connects to your social accounts.</li>
-              <li>You can delete a project and its files.</li>
-            </ul>
-          </Tile>
+        intro={
+          <Sheet tone="surface" className="max-w-[46rem]">
+            <h2 className="text-lg font-semibold text-ink">The short version</h2>
+            <Marks className="mt-4" items={SHORT_VERSION} />
+          </Sheet>
         }
+        related={OTHER_DOCUMENTS}
       />
     </>
   );

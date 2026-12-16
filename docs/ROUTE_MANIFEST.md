@@ -20,8 +20,8 @@ The 39 public pages were rebuilt in December 2026 at the same URLs, with new
 copy and components; five more blog articles and five more comparison pages
 were added on 8 December 2026, which is what takes the public total to 49.
 They share one page kit
-(`src/components/pages/kit.tsx`),
-one set of drawings (`src/components/pages/illustrations.tsx`) and structured
+(`src/components/site/primitives.tsx`),
+one set of drawings (`src/components/site/illustrations.tsx`) and structured
 content in `src/content/pages/` and `src/content/articles/`. The tables below
 describe the pages as they are now.
 
@@ -52,7 +52,7 @@ and not the others is a bug.
 | Route | Title (`<title>`) | Description | Key sections |
 | --- | --- | --- | --- |
 | `/` | `AI Video Repurposing Tool for Short Clips` | Turn podcasts, interviews, webinars and long videos into short clips with AI highlight detection, speaker focused framing and automatic captions. | Hero · sample carousel (`#examples`) · 3-step workflow (`#how-it-works`) · 3 feature panels (`#features`) · testimonials · pricing (`#pricing`) · FAQ (`#faq`) · final CTA |
-| `/features` | `ZYBBLE Features — AI Highlights, Captions and Exports` | Explore AI highlight detection, multiple clip generation, automatic captions, speaker focused framing and flexible video exports in one simple workflow. | Hero · 6 capability tabs (`#capabilities`) · controls table (`#controls`) · what comes back (`#outputs`) · formats (`#formats`) · what it does not do (`#not-doing`) · FAQ · related · CTA |
+| `/features` | `ZYBBLE Features — AI Highlights, Captions and Exports` | Explore AI highlight detection, multiple clip generation, automatic captions, speaker focused framing and flexible video exports in one simple workflow. | Hero · 6 capability tabs (`#capabilities`) · controls table (`#controls`) · what comes back (`#outputs`) · source material (`#formats`) · what it does not do (`#not-doing`) · FAQ · related · CTA |
 | `/how-it-works` | `How ZYBBLE Works — Upload, Generate, Download` | Discover how to upload a long video, let AI find engaging moments and download captioned short clips ready for your preferred social platforms. | Hero · 5-step walkthrough (`#walkthrough`) · what happens while a job runs (`#inside`) · what each stage needs (`#inputs`) · four failure modes (`#failures`) · first-recording checklist (`#checklist`) · FAQ · related · CTA |
 | `/examples` | `ZYBBLE Examples — AI Clips From Long Videos` | Explore examples of AI generated podcast, interview and short video clips with vertical framing and captions created from long form recordings. | Hero · clip anatomy (`#anatomy`) · three worked recordings (`#worked-examples`) · caption styles (`#captions`) · reframe comparison (`#reframe`) · pre-post checklist (`#before-you-post`) · related · CTA |
 | `/pricing` | `AI Video Repurposing Pricing` | Explore affordable one time credit packs for turning long videos into short clips with AI powered highlight detection, captions and video reframing. | Hero · 3 packs (`#packs`) · credit planner (`#planner`) · credit rules (`#credits`) · no subscription (`#no-subscription`) · refund summary (`#refunds`) · FAQ · CTA |

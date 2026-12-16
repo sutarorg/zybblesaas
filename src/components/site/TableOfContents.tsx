@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
-import { ChevronRight } from "@/components/ui/Icons";
+import { ChevronDown } from "@/components/ui/Icons";
 
 /**
  * A table of contents that follows the reader.
@@ -13,15 +13,17 @@ import { ChevronRight } from "@/components/ui/Icons";
  * Two renderings of the same list, because the right one differs by width:
  *   - below `lg` it is a disclosure, closed, so a ten-item list does not push
  *     the article a screen and a half down a phone;
- *   - from `lg` it is the sticky rail beside the text, always open.
+ *   - from `lg` it is the rail beside the text, always open.
  * Only one of the two is ever displayed, so a screen reader sees one list.
  */
 export function TableOfContents({
   items,
   label = "On this page",
+  numbered = false,
 }: {
   items: Array<{ id: string; text: string }>;
   label?: string;
+  numbered?: boolean;
 }) {
   const [activeId, setActiveId] = useState<string | null>(items[0]?.id ?? null);
   const disclosure = useRef<HTMLDetailsElement>(null);
@@ -65,12 +67,16 @@ export function TableOfContents({
           href={`#${item.id}`}
           aria-current={active ? "location" : undefined}
           className={cn(
-            "flex gap-2.5 rounded-control px-2.5 py-2 text-sm leading-snug transition-colors duration-150",
-            active ? "bg-white font-medium text-ink" : "text-body hover:text-ink",
+            "block border-l-2 py-1.5 pl-4 text-sm leading-snug transition-colors duration-150",
+            active
+              ? "border-violet font-medium text-ink"
+              : "border-line text-body hover:border-line-strong hover:text-ink",
           )}
         >
-          <span className="w-4 shrink-0 tabular-nums text-muted">{index + 1}</span>
-          <span>{item.text}</span>
+          {numbered ? (
+            <span className="mr-2 font-mono text-xs text-muted">{index + 1}.</span>
+          ) : null}
+          {item.text}
         </a>
       </li>
     );
@@ -79,26 +85,28 @@ export function TableOfContents({
   return (
     <>
       {/* Phone and tablet: a disclosure. */}
-      <details ref={disclosure} className="group rounded-tile bg-surface lg:hidden">
-        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 px-5 py-3.5 text-base font-semibold text-ink [&::-webkit-details-marker]:hidden">
+      <details ref={disclosure} className="group border-y border-line lg:hidden">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 py-3.5 text-base font-semibold text-ink [&::-webkit-details-marker]:hidden">
           <span>{label}</span>
           <span className="flex items-center gap-2 text-sm font-normal text-muted">
             {items.length} sections
-            <ChevronRight
+            <ChevronDown
               aria-hidden="true"
-              className="size-4 transition-transform duration-200 group-open:rotate-90"
+              className="size-4 transition-transform duration-200 group-open:rotate-180"
             />
           </span>
         </summary>
-        <nav aria-label={label} className="px-3 pb-3" onClick={closeOnPick}>
-          <ol className="flex flex-col gap-1">{entries}</ol>
+        <nav aria-label={label} className="pb-4" onClick={closeOnPick}>
+          <ol className="flex flex-col">{entries}</ol>
         </nav>
       </details>
 
       {/* Desktop: the rail. */}
-      <nav aria-label={label} className="hidden rounded-tile bg-surface p-5 lg:block">
-        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">{label}</p>
-        <ol className="mt-3 flex flex-col gap-1">{entries}</ol>
+      <nav aria-label={label} className="hidden lg:block">
+        <p className="text-xs font-semibold tracking-[0.12em] text-muted uppercase">
+          {label}
+        </p>
+        <ol className="mt-4 flex flex-col">{entries}</ol>
       </nav>
     </>
   );

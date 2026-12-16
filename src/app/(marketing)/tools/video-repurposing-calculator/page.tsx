@@ -2,17 +2,19 @@ import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo";
 import { breadcrumbSchema, graph } from "@/lib/schema";
 import { JsonLd } from "@/components/seo/JsonLd";
-import { RepurposingCalculator } from "@/components/pages/RepurposingCalculator";
+import { RepurposingCalculator } from "@/components/site/RepurposingCalculator";
 import { CREDIT_PACKS, pricePerCredit } from "@/content/pricing";
 import {
-  Callout,
-  CardGrid,
-  CtaBand,
-  DataTable,
-  PageHero,
-  Section,
-  Tile,
-} from "@/components/pages/kit";
+  Band,
+  ClosingBand,
+  Head,
+  Note,
+  PageTitle,
+  SpecTable,
+  Standfirst,
+  Trail,
+} from "@/components/site/primitives";
+import { Eyebrow } from "@/components/ui/Section";
 
 export const metadata: Metadata = pageMetadata({
   title: "Video Repurposing Calculator",
@@ -42,7 +44,7 @@ const RULES = [
   },
   {
     title: "Each recording rounds up separately",
-    body: "Ten five-minute recordings cost 50 credits, not 50 exactly — each is its own job, so each rounds up. For very short recordings, the rounding is most of the cost.",
+    body: "Ten 4.5-minute recordings cost 50 credits, not 45 — each is its own job, so each rounds up. For very short recordings, the rounding is most of the cost.",
   },
   {
     title: "More clips, usually no more cost",
@@ -67,63 +69,106 @@ export default function RepurposingCalculatorPage() {
         ])}
       />
 
-      <PageHero
-        align="center"
-        crumb={[
-          { label: "Home", href: "/" },
-          { label: "Free tools", href: "/tools" },
-          { label: "Video repurposing calculator" },
-        ]}
-        eyebrow="Free tool"
-        title="What will a publishing schedule"
-        accent="actually cost?"
-        lede="Set how many recordings you run a month, how long they are, and how many months you are planning. The calculator works out the credits, the cheapest pack combination and the cost per credit and per clip."
-      />
+      {/* ---- Opening ---- */}
+      <Band as="header" pad="tight" className="pt-8 sm:pt-12 lg:pt-16">
+        <Trail
+          items={[
+            { label: "Home", href: "/" },
+            { label: "Free tools", href: "/tools" },
+            { label: "Video repurposing calculator" },
+          ]}
+        />
+        <div className="mt-8 max-w-[52rem]">
+          <Eyebrow>Free tool</Eyebrow>
+          <PageTitle
+            lead="What will a publishing schedule"
+            trail="actually cost?"
+            className="mt-5"
+          />
+          <Standfirst className="mt-6">
+            Set how many recordings you run a month, how long they are, and how
+            many months you are planning. The calculator works out the credits,
+            the cheapest pack combination and the cost per credit and per clip.
+          </Standfirst>
+        </div>
+      </Band>
 
-      <Section id="calculator" title="Calculate." lede="Everything runs in your browser; nothing is uploaded.">
-        <RepurposingCalculator />
-      </Section>
+      {/* ---- Calculator ---- */}
+      <Band id="calculator" tone="surface">
+        <Head
+          kicker="Calculator"
+          title="Calculate."
+          lede="Everything runs in your browser; nothing is uploaded."
+        />
+        <div className="mt-10 lg:mt-14">
+          <RepurposingCalculator />
+        </div>
+      </Band>
 
-      <Section
-        eyebrow="The packs"
-        title="What a credit costs."
-        lede="Three one-time packs. Every pack includes the complete product."
-      >
-        <DataTable caption={PACK_TABLE.caption} columns={PACK_TABLE.columns} rows={PACK_TABLE.rows} />
-        <Callout title="A failed job costs nothing" className="mt-6">
+      {/* ---- The packs ---- */}
+      <Band tone="canvas">
+        <Head
+          kicker="The packs"
+          title="What a credit costs."
+          lede="Three one-time packs. Every pack includes the complete product."
+        />
+        <SpecTable
+          className="mt-10 max-w-[64rem] lg:mt-14"
+          caption={PACK_TABLE.caption}
+          columns={PACK_TABLE.columns}
+          rows={PACK_TABLE.rows}
+        />
+        <Note label="A failed job costs nothing" className="mt-10 max-w-[52rem]">
           <p>
             A job that fails, is cancelled, or returns no clips releases the
             whole reservation back to your balance. The estimate above is what
             a successful job uses.
           </p>
-        </Callout>
-      </Section>
+        </Note>
+      </Band>
 
-      <Section
-        eyebrow="How the maths works"
-        title="Four rules"
-        accent="behind the estimate."
-        lede="The same arithmetic the app uses, so the number here matches the number there."
-      >
-        <CardGrid columns={2}>
+      {/* ---- Rules ---- */}
+      <Band tone="surface">
+        <Head
+          kicker="How the maths works"
+          title={
+            <>
+              Four rules
+              <br />
+              <span className="font-normal text-body">behind the estimate.</span>
+            </>
+          }
+          lede="The same arithmetic the app uses, so the number here matches the number there."
+        />
+        <ol className="mt-10 grid gap-8 border-t border-line pt-8 sm:grid-cols-2 lg:mt-14 lg:gap-x-12 lg:gap-y-10">
           {RULES.map((rule, index) => (
-            <Tile key={rule.title} className="flex gap-4">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-card bg-white text-base font-semibold tabular-nums text-violet">
+            <li key={rule.title} className="flex gap-4">
+              <span
+                aria-hidden="true"
+                className="text-2xl leading-snug font-semibold tabular-nums text-violet"
+              >
                 {index + 1}
               </span>
               <div>
-                <h3 className="text-xl text-ink">{rule.title}</h3>
-                <p className="mt-2 text-base leading-relaxed text-body">{rule.body}</p>
+                <h3 className="text-xl font-semibold text-ink">{rule.title}</h3>
+                <p className="mt-2 max-w-measure text-base leading-relaxed text-body">
+                  {rule.body}
+                </p>
               </div>
-            </Tile>
+            </li>
           ))}
-        </CardGrid>
-      </Section>
+        </ol>
+      </Band>
 
-      <CtaBand
-        eyebrow="Next"
-        title="The estimate is arithmetic."
-        accent="The clips are the real question."
+      <ClosingBand
+        kicker="Next step"
+        title={
+          <>
+            The estimate is arithmetic.
+            <br />
+            <span className="font-normal text-white/70">The clips are the real question.</span>
+          </>
+        }
         body="Run one recording you know well and see how many of the clips you would have chosen. One credit per started minute, and the balance does not expire."
         primary={{ label: "See the packs", href: "/pricing" }}
         secondary={{ label: "Read the cost guide", href: "/blog/ai-video-repurposing-cost-guide" }}

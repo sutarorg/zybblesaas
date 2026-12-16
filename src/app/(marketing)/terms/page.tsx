@@ -4,9 +4,8 @@ import { breadcrumbSchema, graph } from "@/lib/schema";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { SITE } from "@/content/site";
 import type { Block } from "@/content/articles/types";
-import { LegalDocument } from "@/components/pages/LegalDocument";
-import { Tile } from "@/components/pages/kit";
-import { DocumentIllustration } from "@/components/pages/illustrations";
+import { LegalDocument } from "@/components/site/LegalDocument";
+import { Marks, Sheet } from "@/components/site/primitives";
 
 export const metadata: Metadata = pageMetadata({
   title: "ZYBBLE Terms of Service",
@@ -224,6 +223,18 @@ const BLOCKS: Block[] = [
   },
 ];
 
+const IN_PLAIN_WORDS = [
+  "Your videos stay yours.",
+  "You need the right to use what you upload.",
+  "Review every clip before you post it.",
+  "Credits are bought once and do not expire.",
+];
+
+const OTHER_DOCUMENTS = [
+  { label: "Privacy Policy", href: "/privacy" },
+  { label: "Refund Policy", href: "/refund-policy" },
+];
+
 export default function TermsPage() {
   return (
     <>
@@ -242,18 +253,14 @@ export default function TermsPage() {
         lede="What the service does, what you promise about the content you upload, how credits and payments work, and the limits of what we promise in return."
         updated="3 December 2026"
         blocks={BLOCKS}
-        art={<DocumentIllustration />}
-        aside={
-          <Tile>
-            <p className="text-sm font-semibold text-ink">In plain words</p>
-            <ul className="mt-3 flex flex-col gap-2 text-sm leading-relaxed text-body">
-              <li>Your videos stay yours.</li>
-              <li>You need the right to use what you upload.</li>
-              <li>Review every clip before you post it.</li>
-              <li>Credits are bought once and do not expire.</li>
-            </ul>
-          </Tile>
+        numbered
+        intro={
+          <Sheet tone="surface" className="max-w-[46rem]">
+            <h2 className="text-lg font-semibold text-ink">In plain words</h2>
+            <Marks className="mt-4" items={IN_PLAIN_WORDS} />
+          </Sheet>
         }
+        related={OTHER_DOCUMENTS}
       />
     </>
   );

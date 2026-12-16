@@ -4,24 +4,30 @@ import { pageMetadata } from "@/lib/seo";
 import { breadcrumbSchema, graph } from "@/lib/schema";
 import { JsonLd } from "@/components/seo/JsonLd";
 import {
-  Callout,
-  CheckList,
-  CtaBand,
-  PageHero,
-  RelatedLinks,
-  Section,
-  Tile,
-} from "@/components/pages/kit";
+  ArrowLink,
+  Band,
+  Head,
+  Marks,
+  NextLinks,
+  Note,
+  PageTitle,
+  Sheet,
+  Standfirst,
+  Steps,
+  Trail,
+} from "@/components/site/primitives";
 import {
   CaptionPreview,
   SourceTimeline,
   type Moment,
-} from "@/components/pages/ExamplesInteractive";
-import { ClipCarousel } from "@/components/marketing/ClipCarousel";
+} from "@/components/site/ExamplesInteractive";
 import {
-  ClipAnatomyIllustration,
-  ReframeIllustration,
-} from "@/components/pages/illustrations";
+  ClipAnatomyFigure,
+  ReframeModesFigure,
+} from "@/components/site/figures-examples";
+import { ClipCarousel } from "@/components/marketing/ClipCarousel";
+import { ButtonLink } from "@/components/ui/Button";
+import { Eyebrow } from "@/components/ui/Section";
 
 export const metadata: Metadata = pageMetadata({
   title: "ZYBBLE Examples — AI Clips From Long Videos",
@@ -194,7 +200,7 @@ const RELATED = [
   {
     label: "How it works",
     href: "/how-it-works",
-    description: "The five steps from upload to download, with the screen for each.",
+    description: "The five stages from upload to download, with what happens at each.",
   },
   {
     label: "Podcast clip maker",
@@ -220,62 +226,83 @@ export default function ExamplesPage() {
         ])}
       />
 
-      <PageHero
-        crumb={[
-          { label: "Home", href: "/" },
-          { label: "Examples" },
-        ]}
-        eyebrow="Examples"
-        title="What a finished clip"
-        accent="actually looks like."
-        lede="Not a grid of thumbnails — a walk through which moments get cut from a long recording, why those moments work, and what to check before any of them goes out."
-        actions={[
-          { label: "See how it works", href: "/how-it-works" },
-          { label: "See the packs", href: "/pricing" },
-        ]}
-        aside={<ClipAnatomyIllustration />}
-      />
-
-      <Section
-        id="anatomy"
-        eyebrow="Anatomy"
-        title="Four parts of a clip"
-        accent="that decide whether it is watched."
-        lede="A short clip has almost no room to be vague. These four are where the difference is made."
-      >
-        <div className="grid gap-4 lg:grid-cols-2 lg:gap-5">
-          {ANATOMY.map((part, index) => (
-            <Tile key={part.title} className="flex gap-4">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-card bg-white text-base font-semibold tabular-nums text-violet">
-                {index + 1}
-              </span>
-              <div>
-                <h3 className="text-xl text-ink">{part.title}</h3>
-                <p className="mt-2 text-base leading-relaxed text-body">{part.body}</p>
-              </div>
-            </Tile>
-          ))}
+      {/* ---- Opening: short, because the clips come first ---- */}
+      <Band as="header" pad="tight" className="pt-8 sm:pt-12 lg:pt-16">
+        <Trail items={[{ label: "Home", href: "/" }, { label: "Examples" }]} />
+        <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:items-end lg:gap-16">
+          <div>
+            <Eyebrow>Examples</Eyebrow>
+            <PageTitle
+              lead="What a finished clip"
+              trail="actually looks like."
+              className="mt-5"
+            />
+          </div>
+          <div>
+            <Standfirst>
+              Not a grid of thumbnails — a walk through which moments get cut
+              from a long recording, why those moments work, and what to check
+              before any of them goes out.
+            </Standfirst>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <ButtonLink href="/how-it-works" size="lg" withArrow>
+                See how it works
+              </ButtonLink>
+              <ButtonLink href="/pricing" variant="secondary" size="lg">
+                See the packs
+              </ButtonLink>
+            </div>
+          </div>
         </div>
-      </Section>
+      </Band>
 
-      <Section
-        id="sample-clips"
-        eyebrow="Sample clips"
-        title="Ten finished clips,"
-        accent="straight from the carousel."
-        lede="The same row that runs on the home page: ten clips cut from long recordings, each one captioned and framed vertically. Select a clip to play it."
-      >
-        <ClipCarousel />
-      </Section>
+      {/* ---- The ten clips ---- */}
+      <Band id="sample-clips" tone="canvas" pad="tight" className="pt-2 sm:pt-4">
+        <Head
+          kicker="Sample clips"
+          title="Ten finished clips."
+          lede="Ten clips cut from long recordings, each one captioned and framed vertically. Select a clip to play it."
+        />
+        <div className="mt-8">
+          <ClipCarousel />
+        </div>
+      </Band>
 
-      <Section
-        id="worked-examples"
-        eyebrow="Worked examples"
-        title="Three recordings,"
-        accent="with their moments marked."
-        lede="Select a marked segment to read what it holds. The timestamps are illustrative: they show the shape of a result, not a measurement of one."
-      >
-        <div className="flex flex-col gap-4 lg:gap-5">
+      {/* ---- Four parts of a clip ---- */}
+      <Band id="anatomy" tone="surface">
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] lg:items-center lg:gap-16">
+          <div className="mx-auto w-full max-w-[22rem] rounded-card bg-white p-5">
+            <ClipAnatomyFigure />
+          </div>
+          <div>
+            <Head
+              kicker="Anatomy"
+              title="Four parts of a clip that decide whether it is watched."
+              lede="A short clip has almost no room to be vague. These four are where the difference is made."
+            />
+            <Steps
+              className="mt-8"
+              items={ANATOMY.map((part) => (
+                <>
+                  <h3 className="text-xl font-semibold text-ink">{part.title}</h3>
+                  <p className="mt-2 max-w-measure text-base leading-relaxed text-body">
+                    {part.body}
+                  </p>
+                </>
+              ))}
+            />
+          </div>
+        </div>
+      </Band>
+
+      {/* ---- Three recordings, with their moments ---- */}
+      <Band id="worked-examples" tone="canvas">
+        <Head
+          kicker="Worked examples"
+          title="Three recordings, with their moments marked."
+          lede="Select a marked segment to read what it holds. The timestamps are illustrative: they show the shape of a result, not a measurement of one."
+        />
+        <div className="mt-10 flex flex-col gap-6 lg:mt-14 lg:gap-8">
           <SourceTimeline
             sourceLabel="A podcast episode, one host and one guest"
             sourceLength="42:10"
@@ -292,76 +319,87 @@ export default function ExamplesPage() {
             moments={WEBINAR_MOMENTS}
           />
         </div>
-        <Callout title="What the three have in common" className="mt-6">
+        <Note label="What the three have in common" className="mt-10 max-w-[52rem]">
           <p>
             None of the marked moments is a greeting, a piece of housekeeping or
             a transition. Each one is a complete thought that a stranger could
-            follow. That is the only test worth applying to a clip: does it still
-            make sense to someone who was not in the room?
+            follow. That is the only test worth applying to a clip: does it
+            still make sense to someone who was not in the room?
           </p>
-        </Callout>
-      </Section>
+        </Note>
+      </Band>
 
-      <Section
-        id="captions"
-        eyebrow="Captions"
-        title="Three caption styles,"
-        accent="and when each one fits."
-        lede="Captions are chosen before the job runs and burned into the picture. Pick the style that matches how the speaker talks."
-      >
-        <CaptionPreview />
-      </Section>
+      {/* ---- Captions ---- */}
+      <Band id="captions" tone="surface">
+        <Head
+          kicker="Captions"
+          title="Three caption styles, and when each one fits."
+          lede="Captions are chosen before the job runs and burned into the picture. Pick the style that matches how the speaker talks."
+        />
+        <div className="mt-10 lg:mt-14">
+          <CaptionPreview />
+        </div>
+      </Band>
 
-      <Section
-        id="reframe"
-        eyebrow="Reframing"
-        title="The same moment,"
-        accent="in a different frame."
-        lede="Most long recordings are shot for a wide screen. A vertical clip is a crop of that frame, chosen so the speaker stays the subject."
-      >
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-5">
-          <Tile tone="white">
-            <ReframeIllustration />
-          </Tile>
-          <div className="flex flex-col gap-4">
-            <Tile>
-              <h3 className="text-xl text-ink">When it works</h3>
-              <p className="mt-2.5 text-base leading-relaxed text-body">
-                One speaker who stays roughly in one place, or two speakers
-                sitting close together. The crop has something to follow, so the
-                vertical frame still looks like it was shot that way.
-              </p>
-            </Tile>
-            <Tile>
-              <h3 className="text-xl text-ink">When it does not</h3>
-              <p className="mt-2.5 text-base leading-relaxed text-body">
-                A speaker who walks the room, a wide shot of a panel, or a screen
-                share with a small webcam in the corner. No crop can fix those;
-                run the job at 16:9 instead and keep the original frame.
-              </p>
-            </Tile>
+      {/* ---- Reframing ---- */}
+      <Band id="reframe" tone="canvas">
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-center lg:gap-16">
+          <div className="rounded-tile bg-surface p-5 sm:p-8">
+            <div className="rounded-card bg-white p-4 sm:p-6">
+              <ReframeModesFigure />
+            </div>
+          </div>
+          <div>
+            <Head
+              kicker="Reframing"
+              title="The same moment, in a different frame."
+              lede="Most long recordings are shot for a wide screen. A vertical clip is a crop of that frame, chosen so the speaker stays the subject."
+            />
+            <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-1">
+              <div>
+                <h3 className="text-lg font-semibold text-ink">When it works</h3>
+                <p className="mt-2 text-base leading-relaxed text-body">
+                  One speaker who stays roughly in one place, or two speakers
+                  sitting close together. The crop has something to follow, so
+                  the vertical frame still looks like it was shot that way.
+                </p>
+              </div>
+              <div>
+                <h3 className="text-lg font-semibold text-ink">When it does not</h3>
+                <p className="mt-2 text-base leading-relaxed text-body">
+                  A speaker who walks the room, a wide shot of a panel, or a
+                  screen share with a small webcam in the corner. No crop can
+                  fix those; run the job at 16:9 instead and keep the original
+                  frame.
+                </p>
+              </div>
+            </div>
           </div>
         </div>
-      </Section>
+      </Band>
 
-      <Section
-        id="before-you-post"
-        eyebrow="Before you post"
-        title="Six things to check"
-        accent="on every clip."
-        lede="Zybble does not post for you, so this is the last gate. It takes less than a minute per clip."
-      >
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-5">
-          <Tile>
-            <CheckList items={CHECKS} />
-          </Tile>
-          <Tile tone="violet">
-            <h3 className="text-xl text-ink">If a clip fails the check</h3>
-            <p className="mt-2.5 text-base leading-relaxed text-body">
+      {/* ---- Before you post ---- */}
+      <Band id="before-you-post" tone="surface">
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-start lg:gap-16">
+          <div>
+            <Head
+              kicker="Before you post"
+              title="Six things to check on every clip."
+              lede="Zybble does not post for you, so this is the last gate. It takes less than a minute per clip."
+            />
+            <Sheet tone="white" className="mt-8">
+              <Marks items={CHECKS} />
+            </Sheet>
+          </div>
+          <Sheet tone="tint" className="lg:mt-24">
+            <h3 className="text-xl font-semibold text-ink">
+              If a clip fails the check
+            </h3>
+            <p className="mt-3 text-base leading-relaxed text-body">
               Do not try to rescue it with a different caption. Change the thing
-              that was wrong — the prompt, the length range, the number of clips
-              — and run the job again. A second pass over the same recording
-              costs the same as the first.
+              that was wrong — the prompt, the length range, the number of
+              clips — and run the job again. A second pass over the same
+              recording costs the same as the first.
             </p>
             <p className="mt-4 text-base leading-relaxed text-body">
               The{" "}
@@ -370,19 +408,37 @@ export default function ExamplesPage() {
               </Link>{" "}
               is useful when the problem is length rather than content.
             </p>
-          </Tile>
+          </Sheet>
         </div>
-      </Section>
+      </Band>
 
-      <RelatedLinks links={RELATED} />
+      <Band tone="canvas" pad="tight">
+        <NextLinks links={RELATED} />
+      </Band>
 
-      <CtaBand
-        title="Your recording will"
-        accent="have its own moments."
-        body="The examples above are illustrations. The only way to see what yours contains is to run it: one credit for each started minute of source."
-        primary={{ label: "See the packs", href: "/pricing" }}
-        secondary={{ label: "Read how it works", href: "/how-it-works" }}
-      />
+      <Band tone="ink">
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:items-end lg:gap-16">
+          <div>
+            <Eyebrow tone="onDark">Your turn</Eyebrow>
+            <h2 className="text-section mt-5 text-white">
+              Your recording will have its own moments.
+            </h2>
+            <p className="text-copy mt-5 max-w-[38rem] text-white/75">
+              The examples above are illustrations. The only way to see what
+              yours contains is to run it: one credit for each started minute of
+              source.
+            </p>
+          </div>
+          <div className="flex flex-col items-start gap-3 lg:items-end">
+            <ButtonLink href="/pricing" variant="onDark" size="lg" withArrow>
+              See the packs
+            </ButtonLink>
+            <ArrowLink href="/how-it-works" tone="onDark">
+              Read how it works
+            </ArrowLink>
+          </div>
+        </div>
+      </Band>
     </>
   );
 }

@@ -4,9 +4,8 @@ import { breadcrumbSchema, graph } from "@/lib/schema";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { SITE } from "@/content/site";
 import type { Block } from "@/content/articles/types";
-import { LegalDocument } from "@/components/pages/LegalDocument";
-import { Tile } from "@/components/pages/kit";
-import { DocumentIllustration } from "@/components/pages/illustrations";
+import { LegalDocument } from "@/components/site/LegalDocument";
+import { Sheet } from "@/components/site/primitives";
 
 export const metadata: Metadata = pageMetadata({
   title: "ZYBBLE Refund Policy",
@@ -150,6 +149,11 @@ const BLOCKS: Block[] = [
   },
 ];
 
+const OTHER_DOCUMENTS = [
+  { label: "Terms of Service", href: "/terms" },
+  { label: "Privacy Policy", href: "/privacy" },
+];
+
 export default function RefundPolicyPage() {
   return (
     <>
@@ -168,17 +172,19 @@ export default function RefundPolicyPage() {
         lede="What is not refundable, what is always put right, how to ask, and how your statutory rights apply."
         updated="3 December 2026"
         blocks={BLOCKS}
-        art={<DocumentIllustration />}
-        aside={
-          <Tile>
-            <p className="text-sm font-semibold text-ink">Why no discretionary refunds?</p>
-            <p className="mt-2 text-sm leading-relaxed text-body">
+        intro={
+          <Sheet tone="surface" className="max-w-[46rem]">
+            <h2 className="text-lg font-semibold text-ink">
+              Why no discretionary refunds?
+            </h2>
+            <p className="mt-3 max-w-measure text-base leading-relaxed text-body">
               Credits are delivered at once and are consumed by processing that
               has already happened. The protection that matters is the list of
               things we always put right — and credits that never expire.
             </p>
-          </Tile>
+          </Sheet>
         }
+        related={OTHER_DOCUMENTS}
       />
     </>
   );
