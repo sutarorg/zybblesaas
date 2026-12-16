@@ -2,17 +2,19 @@ import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo";
 import { breadcrumbSchema, graph } from "@/lib/schema";
 import { JsonLd } from "@/components/seo/JsonLd";
-import { AspectRatioCalculator } from "@/components/pages/AspectRatioCalculator";
+import { AspectRatioCalculator } from "@/components/site/AspectRatioCalculator";
 import { ASPECT_RATIOS } from "@/content/platforms";
 import {
-  Callout,
-  CardGrid,
-  CtaBand,
-  DataTable,
-  PageHero,
-  Section,
-  Tile,
-} from "@/components/pages/kit";
+  Band,
+  ClosingBand,
+  Head,
+  Note,
+  PageTitle,
+  SpecTable,
+  Standfirst,
+  Trail,
+} from "@/components/site/primitives";
+import { Eyebrow } from "@/components/ui/Section";
 
 export const metadata: Metadata = pageMetadata({
   title: "Video Aspect Ratio Calculator",
@@ -61,65 +63,115 @@ export default function AspectRatioCalculatorPage() {
         ])}
       />
 
-      <PageHero
-        align="center"
-        crumb={[
-          { label: "Home", href: "/" },
-          { label: "Free tools", href: "/tools" },
-          { label: "Video aspect ratio calculator" },
-        ]}
-        eyebrow="Free tool"
-        title="What does my video become"
-        accent="at this aspect ratio?"
-        lede="Enter the size of your source and choose a target frame. The calculator shows the centre crop, the letterboxed fit, how much of the picture each one keeps, and whether the export size is an upscale."
-      />
+      {/* ---- Opening ---- */}
+      <Band as="header" pad="tight" className="pt-8 sm:pt-12 lg:pt-16">
+        <Trail
+          items={[
+            { label: "Home", href: "/" },
+            { label: "Free tools", href: "/tools" },
+            { label: "Video aspect ratio calculator" },
+          ]}
+        />
+        <div className="mt-8 max-w-[52rem]">
+          <Eyebrow>Free tool</Eyebrow>
+          <PageTitle
+            lead="What does my video become"
+            trail="at this aspect ratio?"
+            className="mt-5"
+          />
+          <Standfirst className="mt-6">
+            Enter the size of your source and choose a target frame. The
+            calculator shows the centre crop, the letterboxed fit, how much of
+            the picture each one keeps, and whether the export size is an
+            upscale.
+          </Standfirst>
+        </div>
+      </Band>
 
-      <Section id="calculator" title="Calculate." lede="Everything runs in your browser; nothing is uploaded.">
-        <AspectRatioCalculator />
-      </Section>
+      {/* ---- Calculator ---- */}
+      <Band id="calculator" tone="surface">
+        <Head
+          kicker="Calculator"
+          title="Calculate."
+          lede="Everything runs in your browser; nothing is uploaded."
+        />
+        <div className="mt-10 lg:mt-14">
+          <AspectRatioCalculator />
+        </div>
+      </Band>
 
-      <Section
-        eyebrow="The four frames"
-        title="Which ratio goes where."
-        lede="All four are real export sizes, not approximations."
-      >
-        <DataTable caption={RATIO_TABLE.caption} columns={RATIO_TABLE.columns} rows={RATIO_TABLE.rows} />
-        <Callout title="One vertical export works on all three short-form platforms" className="mt-6">
+      {/* ---- The four frames ---- */}
+      <Band tone="canvas">
+        <Head
+          kicker="The four frames"
+          title="Which ratio goes where."
+          lede="All four are real export sizes, not approximations."
+        />
+        <SpecTable
+          className="mt-10 max-w-[64rem] lg:mt-14"
+          caption={RATIO_TABLE.caption}
+          columns={RATIO_TABLE.columns}
+          rows={RATIO_TABLE.rows}
+        />
+        <Note
+          label="One vertical export works on all three short-form platforms"
+          className="mt-10 max-w-[52rem]"
+        >
           <p>
             Shorts, Reels and TikTok all use 1080 × 1920. If a clip is under
             three minutes, the same file is valid on all three — the only
             per-platform work is the text you write and the cover you choose.
           </p>
-        </Callout>
-      </Section>
+        </Note>
+      </Band>
 
-      <Section
-        eyebrow="How to choose"
-        title="Four rules"
-        accent="that settle most cases."
-        lede="The calculator gives you the numbers; these decide which number you want."
-      >
-        <CardGrid columns={2}>
+      {/* ---- Rules ---- */}
+      <Band tone="surface">
+        <Head
+          kicker="How to choose"
+          title={
+            <>
+              Four rules
+              <br />
+              <span className="font-normal text-body">that settle most cases.</span>
+            </>
+          }
+          lede="The calculator gives you the numbers; these decide which number you want."
+        />
+        <ol className="mt-10 grid gap-8 border-t border-line pt-8 sm:grid-cols-2 lg:mt-14 lg:gap-x-12 lg:gap-y-10">
           {RULES.map((rule, index) => (
-            <Tile key={rule.title} className="flex gap-4">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-card bg-white text-base font-semibold tabular-nums text-violet">
+            <li key={rule.title} className="flex gap-4">
+              <span
+                aria-hidden="true"
+                className="text-2xl leading-snug font-semibold tabular-nums text-violet"
+              >
                 {index + 1}
               </span>
               <div>
-                <h3 className="text-xl text-ink">{rule.title}</h3>
-                <p className="mt-2 text-base leading-relaxed text-body">{rule.body}</p>
+                <h3 className="text-xl font-semibold text-ink">{rule.title}</h3>
+                <p className="mt-2 max-w-measure text-base leading-relaxed text-body">
+                  {rule.body}
+                </p>
               </div>
-            </Tile>
+            </li>
           ))}
-        </CardGrid>
-      </Section>
+        </ol>
+      </Band>
 
-      <CtaBand
-        eyebrow="Next"
-        title="Check the length too."
-        accent="Then run the recording."
+      <ClosingBand
+        kicker="Next step"
+        title={
+          <>
+            Check the length too.
+            <br />
+            <span className="font-normal text-white/70">Then run the recording.</span>
+          </>
+        }
         body="The clip duration calculator converts a length into seconds and frames and checks it against each platform. After that, the only way to see the frame is to run the job."
-        primary={{ label: "Open the duration calculator", href: "/tools/clip-duration-calculator" }}
+        primary={{
+          label: "Open the duration calculator",
+          href: "/tools/clip-duration-calculator",
+        }}
         secondary={{ label: "See the packs", href: "/pricing" }}
       />
     </>

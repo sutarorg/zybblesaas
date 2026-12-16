@@ -48,7 +48,7 @@ export function ArticleGrid({ articles }: { articles: Article[] }) {
                 "rounded-control px-4 py-2 text-base font-medium transition-colors duration-150",
                 selected
                   ? "bg-violet text-white"
-                  : "bg-surface text-body hover:bg-surface-2 hover:text-ink",
+                  : "bg-white text-body ring-1 ring-line hover:bg-surface-2 hover:text-ink",
               )}
             >
               {name}{" "}
@@ -63,13 +63,11 @@ export function ArticleGrid({ articles }: { articles: Article[] }) {
       {featured ? (
         <Link
           href={`/blog/${featured.slug}`}
-          className="group mt-8 grid gap-6 rounded-tile bg-surface p-6 transition-colors duration-150 hover:bg-surface-2 sm:p-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-center lg:gap-10"
+          className="group mt-8 grid gap-6 rounded-tile bg-white p-6 ring-1 ring-line transition-colors duration-150 hover:bg-surface-2 sm:p-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-center lg:gap-10"
         >
           <div>
-            <span className="inline-flex items-center gap-2 rounded-pill bg-white px-3 py-1 text-xs font-semibold uppercase tracking-[0.06em] text-violet">
-              {featured.category}
-            </span>
-            <h2 className="text-subsection mt-4 text-ink group-hover:text-violet">
+            <p className="text-sm font-semibold text-violet">{featured.category}</p>
+            <h2 className="text-subsection mt-3 text-ink transition-colors duration-150 group-hover:text-violet">
               {featured.title}
             </h2>
             <p className="mt-3 max-w-[46rem] text-base leading-relaxed text-body">
@@ -80,7 +78,7 @@ export function ArticleGrid({ articles }: { articles: Article[] }) {
               {featured.readingMinutes} min read
             </p>
           </div>
-          <div className="rounded-card bg-white p-5">
+          <div className="rounded-card bg-surface p-5">
             <ArticleArt slug={featured.slug} />
           </div>
         </Link>
@@ -92,15 +90,15 @@ export function ArticleGrid({ articles }: { articles: Article[] }) {
             <Link
               key={article.slug}
               href={`/blog/${article.slug}`}
-              className="group flex h-full flex-col rounded-tile bg-surface p-6 transition-colors duration-150 hover:bg-surface-2"
+              className="group flex h-full flex-col rounded-tile bg-white p-6 ring-1 ring-line transition-colors duration-150 hover:bg-surface-2"
             >
-              <div className="rounded-card bg-white p-4">
+              <div className="rounded-card bg-surface p-4">
                 <ArticleArt slug={article.slug} className="max-h-40" />
               </div>
-              <span className="mt-5 text-xs font-semibold uppercase tracking-[0.06em] text-violet">
+              <span className="mt-5 text-sm font-semibold text-violet">
                 {article.category}
               </span>
-              <h3 className="mt-2 text-xl font-semibold leading-snug text-ink group-hover:text-violet">
+              <h3 className="mt-2 text-xl leading-snug font-semibold text-ink transition-colors duration-150 group-hover:text-violet">
                 {article.title}
               </h3>
               <p className="mt-2.5 flex-1 text-base leading-relaxed text-body">

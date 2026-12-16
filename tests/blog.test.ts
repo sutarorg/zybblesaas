@@ -23,7 +23,7 @@ import {
 } from "@/content/articles";
 import type { Block } from "@/content/articles/types";
 import { ARTICLE_META } from "@/content/articles/meta";
-import { ArticleArt } from "@/components/pages/ArticleArt";
+import { ArticleArt } from "@/components/site/ArticleArt";
 import { blogPostingSchema, breadcrumbSchema, graph } from "@/lib/schema";
 import { pageMetadata } from "@/lib/seo";
 import sitemap from "@/app/sitemap";

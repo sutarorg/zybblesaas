@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Block } from "@/content/articles/types";
-import { DataTable } from "./kit";
+import { cn } from "@/lib/cn";
+import { SpecTable } from "./primitives";
 
 /**
  * Renders article and policy blocks.
@@ -40,9 +41,28 @@ function inline(text: string): ReactNode[] {
   });
 }
 
-export function ArticleBody({ blocks }: { blocks: Block[] }) {
+/** A callout whose title says the owner still has to decide something. */
+function isOpenPoint(title: string): boolean {
+  return /^to be confirmed/i.test(title);
+}
+
+export function ArticleBody({
+  blocks,
+  numbered = false,
+}: {
+  blocks: Block[];
+  /** Prefix the h2 headings with their number, as a contract does. */
+  numbered?: boolean;
+}) {
+  // The ordinal of each h2, found by position rather than by counting as we
+  // go, so nothing is reassigned while the blocks are rendered.
+  const headings = blocks.flatMap((block, index) =>
+    block.type === "h2" ? [index] : [],
+  );
+  const sectionNumber = (index: number) => headings.indexOf(index) + 1;
+
   return (
-    <div className="flex flex-col gap-6">
+    <div className="text-[1.0625rem] leading-[1.75] text-body">
       {blocks.map((block, index) => {
         switch (block.type) {
           case "h2":
@@ -50,29 +70,37 @@ export function ArticleBody({ blocks }: { blocks: Block[] }) {
               <h2
                 key={index}
                 id={block.id}
-                className="mt-6 text-subsection text-ink first:mt-0"
+                className="mt-12 scroll-mt-28 text-2xl leading-snug font-semibold tracking-[-0.015em] text-ink first:mt-0 sm:text-[1.75rem]"
               >
+                {numbered ? (
+                  <span className="mr-3 font-mono text-base font-medium text-muted">
+                    {sectionNumber(index)}.
+                  </span>
+                ) : null}
                 {block.text}
               </h2>
             );
           case "h3":
             return (
-              <h3 key={index} className="mt-2 text-xl font-semibold text-ink">
+              <h3 key={index} className="mt-8 text-lg font-semibold text-ink">
                 {block.text}
               </h3>
             );
           case "p":
             return (
-              <p key={index} className="max-w-[38rem] text-lg leading-[1.7] text-body">
+              <p key={index} className="mt-4 max-w-[40rem] first:mt-0">
                 {inline(block.text)}
               </p>
             );
           case "ul":
             return (
-              <ul key={index} className="flex max-w-[38rem] flex-col gap-2.5">
+              <ul key={index} className="mt-4 flex max-w-[40rem] flex-col gap-3">
                 {block.items.map((item) => (
-                  <li key={item} className="flex items-start gap-3 text-lg leading-[1.65] text-body">
-                    <span aria-hidden="true" className="mt-[0.7em] size-1.5 shrink-0 rounded-pill bg-violet" />
+                  <li key={item} className="flex items-start gap-3.5">
+                    <span
+                      aria-hidden="true"
+                      className="mt-[0.85em] h-[2px] w-3 shrink-0 bg-violet"
+                    />
                     <span>{inline(item)}</span>
                   </li>
                 ))}
@@ -80,14 +108,14 @@ export function ArticleBody({ blocks }: { blocks: Block[] }) {
             );
           case "ol":
             return (
-              <ol key={index} className="flex max-w-[38rem] flex-col gap-3">
+              <ol key={index} className="mt-4 flex max-w-[40rem] flex-col gap-3">
                 {block.items.map((item, itemIndex) => (
-                  <li key={item} className="flex items-start gap-3 text-lg leading-[1.65] text-body">
+                  <li key={item} className="flex items-start gap-3.5">
                     <span
                       aria-hidden="true"
-                      className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-pill bg-surface-2 text-xs font-semibold tabular-nums text-body"
+                      className="mt-[0.1em] shrink-0 font-mono text-sm text-muted"
                     >
-                      {itemIndex + 1}
+                      {itemIndex + 1}.
                     </span>
                     <span>{inline(item)}</span>
                   </li>
@@ -95,12 +123,10 @@ export function ArticleBody({ blocks }: { blocks: Block[] }) {
               </ol>
             );
           case "table":
-            // The shared table: a real table from 640px up, one card per row
-            // on a phone, where four columns would otherwise wrap to two words
-            // each.
             return (
-              <DataTable
+              <SpecTable
                 key={index}
+                className="mt-8"
                 caption={block.caption}
                 columns={block.columns}
                 rows={block.rows.map((row) => row.map(inline))}
@@ -108,25 +134,32 @@ export function ArticleBody({ blocks }: { blocks: Block[] }) {
             );
           case "callout":
             return (
-              <aside key={index} className="max-w-[38rem] rounded-tile bg-surface p-6">
-                <p className="text-lg font-semibold text-ink">{block.title}</p>
-                <p className="mt-2 text-base leading-relaxed text-body">{inline(block.text)}</p>
+              <aside
+                key={index}
+                className={cn(
+                  "mt-8 max-w-[40rem] border-l-2 pl-5",
+                  isOpenPoint(block.title) ? "border-warning" : "border-ink",
+                )}
+              >
+                <p className="text-base font-semibold text-ink">{block.title}</p>
+                <p className="mt-2 text-base leading-relaxed">{inline(block.text)}</p>
               </aside>
             );
           case "takeaways":
             return (
               <aside
                 key={index}
-                className="max-w-[38rem] rounded-tile bg-violet-tint p-6"
+                className="mt-8 max-w-[40rem] rounded-card bg-violet-tint p-6"
                 aria-label="Key takeaways"
               >
-                <p className="text-sm font-semibold uppercase tracking-[0.06em] text-violet">
-                  Key takeaways
-                </p>
+                <p className="text-sm font-semibold text-violet">Key takeaways</p>
                 <ul className="mt-3 flex flex-col gap-2.5">
                   {block.items.map((item) => (
                     <li key={item} className="flex items-start gap-3 text-base leading-relaxed text-ink">
-                      <span aria-hidden="true" className="mt-[0.6em] size-1.5 shrink-0 rounded-pill bg-violet" />
+                      <span
+                        aria-hidden="true"
+                        className="mt-[0.7em] size-1.5 shrink-0 rounded-pill bg-violet"
+                      />
                       <span>{inline(item)}</span>
                     </li>
                   ))}

@@ -11,21 +11,24 @@ import {
   competitorBySlug,
 } from "@/content/pages/competitors";
 import { COMPARE_META, compareCopy } from "@/content/pages/compare";
-import { ArticleBody } from "@/components/pages/ArticleBody";
+import { ArticleBody } from "@/components/site/ArticleBody";
 import {
-  Callout,
-  CardGrid,
-  CheckList,
-  CrossList,
-  CtaBand,
-  DataTable,
-  FaqSection,
-  PageHero,
-  Section,
-  Tile,
-} from "@/components/pages/kit";
-import { ScalesIllustration } from "@/components/pages/illustrations";
+  Band,
+  ClosingBand,
+  FaqList,
+  Head,
+  Marks,
+  Note,
+  PageTitle,
+  Sheet,
+  SpecTable,
+  Standfirst,
+  Trail,
+} from "@/components/site/primitives";
+import { SideBySideFigure } from "@/components/site/figures-compare";
+import { ButtonLink } from "@/components/ui/Button";
 import { ChevronRight } from "@/components/ui/Icons";
+import { Eyebrow } from "@/components/ui/Section";
 
 type Params = { slug: string };
 
@@ -81,35 +84,58 @@ export default async function CompareDetailPage({
         ])}
       />
 
-      <PageHero
-        crumb={[
-          { label: "Home", href: "/" },
-          { label: "Compare", href: "/compare" },
-          { label: `${competitor.name} alternative` },
-        ]}
-        eyebrow={`${competitor.name} alternative`}
-        title={`Zybble and ${competitor.name},`}
-        accent="side by side."
-        lede={copy.lede}
-        actions={[
-          { label: "See the plans", href: "#plans" },
-          { label: "See Zybble's packs", href: "/pricing" },
-        ]}
-        aside={<ScalesIllustration />}
-      />
+      {/* ---- Opening ---- */}
+      <Band as="header" pad="tight" className="pt-8 sm:pt-12 lg:pt-16">
+        <Trail
+          items={[
+            { label: "Home", href: "/" },
+            { label: "Compare", href: "/compare" },
+            { label: `${competitor.name} alternative` },
+          ]}
+        />
+        <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-center lg:gap-16">
+          <div>
+            <Eyebrow>{competitor.name} alternative</Eyebrow>
+            <PageTitle
+              lead={`Zybble and ${competitor.name},`}
+              trail="side by side."
+              className="mt-5"
+            />
+            <Standfirst className="mt-6">{copy.lede}</Standfirst>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <ButtonLink href="#plans" size="lg" withArrow>
+                See the plans
+              </ButtonLink>
+              <ButtonLink href="/pricing" variant="secondary" size="lg">
+                See Zybble&rsquo;s packs
+              </ButtonLink>
+            </div>
+          </div>
+          <div className="mx-auto w-full max-w-[30rem] lg:max-w-none">
+            <SideBySideFigure />
+          </div>
+        </div>
+      </Band>
 
-      <Section id="summary" title="The short version." lede={copy.intro}>
-        <div className="grid gap-4 lg:grid-cols-3 lg:gap-5">
+      {/* ---- Summary ---- */}
+      <Band id="summary" tone="surface">
+        <Head kicker="Summary" title="The short version." lede={copy.intro} />
+        <ul className="mt-10 grid gap-4 lg:mt-14 lg:grid-cols-3 lg:gap-5">
           {copy.shortVersion.map((paragraph, index) => (
-            <Tile key={paragraph} tone={index === 2 ? "violet" : "surface"}>
-              <p className="text-sm font-semibold uppercase tracking-[0.06em] text-violet">
+            <Sheet
+              as="li"
+              key={paragraph}
+              tone={index === 2 ? "tint" : "white"}
+              className="flex flex-col"
+            >
+              <p className="text-sm font-semibold text-violet">
                 {index === 0 ? competitor.name : index === 1 ? "Zybble" : "The choice"}
               </p>
               <p className="mt-3 text-base leading-relaxed text-body">{paragraph}</p>
-            </Tile>
+            </Sheet>
           ))}
-        </div>
-        <p className="mt-6 text-sm text-muted">
+        </ul>
+        <p className="mt-8 max-w-[52rem] text-sm leading-relaxed text-muted">
           Figures on this page were read from{" "}
           <a
             href={competitor.pricingUrl}
@@ -117,138 +143,172 @@ export default async function CompareDetailPage({
             rel="noreferrer"
             target="_blank"
           >
-            {competitor.name}’s pricing page
+            {competitor.name}&rsquo;s pricing page
           </a>{" "}
           and{" "}
           <Link href="/pricing" className="zy-link">
-            Zybble’s pricing page
+            Zybble&rsquo;s pricing page
           </Link>{" "}
-          on {competitor.verifiedOn}. US list prices; they change without notice.
+          {`on ${competitor.verifiedOn}. US list prices; they change without notice.`}
         </p>
-      </Section>
+      </Band>
 
-      <Section
-        id="plans"
-        eyebrow="Plans"
-        title={`What ${competitor.name} charges,`}
-        accent="and what Zybble charges."
-        lede="The same table for both, in the same units, so the rows line up."
-      >
-        <div className="grid gap-4 lg:grid-cols-2 lg:gap-5">
-          <div>
-            <h3 className="text-xl text-ink">{competitor.name}</h3>
-            <p className="mt-1.5 text-base leading-relaxed text-body">
+      {/* ---- Plans ---- */}
+      <Band id="plans" tone="canvas">
+        <Head
+          kicker="Plans"
+          title={
+            <>
+              What {competitor.name} charges,
+              <br />
+              <span className="font-normal text-body">and what Zybble charges.</span>
+            </>
+          }
+          lede="The same table for both, in the same units, so the rows line up."
+        />
+        <div className="mt-10 grid gap-10 lg:mt-14 lg:grid-cols-2 lg:gap-12">
+          <section aria-labelledby="plans-competitor">
+            <h3 id="plans-competitor" className="text-2xl font-semibold text-ink">
+              {competitor.name}
+            </h3>
+            <p className="mt-2 max-w-measure text-base leading-relaxed text-body">
               {competitor.billingModel}
             </p>
-            <DataTable
-              className="mt-4"
+            <SpecTable
+              className="mt-6"
               caption={`${competitor.name} plans`}
               columns={["Plan", "Price", "Includes"]}
               rows={competitor.plans.map((plan) => [
                 plan.name,
-                plan.price,
+                // A price is a fact to scan, so it keeps a column of its own
+                // even when the notes beside it are long.
+                <span key={plan.name} className="block sm:min-w-[9.5rem]">
+                  {plan.price}
+                </span>,
                 <span key={plan.name}>
                   {plan.includes}
-                  {plan.notes ? <span className="mt-1 block text-sm text-muted">{plan.notes}</span> : null}
+                  {plan.notes ? (
+                    <span className="mt-1 block text-sm leading-relaxed text-muted">
+                      {plan.notes}
+                    </span>
+                  ) : null}
                 </span>,
               ])}
             />
-            <p className="mt-4 rounded-card bg-surface p-4 text-sm leading-relaxed text-body">
-              <strong className="font-semibold text-ink">What a unit buys. </strong>
-              {competitor.billingUnit}
-            </p>
-          </div>
+            <Sheet tone="surface" pad={false} className="mt-6 p-5">
+              <p className="text-sm font-semibold text-ink">What a unit buys</p>
+              <p className="mt-2 text-base leading-relaxed text-body">
+                {competitor.billingUnit}
+              </p>
+            </Sheet>
+          </section>
 
-          <div>
-            <h3 className="text-xl text-ink">Zybble</h3>
-            <p className="mt-1.5 text-base leading-relaxed text-body">{ZYBBLE.billingModel}</p>
-            <DataTable
-              className="mt-4"
+          <section aria-labelledby="plans-zybble">
+            <h3 id="plans-zybble" className="text-2xl font-semibold text-ink">
+              Zybble
+            </h3>
+            <p className="mt-2 max-w-measure text-base leading-relaxed text-body">
+              {ZYBBLE.billingModel}
+            </p>
+            <SpecTable
+              className="mt-6"
               caption="Zybble credit packs"
               columns={["Pack", "Price", "Includes"]}
-              rows={ZYBBLE.plans.map((plan) => [plan.name, plan.price, plan.includes])}
+              rows={ZYBBLE.plans.map((plan) => [
+                plan.name,
+                <span key={plan.name} className="block sm:min-w-[9.5rem]">
+                  {plan.price}
+                </span>,
+                plan.includes,
+              ])}
             />
-            <p className="mt-4 rounded-card bg-surface p-4 text-sm leading-relaxed text-body">
-              <strong className="font-semibold text-ink">What a unit buys. </strong>
-              {ZYBBLE.billingUnit}
-            </p>
-          </div>
+            <Sheet tone="surface" pad={false} className="mt-6 p-5">
+              <p className="text-sm font-semibold text-ink">What a unit buys</p>
+              <p className="mt-2 text-base leading-relaxed text-body">
+                {ZYBBLE.billingUnit}
+              </p>
+            </Sheet>
+          </section>
         </div>
 
-        <div className="mt-6 grid gap-4 lg:grid-cols-2 lg:gap-5">
-          <Tile>
-            <h3 className="text-xl text-ink">What {competitor.name} includes</h3>
-            <CheckList items={competitor.included} className="mt-4" />
-          </Tile>
-          <Tile>
-            <h3 className="text-xl text-ink">What Zybble includes — and does not</h3>
-            <CheckList items={ZYBBLE.included} className="mt-4" />
-            <p className="mt-5 text-sm font-semibold uppercase tracking-[0.06em] text-muted">
-              Not included
-            </p>
-            <CrossList items={ZYBBLE.notIncluded} className="mt-3" />
-          </Tile>
-        </div>
-      </Section>
-
-      <Section
-        eyebrow="The choice"
-        title={`When ${competitor.name} is the better choice,`}
-        accent="and when Zybble is."
-        lede="Both lists are real. Pick the one that describes your situation."
-      >
-        <div className="grid gap-4 lg:grid-cols-2 lg:gap-5">
-          <Tile>
-            <h3 className="text-xl text-ink">Choose {competitor.name} when</h3>
-            <CheckList items={copy.whenAlternative} className="mt-4" />
-          </Tile>
-          <Tile tone="violet">
-            <h3 className="text-xl text-ink">Choose Zybble when</h3>
-            <CheckList items={copy.whenZybble} className="mt-4" />
-          </Tile>
-        </div>
-        <Callout title="The differences, in one list" className="mt-6">
-          <ul className="flex flex-col gap-2">
-            {competitor.differs.map((difference) => (
-              <li key={difference} className="flex items-start gap-3">
-                <span aria-hidden="true" className="mt-2 size-1.5 shrink-0 rounded-pill bg-violet" />
-                <span>{difference}</span>
-              </li>
-            ))}
-          </ul>
-        </Callout>
-      </Section>
-
-      <Section
-        id="deep-dive"
-        eyebrow="Closer look"
-        title={copy.deepDiveTitle}
-        lede="One aspect of the comparison that is easy to miss on a pricing page."
-      >
-        <ArticleBody blocks={copy.deepDive} />
-      </Section>
-
-      <Section
-        eyebrow="Caveats"
-        title={`Things to check on ${competitor.name}’s`}
-        accent="own site."
-        lede="Read from the vendor's pages on the date shown. Where something was unclear, it is said here rather than smoothed over."
-      >
-        <Tile>
-          <ul className="flex flex-col gap-3">
-            {competitor.caveats.map((caveat) => (
-              <li key={caveat} className="flex items-start gap-3 text-base leading-relaxed text-body">
-                <span aria-hidden="true" className="mt-2 size-1.5 shrink-0 rounded-pill bg-violet" />
-                <span>{caveat}</span>
-              </li>
-            ))}
-          </ul>
-
-          <div className="mt-6 border-t border-line pt-5">
-            <h3 className="text-sm font-semibold uppercase tracking-[0.06em] text-muted">
-              Sources
+        <div className="mt-12 grid gap-4 lg:grid-cols-2 lg:gap-5">
+          <Sheet tone="surface">
+            <h3 className="text-xl font-semibold text-ink">
+              What {competitor.name} includes
             </h3>
-            <ul className="mt-3 flex flex-col gap-2 text-sm leading-relaxed text-body">
+            <Marks items={competitor.included} className="mt-5" />
+          </Sheet>
+          <Sheet tone="tint">
+            <h3 className="text-xl font-semibold text-ink">
+              What Zybble includes — and does not
+            </h3>
+            <Marks items={ZYBBLE.included} className="mt-5" />
+            <p className="mt-6 text-sm font-semibold text-muted">Not included</p>
+            <Marks items={ZYBBLE.notIncluded} tone="cross" className="mt-3" />
+          </Sheet>
+        </div>
+      </Band>
+
+      {/* ---- The choice ---- */}
+      <Band id="choice" tone="surface">
+        <Head
+          kicker="The choice"
+          title={
+            <>
+              When {competitor.name} is the better choice,
+              <br />
+              <span className="font-normal text-body">and when Zybble is.</span>
+            </>
+          }
+          lede="Both lists are real. Pick the one that describes your situation."
+        />
+        <div className="mt-10 grid gap-4 lg:mt-14 lg:grid-cols-2 lg:gap-5">
+          <Sheet tone="white">
+            <h3 className="text-xl font-semibold text-ink">
+              Choose {competitor.name} when
+            </h3>
+            <Marks items={copy.whenAlternative} className="mt-5" />
+          </Sheet>
+          <Sheet tone="tint">
+            <h3 className="text-xl font-semibold text-ink">Choose Zybble when</h3>
+            <Marks items={copy.whenZybble} className="mt-5" />
+          </Sheet>
+        </div>
+        <Note label="The differences, in one list" className="mt-10 max-w-[52rem]">
+          <Marks items={competitor.differs} tone="dot" className="mt-1" />
+        </Note>
+      </Band>
+
+      {/* ---- Deep dive ---- */}
+      <Band id="deep-dive" tone="canvas">
+        <Head
+          kicker="Closer look"
+          title={copy.deepDiveTitle}
+          lede="One aspect of the comparison that is easy to miss on a pricing page."
+        />
+        <div className="mt-10 lg:mt-14">
+          <ArticleBody blocks={copy.deepDive} />
+        </div>
+      </Band>
+
+      {/* ---- Caveats ---- */}
+      <Band tone="surface">
+        <Head
+          kicker="Caveats"
+          title={
+            <>
+              Things to check on {competitor.name}&rsquo;s
+              <br />
+              <span className="font-normal text-body">own site.</span>
+            </>
+          }
+          lede="Read from the vendor's pages on the date shown. Where something was unclear, it is said here rather than smoothed over."
+        />
+        <Sheet tone="white" className="mt-10 max-w-[64rem] lg:mt-14">
+          <Marks items={competitor.caveats} tone="dot" />
+          <div className="mt-8 border-t border-line pt-6">
+            <h3 className="text-sm font-semibold text-muted">Sources</h3>
+            <ul className="mt-3 flex flex-col gap-2 text-base leading-relaxed text-body">
               <li>
                 <a
                   href={competitor.pricingUrl}
@@ -268,50 +328,66 @@ export default async function CompareDetailPage({
               ))}
             </ul>
           </div>
-        </Tile>
-      </Section>
+        </Sheet>
+      </Band>
 
-      <FaqSection id="faq" title="Questions about this comparison." items={copy.faqs} />
+      <Band tone="canvas" pad="tight">
+        <FaqList
+          id="faq"
+          title="Questions about this comparison."
+          items={copy.faqs.map((item) => ({
+            question: item.question,
+            answer: <p>{item.answer}</p>,
+          }))}
+        />
+      </Band>
 
-      <Section
-        eyebrow="Other comparisons"
-        title="The rest of the field."
-        tight
-      >
-        <CardGrid columns={3}>
+      {/* ---- Other comparisons ---- */}
+      <Band tone="canvas" pad="tight">
+        <Head kicker="Other comparisons" title="The rest of the field." />
+        <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {others.map((other) => (
+            <li key={other.slug}>
+              <Link
+                href={`/compare/${other.slug}`}
+                className="group flex h-full flex-col rounded-tile bg-surface p-6 transition-colors duration-150 hover:bg-surface-2"
+              >
+                <span className="flex items-center gap-1.5 text-lg font-semibold text-ink transition-colors duration-150 group-hover:text-violet">
+                  {other.name} alternative
+                  <ChevronRight className="size-4 text-muted transition-transform duration-200 group-hover:translate-x-0.5" />
+                </span>
+                <span className="mt-2 text-base leading-relaxed text-body">
+                  {other.positioning}
+                </span>
+              </Link>
+            </li>
+          ))}
+          <li>
             <Link
-              key={other.slug}
-              href={`/compare/${other.slug}`}
-              className="group flex h-full flex-col rounded-tile bg-surface p-6 transition-colors duration-150 hover:bg-surface-2"
+              href="/compare"
+              className="group flex h-full flex-col rounded-tile bg-violet-tint p-6 transition-colors duration-150 hover:bg-violet-light"
             >
-              <span className="flex items-center gap-1.5 text-lg font-semibold text-ink group-hover:text-violet">
-                {other.name} alternative
+              <span className="flex items-center gap-1.5 text-lg font-semibold text-ink transition-colors duration-150 group-hover:text-violet">
+                All {COMPARISON_TOOL_COUNT_WORD}, side by side
                 <ChevronRight className="size-4 text-muted transition-transform duration-200 group-hover:translate-x-0.5" />
               </span>
               <span className="mt-2 text-base leading-relaxed text-body">
-                {other.positioning}
+                The full comparison table, and how to run a fair test of your own.
               </span>
             </Link>
-          ))}
-          <Link
-            href="/compare"
-            className="group flex h-full flex-col rounded-tile bg-surface p-6 transition-colors duration-150 hover:bg-surface-2"
-          >
-            <span className="flex items-center gap-1.5 text-lg font-semibold text-ink group-hover:text-violet">
-              All {COMPARISON_TOOL_COUNT_WORD}, side by side
-              <ChevronRight className="size-4 text-muted transition-transform duration-200 group-hover:translate-x-0.5" />
-            </span>
-            <span className="mt-2 text-base leading-relaxed text-body">
-              The full comparison table, and how to run a fair test of your own.
-            </span>
-          </Link>
-        </CardGrid>
-      </Section>
+          </li>
+        </ul>
+      </Band>
 
-      <CtaBand
-        title="Try the one"
-        accent="that sounds like you."
+      <ClosingBand
+        kicker="Next step"
+        title={
+          <>
+            Try the one
+            <br />
+            <span className="font-normal text-white/70">that sounds like you.</span>
+          </>
+        }
         body="If the left-hand list sounded like your situation, start there. If it did not, run one recording through Zybble and count the clips you would have chosen."
         primary={{ label: "See Zybble's packs", href: "/pricing" }}
         secondary={{ label: "Read the cost guide", href: "/blog/ai-video-repurposing-cost-guide" }}

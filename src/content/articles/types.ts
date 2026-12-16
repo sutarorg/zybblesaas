@@ -2,7 +2,7 @@
  * Article content model.
  *
  * Articles are structured data rather than MDX: the renderer in
- * `components/pages/ArticleBody.tsx` turns blocks into the page's own
+ * `components/site/ArticleBody.tsx` turns blocks into the page's own
  * components, so an article can never drift from the design system or ship
  * raw HTML.
  *

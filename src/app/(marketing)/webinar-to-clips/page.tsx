@@ -4,18 +4,24 @@ import { pageMetadata } from "@/lib/seo";
 import { breadcrumbSchema, graph } from "@/lib/schema";
 import { JsonLd } from "@/components/seo/JsonLd";
 import {
-  Callout,
-  CardGrid,
-  CtaBand,
-  DataTable,
-  FaqSection,
-  NumberedSteps,
-  PageHero,
-  RelatedLinks,
-  Section,
-  Tile,
-} from "@/components/pages/kit";
-import { ReframeIllustration, WebinarIllustration } from "@/components/pages/illustrations";
+  Band,
+  ClosingBand,
+  FaqList,
+  Head,
+  NextLinks,
+  Note,
+  PageTitle,
+  SpecTable,
+  Standfirst,
+  Steps,
+  Trail,
+} from "@/components/site/primitives";
+import {
+  SegmentMapFigure,
+  SlideLayoutFigure,
+} from "@/components/site/figures-usecases";
+import { ButtonLink } from "@/components/ui/Button";
+import { Eyebrow } from "@/components/ui/Section";
 
 export const metadata: Metadata = pageMetadata({
   title: "Turn Webinars Into Short Clips With AI",
@@ -59,6 +65,36 @@ const PLAN = [
   {
     title: "Use the clips where the audience already is",
     body: "The framing talk and the Q&A answers work as short-form video. The demo is better as a 16:9 clip embedded on a page or in an email, where the detail is legible.",
+  },
+];
+
+const PICTURE = [
+  {
+    title: "Speaker full-frame",
+    body: "Use 9:16 with auto reframing. The slide content is lost, so the speaker has to carry the meaning — which is true of any good short clip.",
+  },
+  {
+    title: "Slides with a small tile",
+    body: "Use 16:9 and turn reframing off. The clip is a short screen recording with captions, which is a perfectly good asset for a help page, an email or a community post.",
+  },
+  {
+    title: "Both, if you can",
+    body: "Some webinar tools record the camera separately. If yours does, run the camera feed at 9:16 and the composite at 16:9. Two jobs, two charges — and two genuinely different assets.",
+  },
+];
+
+const USES = [
+  {
+    title: "Short-form feeds",
+    body: "The framing talk and the Q&A answers, at 9:16 with bold captions. These introduce the topic to people who have never heard of you.",
+  },
+  {
+    title: "The follow-up email",
+    body: "One clip per question you were asked most. A 16:9 demo clip answers a question better than a paragraph of text.",
+  },
+  {
+    title: "Sales and support pages",
+    body: "The recap, embedded next to the thing it describes. It is the clearest explanation of the product you have, because it is unscripted.",
   },
 ];
 
@@ -120,135 +156,170 @@ export default function WebinarToClipsPage() {
         ])}
       />
 
-      <PageHero
-        crumb={[
-          { label: "Home", href: "/" },
-          { label: "Webinar to clips" },
-        ]}
-        eyebrow="Webinar to clips"
-        title="Sixty minutes of slides."
-        accent="Four clips worth sending."
-        lede="A webinar is built for the people who attended live. The rest of the audience will only ever see the parts that travel: the plain-language framing, the answers to audience questions and the recap. This page is about finding those parts."
-        actions={[
-          { label: "See a worked example", href: "/examples" },
-          { label: "See the packs", href: "/pricing" },
-        ]}
-        aside={<WebinarIllustration />}
-      />
-
-      <Section
-        eyebrow="Where the clips are"
-        title="A webinar, segment by segment."
-        lede="The same recording contains passages that clip well, passages that clip badly and passages nobody wants."
-      >
-        <DataTable caption={SEGMENTS.caption} columns={SEGMENTS.columns} rows={SEGMENTS.rows} />
-        <Callout title="The Q&A is the gold" className="mt-6">
-          <p>
-            An audience question is the viewer’s own question, spoken aloud. The
-            answer that follows is complete in a way that almost nothing else in
-            a webinar is. If you only clip one part, clip that one — and ask for
-            more clips than you need, because Q&A answers vary a lot in quality.
-          </p>
-        </Callout>
-      </Section>
-
-      <Section
-        eyebrow="The plan"
-        title="Five decisions"
-        accent="before the job runs."
-        lede="Four of them are about the picture, which is the part webinars get wrong."
-      >
-        <NumberedSteps items={PLAN} />
-      </Section>
-
-      <Section
-        eyebrow="The picture problem"
-        title="Slides or speaker?"
-        accent="You usually cannot have both."
-        lede="A vertical crop of a slide deck is illegible. A vertical crop of a small camera tile is soft. Choosing the frame is choosing which of those problems you would rather have."
-      >
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-5">
-          <Tile tone="white">
-            <ReframeIllustration />
-          </Tile>
-          <div className="flex flex-col gap-4">
-            <Tile>
-              <h3 className="text-xl text-ink">Speaker full-frame</h3>
-              <p className="mt-2.5 text-base leading-relaxed text-body">
-                Use 9:16 with auto reframing. The slide content is lost, so the
-                speaker has to carry the meaning — which is true of any good
-                short clip.
-              </p>
-            </Tile>
-            <Tile>
-              <h3 className="text-xl text-ink">Slides with a small tile</h3>
-              <p className="mt-2.5 text-base leading-relaxed text-body">
-                Use 16:9 and turn reframing off. The clip is a short screen
-                recording with captions, which is a perfectly good asset for a
-                help page, an email or a community post.
-              </p>
-            </Tile>
-            <Tile>
-              <h3 className="text-xl text-ink">Both, if you can</h3>
-              <p className="mt-2.5 text-base leading-relaxed text-body">
-                Some webinar tools record the camera separately. If yours does,
-                run the camera feed at 9:16 and the composite at 16:9. Two jobs,
-                two charges — and two genuinely different assets.
-              </p>
-            </Tile>
+      {/* ---- Opening ---- */}
+      <Band as="header" pad="tight" className="pt-8 sm:pt-12 lg:pt-16">
+        <Trail items={[{ label: "Home", href: "/" }, { label: "Webinar to clips" }]} />
+        <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-center lg:gap-16">
+          <div>
+            <Eyebrow>Webinar to clips</Eyebrow>
+            <PageTitle
+              lead="Sixty minutes of slides."
+              trail="Four clips worth sending."
+              className="mt-5"
+            />
+            <Standfirst className="mt-6">
+              A webinar is built for the people who attended live. The rest of
+              the audience will only ever see the parts that travel: the
+              plain-language framing, the answers to audience questions and the
+              recap. This page is about finding those parts.
+            </Standfirst>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <ButtonLink href="/examples" size="lg" withArrow>
+                See a worked example
+              </ButtonLink>
+              <ButtonLink href="/pricing" variant="secondary" size="lg">
+                See the packs
+              </ButtonLink>
+            </div>
+          </div>
+          <div className="mx-auto w-full max-w-[30rem] lg:max-w-none">
+            <SegmentMapFigure />
           </div>
         </div>
-      </Section>
+      </Band>
 
-      <Section
-        eyebrow="After the clips"
-        title="Where webinar clips"
-        accent="do the most work."
-        lede="They are not only for short-form feeds. The same file is useful in three places."
-      >
-        <CardGrid columns={3}>
-          <Tile>
-            <h3 className="text-xl text-ink">Short-form feeds</h3>
-            <p className="mt-2 text-base leading-relaxed text-body">
-              The framing talk and the Q&A answers, at 9:16 with bold captions.
-              These introduce the topic to people who have never heard of you.
+      {/* ---- Where the clips are ---- */}
+      <Band tone="surface">
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,0.7fr)] lg:items-end lg:gap-16">
+          <Head
+            kicker="Where the clips are"
+            title="A webinar, segment by segment."
+            lede="The same recording contains passages that clip well, passages that clip badly and passages nobody wants."
+          />
+          <Note label="The Q&A is the gold">
+            <p>
+              An audience question is the viewer’s own question, spoken aloud.
+              The answer that follows is complete in a way that almost nothing
+              else in a webinar is. If you only clip one part, clip that one —
+              and ask for more clips than you need, because Q&A answers vary a
+              lot in quality.
             </p>
-          </Tile>
-          <Tile>
-            <h3 className="text-xl text-ink">The follow-up email</h3>
-            <p className="mt-2 text-base leading-relaxed text-body">
-              One clip per question you were asked most. A 16:9 demo clip answers
-              a question better than a paragraph of text.
+          </Note>
+        </div>
+        <SpecTable
+          className="mt-10 lg:mt-14"
+          caption={SEGMENTS.caption}
+          columns={SEGMENTS.columns}
+          rows={SEGMENTS.rows}
+        />
+      </Band>
+
+      {/* ---- The plan ---- */}
+      <Band tone="canvas">
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] lg:items-start lg:gap-16">
+          <div className="lg:sticky lg:top-28">
+            <Eyebrow>The plan</Eyebrow>
+            <h2 className="text-feature mt-4 text-ink">
+              Five decisions before the job runs.
+            </h2>
+            <p className="text-copy mt-4 text-body">
+              Four of them are about the picture, which is the part webinars
+              get wrong.
             </p>
-          </Tile>
-          <Tile>
-            <h3 className="text-xl text-ink">Sales and support pages</h3>
-            <p className="mt-2 text-base leading-relaxed text-body">
-              The recap, embedded next to the thing it describes. It is the
-              clearest explanation of the product you have, because it is
-              unscripted.
-            </p>
-          </Tile>
-        </CardGrid>
-        <p className="mt-6 text-base text-body">
+          </div>
+          <Steps
+            items={PLAN.map((item) => (
+              <>
+                <h3 className="text-xl font-semibold text-ink">{item.title}</h3>
+                <p className="mt-2 max-w-measure text-base leading-relaxed text-body">
+                  {item.body}
+                </p>
+              </>
+            ))}
+          />
+        </div>
+      </Band>
+
+      {/* ---- The picture problem ---- */}
+      <Band tone="surface">
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start lg:gap-16">
+          <div>
+            <Head
+              kicker="The picture problem"
+              title="Slides or speaker? You usually cannot have both."
+              lede="A vertical crop of a slide deck is illegible. A vertical crop of a small camera tile is soft. Choosing the frame is choosing which of those problems you would rather have."
+            />
+            <dl className="mt-10 border-t border-line">
+              {PICTURE.map((item) => (
+                <div key={item.title} className="border-b border-line py-5">
+                  <dt className="text-xl font-semibold text-ink">{item.title}</dt>
+                  <dd className="mt-2 max-w-measure text-base leading-relaxed text-body">
+                    {item.body}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+          <div className="mx-auto w-full max-w-[30rem] lg:sticky lg:top-28 lg:max-w-none">
+            <SlideLayoutFigure />
+          </div>
+        </div>
+      </Band>
+
+      {/* ---- After the clips ---- */}
+      <Band tone="canvas">
+        <Head
+          kicker="After the clips"
+          title="Where webinar clips do the most work."
+          lede="They are not only for short-form feeds. The same file is useful in three places."
+        />
+        <ul className="mt-10 grid gap-8 border-t border-line pt-8 lg:mt-14 lg:grid-cols-3 lg:gap-12">
+          {USES.map((use) => (
+            <li key={use.title}>
+              <h3 className="text-xl font-semibold text-ink">{use.title}</h3>
+              <p className="mt-2 text-base leading-relaxed text-body">{use.body}</p>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-10 max-w-measure text-base leading-relaxed text-body">
           More on this in{" "}
           <Link href="/blog/how-to-repurpose-webinars" className="zy-link">
             how to repurpose webinars
           </Link>
           .
         </p>
-      </Section>
+      </Band>
 
-      <FaqSection id="faq" title="Questions about webinar clips." items={FAQ} />
+      <Band tone="surface">
+        <FaqList
+          id="faq"
+          title="Questions about webinar clips."
+          items={FAQ.map((item) => ({
+            question: item.question,
+            answer: <p>{item.answer}</p>,
+          }))}
+        />
+      </Band>
 
-      <RelatedLinks links={RELATED} />
+      <Band tone="surface" pad="tight">
+        <NextLinks links={RELATED} />
+      </Band>
 
-      <CtaBand
-        title="The last webinar"
-        accent="is already recorded."
+      <ClosingBand
+        kicker="Next step"
+        title={
+          <>
+            The last webinar
+            <br />
+            <span className="font-normal text-white/70">is already recorded.</span>
+          </>
+        }
         body="Upload it, aim the prompt at explanations and Q&A, and ask for ten clips. Sixty minutes of standard source costs 60 credits."
         primary={{ label: "See the packs", href: "/pricing" }}
-        secondary={{ label: "Read the webinar guide", href: "/blog/how-to-repurpose-webinars" }}
+        secondary={{
+          label: "Read the webinar guide",
+          href: "/blog/how-to-repurpose-webinars",
+        }}
       />
     </>
   );

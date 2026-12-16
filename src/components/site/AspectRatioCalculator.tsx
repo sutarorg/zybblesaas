@@ -79,8 +79,9 @@ export function AspectRatioCalculator() {
   const ch = result.cropH * previewScale;
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:gap-5">
-      <div className="rounded-tile bg-surface p-6 sm:p-8">
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:items-start lg:gap-8">
+      {/* the source and the frame */}
+      <div className="rounded-tile bg-white p-6 ring-1 ring-line sm:p-8">
         <fieldset>
           <legend className="text-lg font-medium text-ink">Your source video</legend>
           <div className="mt-3 grid grid-cols-2 gap-3">
@@ -113,7 +114,7 @@ export function AspectRatioCalculator() {
                     "rounded-control px-3 py-1.5 text-sm font-medium tabular-nums transition-colors duration-150",
                     selected
                       ? "bg-violet text-white"
-                      : "bg-white text-body hover:bg-surface-2 hover:text-ink",
+                      : "bg-surface text-body hover:bg-surface-2 hover:text-ink",
                   )}
                 >
                   {preset.label}
@@ -141,7 +142,7 @@ export function AspectRatioCalculator() {
                     "rounded-card p-3.5 text-left transition-colors duration-150",
                     selected
                       ? "bg-violet text-white"
-                      : "bg-white text-body hover:bg-surface-2 hover:text-ink",
+                      : "bg-surface text-body hover:bg-surface-2 hover:text-ink",
                   )}
                 >
                   <span className="block text-lg font-semibold tabular-nums">{entry.id}</span>
@@ -155,13 +156,14 @@ export function AspectRatioCalculator() {
         </fieldset>
       </div>
 
-      <div className="flex flex-col gap-4">
-        <div className="rounded-tile bg-surface p-6 sm:p-8">
-          <p className="text-sm font-semibold uppercase tracking-[0.06em] text-violet">
+      {/* the answer */}
+      <div className="flex flex-col gap-6">
+        <div className="rounded-tile bg-white p-6 ring-1 ring-line sm:p-8">
+          <p className="text-sm font-semibold text-violet">
             What the source becomes at {ratio.id}
           </p>
 
-          <div className="mt-4 flex items-center justify-center rounded-card bg-white p-4">
+          <div className="mt-4 flex items-center justify-center rounded-card bg-surface p-4">
             <svg
               viewBox={`0 0 ${box.w} ${box.h}`}
               className="h-auto w-full max-w-[22rem]"
@@ -193,7 +195,7 @@ export function AspectRatioCalculator() {
           </div>
 
           <dl className="mt-4 grid gap-3 sm:grid-cols-2">
-            <div className="rounded-card bg-white p-4">
+            <div className="rounded-card bg-surface p-4">
               <dt className="text-sm font-medium text-ink">Centre crop</dt>
               <dd className="mt-1 text-2xl font-semibold tabular-nums text-ink">
                 {result.cropW} × {result.cropH}
@@ -202,7 +204,7 @@ export function AspectRatioCalculator() {
                 Keeps {Math.round(result.cropKept * 100)}% of the picture
               </dd>
             </div>
-            <div className="rounded-card bg-white p-4">
+            <div className="rounded-card bg-surface p-4">
               <dt className="text-sm font-medium text-ink">Letterboxed fit</dt>
               <dd className="mt-1 text-2xl font-semibold tabular-nums text-ink">
                 {result.fitW} × {result.fitH}
@@ -213,7 +215,7 @@ export function AspectRatioCalculator() {
             </div>
           </dl>
 
-          <p className="mt-4 rounded-card bg-white p-4 text-sm leading-relaxed text-body">
+          <p className="mt-4 rounded-card bg-surface p-4 text-sm leading-relaxed text-body">
             <strong className="font-semibold text-ink">Export size. </strong>
             Zybble exports {ratio.id} at {result.exportW} × {result.exportH}. From a{" "}
             {result.cropW} × {result.cropH} crop that is a{" "}
@@ -225,7 +227,7 @@ export function AspectRatioCalculator() {
           </p>
         </div>
 
-        <p className="max-w-measure-sm text-sm leading-relaxed text-muted">
+        <p className="max-w-measure text-sm leading-relaxed text-muted">
           A crop keeps the subject large and loses the edges. A letterboxed fit
           keeps everything and shrinks the subject. For a talking head, crop.
           For a slide deck or a wide panel, fit.
@@ -260,7 +262,7 @@ function NumberField({
         step={2}
         value={value}
         onChange={(event) => onChange(Number(event.target.value))}
-        className="mt-2 h-11 w-full rounded-control bg-white px-4 text-base tabular-nums text-ink focus:ring-2 focus:ring-violet/40 focus:outline-none"
+        className="mt-2 h-11 w-full rounded-control bg-surface px-4 text-base tabular-nums text-ink focus:ring-2 focus:ring-violet/40 focus:outline-none"
       />
     </div>
   );

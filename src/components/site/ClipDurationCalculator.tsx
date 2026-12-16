@@ -56,8 +56,9 @@ export function ClipDurationCalculator() {
   }, [total, fps]);
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:gap-5">
-      <div className="rounded-tile bg-surface p-6 sm:p-8">
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:items-start lg:gap-8">
+      {/* the length */}
+      <div className="rounded-tile bg-white p-6 ring-1 ring-line sm:p-8">
         <fieldset>
           <legend className="text-lg font-medium text-ink">Clip length</legend>
           <div className="mt-3 grid grid-cols-2 gap-3">
@@ -73,7 +74,7 @@ export function ClipDurationCalculator() {
                 max={59}
                 value={minutes}
                 onChange={(event) => setMinutes(Math.max(0, Math.min(59, Number(event.target.value) || 0)))}
-                className="mt-2 h-11 w-full rounded-control bg-white px-4 text-base tabular-nums text-ink focus:ring-2 focus:ring-violet/40 focus:outline-none"
+                className="mt-2 h-11 w-full rounded-control bg-surface px-4 text-base tabular-nums text-ink focus:ring-2 focus:ring-violet/40 focus:outline-none"
               />
             </div>
             <div>
@@ -88,7 +89,7 @@ export function ClipDurationCalculator() {
                 max={59}
                 value={seconds}
                 onChange={(event) => setSeconds(Math.max(0, Math.min(59, Number(event.target.value) || 0)))}
-                className="mt-2 h-11 w-full rounded-control bg-white px-4 text-base tabular-nums text-ink focus:ring-2 focus:ring-violet/40 focus:outline-none"
+                className="mt-2 h-11 w-full rounded-control bg-surface px-4 text-base tabular-nums text-ink focus:ring-2 focus:ring-violet/40 focus:outline-none"
               />
             </div>
           </div>
@@ -108,7 +109,7 @@ export function ClipDurationCalculator() {
                     "rounded-control px-3 py-1.5 text-sm font-medium tabular-nums transition-colors duration-150",
                     selected
                       ? "bg-violet text-white"
-                      : "bg-white text-body hover:bg-surface-2 hover:text-ink",
+                      : "bg-surface text-body hover:bg-surface-2 hover:text-ink",
                   )}
                 >
                   {preset}s
@@ -131,7 +132,7 @@ export function ClipDurationCalculator() {
                   "rounded-control px-3.5 py-2 text-sm font-medium tabular-nums transition-colors duration-150",
                   fps === rate
                     ? "bg-violet text-white"
-                    : "bg-white text-body hover:bg-surface-2 hover:text-ink",
+                    : "bg-surface text-body hover:bg-surface-2 hover:text-ink",
                 )}
               >
                 {rate} fps
@@ -144,10 +145,8 @@ export function ClipDurationCalculator() {
           </p>
         </fieldset>
 
-        <div className="mt-7 rounded-card bg-white p-5">
-          <p className="text-sm font-semibold uppercase tracking-[0.06em] text-violet">
-            Speech estimate
-          </p>
+        <div className="mt-7 border-l-2 border-violet pl-5">
+          <p className="text-sm font-semibold text-ink">Speech estimate</p>
           <p className="mt-2 text-base leading-relaxed text-body">
             At a normal conversational pace, {total} seconds holds roughly{" "}
             <strong className="font-semibold tabular-nums text-ink">
@@ -159,64 +158,59 @@ export function ClipDurationCalculator() {
         </div>
       </div>
 
-      <div className="flex flex-col gap-4">
-        <div className="rounded-tile bg-surface p-6 sm:p-8">
-          <p className="text-sm font-semibold uppercase tracking-[0.06em] text-violet">
-            Converted
-          </p>
-          <dl className="mt-4 grid gap-3 sm:grid-cols-2">
-            <div className="rounded-card bg-white p-4">
-              <dt className="text-sm text-muted">Total seconds</dt>
-              <dd className="mt-1 text-2xl font-semibold tabular-nums text-ink">{total}</dd>
-            </div>
-            <div className="rounded-card bg-white p-4">
-              <dt className="text-sm text-muted">Frames at {fps} fps</dt>
-              <dd className="mt-1 text-2xl font-semibold tabular-nums text-ink">
-                {result.frames.toLocaleString("en-GB")}
-              </dd>
-            </div>
-            <div className="rounded-card bg-white p-4">
-              <dt className="text-sm text-muted">Timecode</dt>
-              <dd className="mt-1 text-xl font-semibold tabular-nums text-ink">
-                {result.timecode}
-              </dd>
-            </div>
-            <div className="rounded-card bg-white p-4">
-              <dt className="text-sm text-muted">ISO 8601</dt>
-              <dd className="mt-1 text-xl font-semibold tabular-nums text-ink">{result.iso}</dd>
-            </div>
-          </dl>
+      {/* the answer */}
+      <div className="rounded-tile bg-white p-6 ring-1 ring-line sm:p-8">
+        <p className="text-sm font-semibold text-violet">Converted</p>
+        <dl className="mt-4 grid gap-3 sm:grid-cols-2">
+          <div className="rounded-card bg-surface p-4">
+            <dt className="text-sm text-muted">Total seconds</dt>
+            <dd className="mt-1 text-2xl font-semibold tabular-nums text-ink">{total}</dd>
+          </div>
+          <div className="rounded-card bg-surface p-4">
+            <dt className="text-sm text-muted">Frames at {fps} fps</dt>
+            <dd className="mt-1 text-2xl font-semibold tabular-nums text-ink">
+              {result.frames.toLocaleString("en-GB")}
+            </dd>
+          </div>
+          <div className="rounded-card bg-surface p-4">
+            <dt className="text-sm text-muted">Timecode</dt>
+            <dd className="mt-1 text-xl font-semibold tabular-nums text-ink">
+              {result.timecode}
+            </dd>
+          </div>
+          <div className="rounded-card bg-surface p-4">
+            <dt className="text-sm text-muted">ISO 8601</dt>
+            <dd className="mt-1 text-xl font-semibold tabular-nums text-ink">{result.iso}</dd>
+          </div>
+        </dl>
 
-          <p className="mt-6 text-sm font-semibold uppercase tracking-[0.06em] text-muted">
-            Does it fit?
-          </p>
-          <ul className="mt-3 flex flex-col gap-2">
-            <Fit
-              ok={result.withinZybble}
-              label="Zybble clip range"
-              detail={result.withinZybble ? "Between 10 and 90 seconds" : "Zybble clips run from 10 to 90 seconds"}
-            />
-            <Fit
-              ok={result.shorts}
-              label="YouTube Shorts"
-              detail={result.shorts ? "Inside the 3-minute limit" : "Over 3 minutes — it will publish as a regular video"}
-            />
-            <Fit
-              ok={result.reels}
-              label="Instagram Reels"
-              detail={result.reels ? "Inside the 3 minutes recommended for reach" : "Over 3 minutes — not recommended for reach"}
-            />
-            <Fit
-              ok={result.tiktok}
-              label="TikTok"
-              detail={result.tiktok ? "Inside the roughly 10-minute limit" : "Over roughly 10 minutes"}
-            />
-          </ul>
-          <p className="mt-4 text-sm text-muted">
-            Platform limits were checked on 1 December 2026 and change without
-            notice.
-          </p>
-        </div>
+        <p className="mt-6 text-sm font-semibold text-muted">Does it fit?</p>
+        <ul className="mt-3 flex flex-col gap-2">
+          <Fit
+            ok={result.withinZybble}
+            label="Zybble clip range"
+            detail={result.withinZybble ? "Between 10 and 90 seconds" : "Zybble clips run from 10 to 90 seconds"}
+          />
+          <Fit
+            ok={result.shorts}
+            label="YouTube Shorts"
+            detail={result.shorts ? "Inside the 3-minute limit" : "Over 3 minutes — it will publish as a regular video"}
+          />
+          <Fit
+            ok={result.reels}
+            label="Instagram Reels"
+            detail={result.reels ? "Inside the 3 minutes recommended for reach" : "Over 3 minutes — not recommended for reach"}
+          />
+          <Fit
+            ok={result.tiktok}
+            label="TikTok"
+            detail={result.tiktok ? "Inside the roughly 10-minute limit" : "Over roughly 10 minutes"}
+          />
+        </ul>
+        <p className="mt-4 text-sm text-muted">
+          Platform limits were checked on 1 December 2026 and change without
+          notice.
+        </p>
       </div>
     </div>
   );
@@ -224,7 +218,7 @@ export function ClipDurationCalculator() {
 
 function Fit({ ok, label, detail }: { ok: boolean; label: string; detail: string }) {
   return (
-    <li className="flex items-start gap-3 rounded-card bg-white px-4 py-3">
+    <li className="flex items-start gap-3 rounded-card bg-surface px-4 py-3">
       <span
         className={cn(
           "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-pill",

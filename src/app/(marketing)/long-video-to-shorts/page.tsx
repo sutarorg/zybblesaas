@@ -5,19 +5,22 @@ import { breadcrumbSchema, graph } from "@/lib/schema";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { PLATFORM_SPECS, PLATFORM_SPECS_VERIFIED_ON } from "@/content/platforms";
 import {
-  Callout,
-  CardGrid,
-  CheckList,
-  CtaBand,
-  DataTable,
-  FaqSection,
-  NumberedSteps,
-  PageHero,
-  RelatedLinks,
-  Section,
-  Tile,
-} from "@/components/pages/kit";
-import { DevicesIllustration } from "@/components/pages/illustrations";
+  Band,
+  ClosingBand,
+  FaqList,
+  Head,
+  Marks,
+  NextLinks,
+  Note,
+  PageTitle,
+  SpecTable,
+  Standfirst,
+  Steps,
+  Trail,
+} from "@/components/site/primitives";
+import { ShortsFrameFigure } from "@/components/site/figures-usecases";
+import { ButtonLink } from "@/components/ui/Button";
+import { Eyebrow } from "@/components/ui/Section";
 
 export const metadata: Metadata = pageMetadata({
   title: "Turn Long Videos Into Shorts With AI",
@@ -66,6 +69,24 @@ const PLAN = [
   },
 ];
 
+const FIGURES = [
+  {
+    value: "120",
+    label: "credits for two hours",
+    body: "One credit per started minute, as long as the Shorts add up to no more than the source.",
+  },
+  {
+    value: "20",
+    label: "Shorts per job, at most",
+    body: "The number you choose is a ceiling. A thin recording returns fewer.",
+  },
+  {
+    value: "90 s",
+    label: "longest clip Zybble makes",
+    body: "Comfortably inside the three-minute limit on every platform.",
+  },
+];
+
 const GOOD_SHORTS = [
   "One idea, finished. The last sentence lands rather than trailing off.",
   "A reason to stay in the first second: a question, a claim, a number, a story starting.",
@@ -80,6 +101,25 @@ const BAD_SHORTS = [
   "Housekeeping: “before we start”, “let me share my screen”, “can everyone hear me”.",
   "A passage that is mostly the speaker reading a slide.",
   "A moment that only works if you already like the speaker.",
+];
+
+const FORMATS = [
+  {
+    title: "Livestream replays",
+    body: "Unscripted, long, and full of answers to questions the audience asked in the chat.",
+  },
+  {
+    title: "Interviews",
+    body: "The question is usually restated in the answer, which makes each clip self-contained.",
+  },
+  {
+    title: "Panel discussions",
+    body: "Disagreement is a story. Use centre reframing, because a wide panel shot has no single subject.",
+  },
+  {
+    title: "Video essays",
+    body: "Dense with claims. Ask for more clips than usual and keep the ones that state a position.",
+  },
 ];
 
 const FAQ = [
@@ -140,127 +180,156 @@ export default function LongVideoToShortsPage() {
         ])}
       />
 
-      <PageHero
-        crumb={[
-          { label: "Home", href: "/" },
-          { label: "Long video to Shorts" },
-        ]}
-        eyebrow="Long video to Shorts"
-        title="Two hours in."
-        accent="A week of Shorts out."
-        lede="Shorts are vertical, under three minutes, and judged in the first second. This page covers the frame, the limit, the kinds of moment that work, and a plan for turning one long recording into a set of Shorts you can actually post."
-        actions={[
-          { label: "See how it works", href: "/how-it-works" },
-          { label: "Estimate the credits", href: "/tools/video-repurposing-calculator" },
-        ]}
-        aside={<DevicesIllustration />}
-      />
-
-      <Section
-        eyebrow="Specifications"
-        title="The frame and the limit"
-        accent="are the same everywhere."
-        lede="One 1080 × 1920 file under three minutes is accepted by all three short-form platforms. That is the whole compatibility problem, and it is solved by the export setting."
-      >
-        <DataTable caption={SPECS.caption} columns={SPECS.columns} rows={SPECS.rows} />
-        <Callout title="Platforms change these numbers" className="mt-6">
-          <p>
-            The figures above were checked on {PLATFORM_SPECS_VERIFIED_ON}. Limits
-            move without notice, so treat them as a snapshot. The practical rule
-            — one vertical export under three minutes — has been stable for long
-            enough to build on.
-          </p>
-        </Callout>
-      </Section>
-
-      <Section
-        eyebrow="The plan"
-        title="From a two-hour recording"
-        accent="to a set of Shorts."
-        lede="Six decisions. The first four are made before the job starts; the last two are made while reviewing."
-      >
-        <NumberedSteps items={PLAN} />
-        <div className="mt-6 grid gap-4 sm:grid-cols-3 lg:gap-5">
-          <Tile>
-            <p className="text-4xl font-semibold tracking-[-0.03em] tabular-nums text-ink">120</p>
-            <p className="mt-2 text-base font-medium text-ink">credits for two hours</p>
-            <p className="mt-1.5 text-sm leading-relaxed text-body">
-              One credit per started minute, as long as the Shorts add up to
-              no more than the source.
-            </p>
-          </Tile>
-          <Tile>
-            <p className="text-4xl font-semibold tracking-[-0.03em] tabular-nums text-ink">20</p>
-            <p className="mt-2 text-base font-medium text-ink">Shorts per job, at most</p>
-            <p className="mt-1.5 text-sm leading-relaxed text-body">
-              The number you choose is a ceiling. A thin recording returns fewer.
-            </p>
-          </Tile>
-          <Tile>
-            <p className="text-4xl font-semibold tracking-[-0.03em] tabular-nums text-ink">90 s</p>
-            <p className="mt-2 text-base font-medium text-ink">longest clip Zybble makes</p>
-            <p className="mt-1.5 text-sm leading-relaxed text-body">
-              Comfortably inside the three-minute limit on every platform.
-            </p>
-          </Tile>
+      {/* ---- Opening ---- */}
+      <Band as="header" pad="tight" className="pt-8 sm:pt-12 lg:pt-16">
+        <Trail
+          items={[{ label: "Home", href: "/" }, { label: "Long video to Shorts" }]}
+        />
+        <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-center lg:gap-16">
+          <div>
+            <Eyebrow>Long video to Shorts</Eyebrow>
+            <PageTitle
+              lead="Two hours in."
+              trail="A week of Shorts out."
+              className="mt-5"
+            />
+            <Standfirst className="mt-6">
+              Shorts are vertical, under three minutes, and judged in the first
+              second. This page covers the frame, the limit, the kinds of
+              moment that work, and a plan for turning one long recording into
+              a set of Shorts you can actually post.
+            </Standfirst>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <ButtonLink href="/how-it-works" size="lg" withArrow>
+                See how it works
+              </ButtonLink>
+              <ButtonLink
+                href="/tools/video-repurposing-calculator"
+                variant="secondary"
+                size="lg"
+              >
+                Estimate the credits
+              </ButtonLink>
+            </div>
+          </div>
+          <div className="mx-auto w-full max-w-[30rem] lg:max-w-none">
+            <ShortsFrameFigure />
+          </div>
         </div>
-      </Section>
+      </Band>
 
-      <Section
-        eyebrow="Selection"
-        title="What makes a good Short,"
-        accent="and what does not."
-        lede="The same recording can produce a dozen keepers or none. The difference is almost always in which moments get cut."
-      >
-        <div className="grid gap-4 lg:grid-cols-2 lg:gap-5">
-          <Tile>
-            <h3 className="text-xl text-ink">Keep</h3>
-            <CheckList items={GOOD_SHORTS} className="mt-4" />
-          </Tile>
-          <Tile>
-            <h3 className="text-xl text-ink">Leave</h3>
-            <CheckList items={BAD_SHORTS} className="mt-4" />
-          </Tile>
+      {/* ---- Specifications ---- */}
+      <Band tone="surface">
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,0.7fr)] lg:items-end lg:gap-16">
+          <Head
+            kicker="Specifications"
+            title="The frame and the limit are the same everywhere."
+            lede="One 1080 × 1920 file under three minutes is accepted by all three short-form platforms. That is the whole compatibility problem, and it is solved by the export setting."
+          />
+          <Note label="Platforms change these numbers">
+            <p>
+              The figures were checked on {PLATFORM_SPECS_VERIFIED_ON}. Limits
+              move without notice, so treat them as a snapshot. The practical
+              rule — one vertical export under three minutes — has been stable
+              for long enough to build on.
+            </p>
+          </Note>
         </div>
-      </Section>
+        <SpecTable
+          className="mt-10 lg:mt-14"
+          caption={SPECS.caption}
+          columns={SPECS.columns}
+          rows={SPECS.rows}
+        />
+      </Band>
 
-      <Section
-        eyebrow="Formats"
-        title="Which long videos"
-        accent="make the best Shorts."
-        lede="Anything with speech works. These four tend to produce the most usable clips per hour."
-      >
-        <CardGrid columns={4}>
-          <Tile>
-            <h3 className="text-xl text-ink">Livestream replays</h3>
-            <p className="mt-2 text-base leading-relaxed text-body">
-              Unscripted, long, and full of answers to questions the audience
-              asked in the chat.
+      {/* ---- The plan ---- */}
+      <Band tone="canvas">
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] lg:items-start lg:gap-16">
+          <div className="lg:sticky lg:top-28">
+            <Eyebrow>The plan</Eyebrow>
+            <h2 className="text-feature mt-4 text-ink">
+              From a two-hour recording to a set of Shorts.
+            </h2>
+            <p className="text-copy mt-4 text-body">
+              Six decisions. The first four are made before the job starts; the
+              last two are made while reviewing.
             </p>
-          </Tile>
-          <Tile>
-            <h3 className="text-xl text-ink">Interviews</h3>
-            <p className="mt-2 text-base leading-relaxed text-body">
-              The question is usually restated in the answer, which makes each
-              clip self-contained.
-            </p>
-          </Tile>
-          <Tile>
-            <h3 className="text-xl text-ink">Panel discussions</h3>
-            <p className="mt-2 text-base leading-relaxed text-body">
-              Disagreement is a story. Use centre reframing, because a wide panel
-              shot has no single subject.
-            </p>
-          </Tile>
-          <Tile>
-            <h3 className="text-xl text-ink">Video essays</h3>
-            <p className="mt-2 text-base leading-relaxed text-body">
-              Dense with claims. Ask for more clips than usual and keep the ones
-              that state a position.
-            </p>
-          </Tile>
-        </CardGrid>
-        <p className="mt-6 text-base text-body">
+            <ul className="mt-10 border-t border-line">
+              {FIGURES.map((item) => (
+                <li
+                  key={item.label}
+                  className="grid gap-2 border-b border-line py-4 sm:grid-cols-[5rem_minmax(0,1fr)] sm:gap-6"
+                >
+                  <span className="text-2xl font-semibold tracking-[-0.03em] tabular-nums text-ink">
+                    {item.value}
+                  </span>
+                  <span>
+                    <span className="block text-base font-medium text-ink">
+                      {item.label}
+                    </span>
+                    <span className="mt-1 block text-sm leading-relaxed text-muted">
+                      {item.body}
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <Steps
+            items={PLAN.map((item) => (
+              <>
+                <h3 className="text-xl font-semibold text-ink">{item.title}</h3>
+                <p className="mt-2 max-w-measure text-base leading-relaxed text-body">
+                  {item.body}
+                </p>
+              </>
+            ))}
+          />
+        </div>
+      </Band>
+
+      {/* ---- Selection ---- */}
+      <Band tone="surface">
+        <Head
+          kicker="Selection"
+          title="What makes a good Short, and what does not."
+          lede="The same recording can produce a dozen keepers or none. The difference is almost always in which moments get cut."
+        />
+        <div className="mt-10 grid gap-10 lg:mt-14 lg:grid-cols-2 lg:gap-16">
+          <section aria-labelledby="keep">
+            <h3 id="keep" className="text-xl font-semibold text-ink">
+              Keep
+            </h3>
+            <Marks items={GOOD_SHORTS} className="mt-4" />
+          </section>
+          <section aria-labelledby="leave">
+            <h3 id="leave" className="text-xl font-semibold text-ink">
+              Leave
+            </h3>
+            <Marks items={BAD_SHORTS} tone="cross" className="mt-4" />
+          </section>
+        </div>
+      </Band>
+
+      {/* ---- Formats ---- */}
+      <Band tone="canvas">
+        <Head
+          kicker="Formats"
+          title="Which long videos make the best Shorts."
+          lede="Anything with speech works. These four tend to produce the most usable clips per hour."
+        />
+        <ul className="mt-10 grid gap-8 border-t border-line pt-8 sm:grid-cols-2 lg:mt-14 lg:grid-cols-4 lg:gap-10">
+          {FORMATS.map((format) => (
+            <li key={format.title}>
+              <h3 className="text-xl font-semibold text-ink">{format.title}</h3>
+              <p className="mt-2 text-base leading-relaxed text-body">
+                {format.body}
+              </p>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-10 max-w-measure text-base leading-relaxed text-body">
           For sources where the picture is the point — a screen share, a demo —
           read{" "}
           <Link href="/webinar-to-clips" className="zy-link">
@@ -268,18 +337,40 @@ export default function LongVideoToShortsPage() {
           </Link>
           .
         </p>
-      </Section>
+      </Band>
 
-      <FaqSection id="faq" title="Questions about Shorts." items={FAQ} />
+      <Band tone="surface">
+        <FaqList
+          id="faq"
+          title="Questions about Shorts."
+          items={FAQ.map((item) => ({
+            question: item.question,
+            answer: <p>{item.answer}</p>,
+          }))}
+        />
+      </Band>
 
-      <RelatedLinks links={RELATED} />
+      <Band tone="surface" pad="tight">
+        <NextLinks links={RELATED} />
+      </Band>
 
-      <CtaBand
-        title="One long video."
-        accent="A set of Shorts, ready to post."
+      <ClosingBand
+        kicker="Next step"
+        title={
+          <>
+            One long video.
+            <br />
+            <span className="font-normal text-white/70">
+              A set of Shorts, ready to post.
+            </span>
+          </>
+        }
         body="Upload the recording, choose 9:16, and review what comes back. One credit per started minute of source — 100 credits for $9."
         primary={{ label: "See the packs", href: "/pricing" }}
-        secondary={{ label: "Check a clip length", href: "/tools/clip-duration-calculator" }}
+        secondary={{
+          label: "Check a clip length",
+          href: "/tools/clip-duration-calculator",
+        }}
       />
     </>
   );

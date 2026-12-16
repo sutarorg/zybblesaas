@@ -4,19 +4,23 @@ import { pageMetadata } from "@/lib/seo";
 import { breadcrumbSchema, graph } from "@/lib/schema";
 import { JsonLd } from "@/components/seo/JsonLd";
 import {
-  Callout,
-  CardGrid,
-  CheckList,
-  CtaBand,
-  DataTable,
-  FaqSection,
-  NumberedSteps,
-  PageHero,
-  RelatedLinks,
-  Section,
-  Tile,
-} from "@/components/pages/kit";
-import { BacklogIllustration, CreatorIllustration } from "@/components/pages/illustrations";
+  Band,
+  ClosingBand,
+  FaqList,
+  Head,
+  Marks,
+  NextLinks,
+  Note,
+  PageTitle,
+  Sheet,
+  SpecTable,
+  Standfirst,
+  Steps,
+  Trail,
+} from "@/components/site/primitives";
+import { WeekPlanFigure } from "@/components/site/figures-usecases";
+import { ButtonLink } from "@/components/ui/Button";
+import { Eyebrow } from "@/components/ui/Section";
 
 export const metadata: Metadata = pageMetadata({
   title: "AI Video Repurposing for Content Creators",
@@ -50,6 +54,13 @@ const CADENCE = {
     ["A back catalogue of 10 hours", "600", "Studio ($39, 600 credits)", "$39"],
   ],
 };
+
+const TEST = [
+  "Starts on a sentence, not a greeting",
+  "One idea, finished",
+  "Readable with the sound off",
+  "Ends where the thought ends",
+];
 
 const ROUTINE = [
   {
@@ -140,115 +151,180 @@ export default function ForContentCreatorsPage() {
         ])}
       />
 
-      <PageHero
-        crumb={[
-          { label: "Home", href: "/" },
-          { label: "For content creators" },
-        ]}
-        eyebrow="For creators"
-        title="You already made the content."
-        accent="Now it can do more than one job."
-        lede="If you record anything long — a podcast, an interview, a livestream, a course — the raw material for weeks of short posts is already on your drive. This page is a routine for getting it out, with real numbers."
-        actions={[
-          { label: "See the numbers", href: "#cadence" },
-          { label: "See the packs", href: "/pricing" },
-        ]}
-        aside={<CreatorIllustration />}
-      />
-
-      <Section
-        eyebrow="The week"
-        title="One recording,"
-        accent="six posts."
-        lede="This is a plan, not a promise. A recording with six distinct moments can fill a week; a scripted talk may fill two days."
-      >
-        <DataTable caption={WEEK.caption} columns={WEEK.columns} rows={WEEK.rows} />
-        <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-5">
-          <Tile tone="white">
-            <BacklogIllustration />
-          </Tile>
-          <Tile className="flex flex-col justify-between">
-            <div>
-              <h3 className="text-xl text-ink">The test for each one</h3>
-              <p className="mt-2.5 text-base leading-relaxed text-body">
-                Would this make sense to someone who has never heard of you? If
-                the answer is no, the clip is a teaser, not a post — and teasers
-                are the reason people unfollow.
-              </p>
-            </div>
-            <CheckList
-              items={[
-                "Starts on a sentence, not a greeting",
-                "One idea, finished",
-                "Readable with the sound off",
-                "Ends where the thought ends",
-              ]}
-              className="mt-6"
+      {/* ---- Opening ---- */}
+      <Band as="header" pad="tight" className="pt-8 sm:pt-12 lg:pt-16">
+        <Trail
+          items={[{ label: "Home", href: "/" }, { label: "For content creators" }]}
+        />
+        <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-center lg:gap-16">
+          <div>
+            <Eyebrow>For creators</Eyebrow>
+            <PageTitle
+              lead="You already made the content."
+              trail="Now it can do more than one job."
+              className="mt-5"
             />
-          </Tile>
+            <Standfirst className="mt-6">
+              If you record anything long — a podcast, an interview, a
+              livestream, a course — the raw material for weeks of short posts
+              is already on your drive. This page is a routine for getting it
+              out, with real numbers.
+            </Standfirst>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <ButtonLink href="#cadence" size="lg" withArrow>
+                See the numbers
+              </ButtonLink>
+              <ButtonLink href="/pricing" variant="secondary" size="lg">
+                See the packs
+              </ButtonLink>
+            </div>
+          </div>
+          <div className="mx-auto w-full max-w-[30rem] lg:max-w-none">
+            <WeekPlanFigure />
+          </div>
         </div>
-      </Section>
+      </Band>
 
-      <Section
-        id="cadence"
-        eyebrow="The numbers"
-        title="What a publishing rhythm costs."
-        lede="Credits follow the length of what you upload. The table assumes one credit per started minute of standard source and shows the cheapest way to cover each rhythm."
-      >
-        <DataTable caption={CADENCE.caption} columns={CADENCE.columns} rows={CADENCE.rows} />
-        <Callout title="The back catalogue is the cheapest content you own" className="mt-6">
-          <p>
-            Ten hours of old episodes cost 600 credits — one Studio pack, $39.
-            They are finished, they are specific, and in most cases nobody has
-            cut them. If you are starting from zero, start there rather than
-            recording something new.
-          </p>
-        </Callout>
-      </Section>
+      {/* ---- The week ---- */}
+      <Band tone="surface">
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.65fr)] lg:items-start lg:gap-14">
+          <div>
+            <Head
+              kicker="The week"
+              title="One recording, six posts."
+              lede="This is a plan, not a promise. A recording with six distinct moments can fill a week; a scripted talk may fill two days."
+            />
+            <SpecTable
+              className="mt-10"
+              caption={WEEK.caption}
+              columns={WEEK.columns}
+              rows={WEEK.rows}
+            />
+          </div>
+          <Sheet tone="white" className="lg:mt-24">
+            <h3 className="text-xl font-semibold text-ink">The test for each one</h3>
+            <p className="mt-2 text-base leading-relaxed text-body">
+              Would this make sense to someone who has never heard of you? If
+              the answer is no, the clip is a teaser, not a post — and teasers
+              are the reason people unfollow.
+            </p>
+            <Marks items={TEST} className="mt-6" />
+          </Sheet>
+        </div>
+      </Band>
 
-      <Section
-        eyebrow="The routine"
-        title="Five habits"
-        accent="that keep it sustainable."
-        lede="The goal is a process you will still be doing in three months, not a burst followed by silence."
-      >
-        <NumberedSteps items={ROUTINE} />
-      </Section>
+      {/* ---- The numbers ---- */}
+      <Band tone="canvas">
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.65fr)] lg:items-start lg:gap-14">
+          <div>
+            <Head
+              id="cadence"
+              kicker="The numbers"
+              title="What a publishing rhythm costs."
+              lede="Credits follow the length of what you upload. The table assumes one credit per started minute of standard source and shows the cheapest way to cover each rhythm."
+            />
+            <SpecTable
+              className="mt-10"
+              caption={CADENCE.caption}
+              columns={CADENCE.columns}
+              rows={CADENCE.rows}
+            />
+          </div>
+          <Note
+            label="The back catalogue is the cheapest content you own"
+            className="lg:mt-24"
+          >
+            <p>
+              Ten hours of old episodes cost 600 credits — one Studio pack,
+              $39. They are finished, they are specific, and in most cases
+              nobody has cut them. If you are starting from zero, start there
+              rather than recording something new.
+            </p>
+          </Note>
+        </div>
+      </Band>
 
-      <Section
-        eyebrow="The boundary"
-        title="What Zybble does not do"
-        accent="for a creator."
-        lede="It is a clip-making tool. These five stay with you, on purpose."
-      >
-        <CardGrid columns={2}>
-          {NOT_FOR.map((item) => (
-            <Tile key={item}>
-              <p className="text-base leading-relaxed text-body">{item}</p>
-            </Tile>
-          ))}
-        </CardGrid>
-        <p className="mt-6 text-base text-body">
-          If you are deciding whether the tool is worth it, the honest answer is
-          that it replaces the watching, cutting, cropping and captioning — the
-          hours — and none of the thinking. The{" "}
-          <Link href="/ai-video-repurposing" className="zy-link">
-            repurposing overview
-          </Link>{" "}
-          sets out that split step by step.
-        </p>
-      </Section>
+      {/* ---- The routine ---- */}
+      <Band tone="surface">
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] lg:items-start lg:gap-16">
+          <div className="lg:sticky lg:top-28">
+            <Eyebrow>The routine</Eyebrow>
+            <h2 className="text-feature mt-4 text-ink">
+              Five habits that keep it sustainable.
+            </h2>
+            <p className="text-copy mt-4 text-body">
+              The goal is a process you will still be doing in three months,
+              not a burst followed by silence.
+            </p>
+          </div>
+          <Steps
+            items={ROUTINE.map((item) => (
+              <>
+                <h3 className="text-xl font-semibold text-ink">{item.title}</h3>
+                <p className="mt-2 max-w-measure text-base leading-relaxed text-body">
+                  {item.body}
+                </p>
+              </>
+            ))}
+          />
+        </div>
+      </Band>
 
-      <FaqSection id="faq" title="Questions from creators." items={FAQ} />
+      {/* ---- The boundary ---- */}
+      <Band tone="canvas">
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start lg:gap-16">
+          <div>
+            <Head
+              kicker="The boundary"
+              title="What Zybble does not do for a creator."
+              lede="It is a clip-making tool. These five stay with you, on purpose."
+            />
+            <Marks items={NOT_FOR} tone="cross" className="mt-8" />
+          </div>
+          <Sheet tone="surface" className="lg:mt-24">
+            <p className="text-copy text-body">
+              If you are deciding whether the tool is worth it, the honest
+              answer is that it replaces the watching, cutting, cropping and
+              captioning — the hours — and none of the thinking. The{" "}
+              <Link href="/ai-video-repurposing" className="zy-link">
+                repurposing overview
+              </Link>{" "}
+              sets out that split step by step.
+            </p>
+          </Sheet>
+        </div>
+      </Band>
 
-      <RelatedLinks links={RELATED} />
+      <Band tone="surface">
+        <FaqList
+          id="faq"
+          title="Questions from creators."
+          items={FAQ.map((item) => ({
+            question: item.question,
+            answer: <p>{item.answer}</p>,
+          }))}
+        />
+      </Band>
 
-      <CtaBand
-        title="Start with the episode"
-        accent="you can judge."
+      <Band tone="surface" pad="tight">
+        <NextLinks links={RELATED} />
+      </Band>
+
+      <ClosingBand
+        kicker="Next step"
+        title={
+          <>
+            Start with the episode
+            <br />
+            <span className="font-normal text-white/70">you can judge.</span>
+          </>
+        }
         body="Not your best one — the one you remember well enough to know whether the clips are right. One credit per started minute, and the credits do not expire."
         primary={{ label: "See the packs", href: "/pricing" }}
-        secondary={{ label: "Estimate your credits", href: "/tools/video-repurposing-calculator" }}
+        secondary={{
+          label: "Estimate your credits",
+          href: "/tools/video-repurposing-calculator",
+        }}
       />
     </>
   );

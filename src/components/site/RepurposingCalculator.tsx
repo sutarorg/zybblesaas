@@ -55,8 +55,9 @@ export function RepurposingCalculator() {
   const maxCumulative = result.months[result.months.length - 1]?.cumulative ?? 1;
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-5">
-      <div className="flex flex-col gap-7 rounded-tile bg-surface p-6 sm:p-8">
+    <div className="grid gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-start lg:gap-14">
+      {/* the schedule */}
+      <div className="border-y border-line">
         <Slider
           id="repurpose-recordings"
           label="Recordings a month"
@@ -97,69 +98,93 @@ export function RepurposingCalculator() {
           onChange={setMonths}
           ticks={["1", "6", "12"]}
         />
-        <p className="rounded-card bg-white p-4 text-sm leading-relaxed text-body">
-          Each recording is a separate job, so each one rounds up to a whole
-          minute: {recordings} × {result.perRecording} credits ={" "}
-          <strong className="font-semibold tabular-nums text-ink">{result.perMonth}</strong>{" "}
-          credits a month.{" "}
-          {result.clipBudget > result.sourceMinutes
-            ? `The clips could add up to ${result.clipBudget} minutes at the longest clip setting, more than the ${result.sourceMinutes}-minute source, so each job is estimated at the clip budget.`
-            : "The clip count does not change that, because the clips could add up to no more than the source."}
-        </p>
+
+        <div className="py-6 text-base leading-relaxed text-body [&>p+p]:mt-3">
+          <p>
+            Each recording is a separate job, so each one rounds up to a whole
+            minute: {recordings} × {result.perRecording} credits ={" "}
+            <strong className="font-semibold tabular-nums text-ink">
+              {result.perMonth}
+            </strong>{" "}
+            credits a month.
+          </p>
+          {result.clipBudget > result.sourceMinutes ? (
+            <p>
+              The clips could add up to {result.clipBudget} minutes at the
+              longest clip setting, more than the {result.sourceMinutes}-minute
+              source, so each job is estimated at the clip budget.
+            </p>
+          ) : (
+            <p>
+              The clip count does not change that, because the clips could add
+              up to no more than the source.
+            </p>
+          )}
+        </div>
       </div>
 
-      <div className="flex flex-col justify-between rounded-tile bg-surface p-6 sm:p-8">
-        <div>
-          <p className="text-sm font-semibold uppercase tracking-[0.06em] text-violet">
-            {months === 1 ? "One month" : `${months} months`} of repurposing
-          </p>
-          <p className="mt-4 flex items-baseline gap-2">
-            <span className="text-[3.5rem] font-semibold leading-none tracking-[-0.05em] tabular-nums text-ink">
-              {formatMoney(result.cover.cost)}
-            </span>
-            <span className="text-lg text-body">one-time</span>
-          </p>
-          <p className="mt-3 text-lg text-ink">
-            {result.cover.counts.map((entry) => `${entry.count} × ${entry.name}`).join(" + ")}{" "}
-            <span className="text-body">· {result.cover.credits} credits</span>
-          </p>
+      {/* the answer */}
+      <div className="rounded-tile bg-ink p-6 text-white sm:p-9 lg:sticky lg:top-28">
+        <p className="text-sm font-semibold text-white/70">
+          {months === 1 ? "One month" : `${months} months`} of repurposing
+        </p>
+        <p className="mt-4 flex items-baseline gap-2">
+          <span className="text-[3.5rem] leading-none font-semibold tracking-[-0.05em] tabular-nums">
+            {formatMoney(result.cover.cost)}
+          </span>
+          <span className="text-lg text-white/70">one-time</span>
+        </p>
+        <ul className="mt-5 flex flex-wrap gap-2">
+          {result.cover.counts.map((entry) => (
+            <li
+              key={entry.id}
+              className="rounded-pill border border-white/25 px-3.5 py-1.5 text-sm font-medium"
+            >
+              {entry.count} × {entry.name}
+            </li>
+          ))}
+        </ul>
+        <p className="mt-3 text-sm text-white/70">
+          {result.cover.credits} credits in total
+        </p>
 
-          <dl className="mt-6 divide-y divide-line rounded-card bg-white px-5 py-2">
-            <Row label="Credits needed" value={result.total.toLocaleString("en-GB")} />
-            <Row label="Left over" value={result.cover.leftover.toLocaleString("en-GB")} />
-            <Row
-              label="Clips requested in total"
-              value={result.totalClips.toLocaleString("en-GB")}
-            />
-            <Row label="Cost per credit" value={formatMoney(result.costPerCredit)} />
-            <Row label="Cost per clip requested" value={formatMoney(result.costPerClip)} />
-          </dl>
+        <dl className="mt-7 divide-y divide-white/15 border-y border-white/15">
+          <Row label="Credits needed" value={result.total.toLocaleString("en-GB")} />
+          <Row label="Left over for later" value={result.cover.leftover.toLocaleString("en-GB")} />
+          <Row
+            label="Clips requested in total"
+            value={result.totalClips.toLocaleString("en-GB")}
+          />
+          <Row label="Cost per credit" value={formatMoney(result.costPerCredit)} />
+          <Row label="Cost per clip requested" value={formatMoney(result.costPerClip)} />
+        </dl>
 
-          <div className="mt-6">
-            <p className="text-sm font-medium text-ink">Credits used, month by month</p>
-            <div className="mt-3 flex flex-col gap-2">
-              {result.months.map((month) => (
-                <div key={month.label} className="flex items-center gap-3">
-                  <span className="w-16 shrink-0 text-xs tabular-nums text-muted">
-                    {month.label}
-                  </span>
-                  <div className="h-5 flex-1 overflow-hidden rounded-control bg-white">
-                    <div
-                      className="h-full rounded-control bg-violet/80"
-                      style={{ width: `${Math.max(4, (month.cumulative / maxCumulative) * 100)}%` }}
-                    />
-                  </div>
-                  <span className="w-14 shrink-0 text-right text-xs tabular-nums text-body">
-                    {month.cumulative}
-                  </span>
+        <div className="mt-7">
+          <p className="text-sm font-medium text-white/70">Credits used, month by month</p>
+          <div className="mt-3 flex flex-col gap-2">
+            {result.months.map((month) => (
+              <div key={month.label} className="flex items-center gap-3">
+                <span className="w-16 shrink-0 text-xs tabular-nums text-white/70">
+                  {month.label}
+                </span>
+                <div className="h-2 flex-1 overflow-hidden rounded-pill bg-white/15">
+                  <div
+                    className="h-full rounded-pill bg-violet"
+                    style={{
+                      width: `${Math.max(4, (month.cumulative / maxCumulative) * 100)}%`,
+                    }}
+                  />
                 </div>
-              ))}
-            </div>
+                <span className="w-14 shrink-0 text-right text-xs tabular-nums">
+                  {month.cumulative}
+                </span>
+              </div>
+            ))}
           </div>
         </div>
 
-        <p className="mt-6 text-sm leading-relaxed text-muted">
-          Credits do not expire, so a leftover balance is next month’s
+        <p className="mt-7 text-sm leading-relaxed text-white/70">
+          Credits do not expire, so a leftover balance is next month&rsquo;s
           recording. Packs run from {pricePerCredit(CREDIT_PACKS[2])} to{" "}
           {pricePerCredit(CREDIT_PACKS[0])} per credit.
         </p>
@@ -170,9 +195,9 @@ export function RepurposingCalculator() {
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 py-3">
-      <dt className="text-sm text-muted">{label}</dt>
-      <dd className="text-base font-medium tabular-nums text-ink">{value}</dd>
+    <div className="flex items-baseline justify-between gap-6 py-3.5">
+      <dt className="text-sm text-white/70">{label}</dt>
+      <dd className="shrink-0 text-base font-medium tabular-nums">{value}</dd>
     </div>
   );
 }
@@ -197,12 +222,15 @@ function Slider({
   ticks: string[];
 }) {
   return (
-    <div>
+    <div className="py-6">
       <div className="flex items-baseline justify-between gap-4">
-        <label htmlFor={id} className="text-base font-medium text-ink">
+        <label htmlFor={id} className="text-lg font-medium text-ink">
           {label}
         </label>
-        <output htmlFor={id} className="text-2xl font-semibold tracking-[-0.03em] tabular-nums text-ink">
+        <output
+          htmlFor={id}
+          className="text-3xl font-semibold tracking-[-0.03em] tabular-nums text-ink"
+        >
           {value}
         </output>
       </div>

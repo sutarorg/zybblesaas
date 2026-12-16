@@ -5,17 +5,16 @@ import { breadcrumbSchema, graph } from "@/lib/schema";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { SITE } from "@/content/site";
 import { HELP_ARTICLES, HELP_CATEGORIES } from "@/content/pages/help-center";
-import { HelpCenterBrowser } from "@/components/pages/HelpCenterBrowser";
+import { HelpCenterBrowser } from "@/components/site/HelpCenterBrowser";
 import {
-  CardGrid,
-  CtaBand,
-  IconBadge,
-  PageHero,
-  Section,
-  Tile,
-} from "@/components/pages/kit";
-import { QuestionIllustration } from "@/components/pages/illustrations";
-import { LifeBuoy, Mail, Scroll } from "@/components/ui/Icons";
+  Band,
+  NextLinks,
+  PageTitle,
+  Standfirst,
+  Trail,
+} from "@/components/site/primitives";
+import { ButtonLink } from "@/components/ui/Button";
+import { Eyebrow } from "@/components/ui/Section";
 
 export const metadata: Metadata = pageMetadata({
   title: "ZYBBLE Help Center — Answers and Support",
@@ -28,25 +27,19 @@ export const metadata: Metadata = pageMetadata({
 
 const ELSEWHERE = [
   {
-    icon: <Scroll className="size-5" />,
-    title: "Tutorials",
-    body: "Step-by-step procedures for the first job, a second pass and a batch of clips.",
+    label: "Tutorials",
+    description: "Step-by-step procedures for the first job, a second pass and a batch of clips.",
     href: "/tutorials",
-    label: "Open tutorials",
   },
   {
-    icon: <LifeBuoy className="size-5" />,
-    title: "Guides",
-    body: "Longer reads on choosing moments, framing and captions, in a suggested order.",
+    label: "Guides",
+    description: "Longer reads on choosing moments, framing and captions, in a suggested order.",
     href: "/guides",
-    label: "Open guides",
   },
   {
-    icon: <Mail className="size-5" />,
-    title: "Contact",
-    body: `Still stuck? Write to ${SITE.supportEmail} with what you uploaded and what happened.`,
+    label: "Contact",
+    description: `Still stuck? Write to ${SITE.supportEmail} with what you uploaded and what happened.`,
     href: "/contact",
-    label: "Contact support",
   },
 ];
 
@@ -62,49 +55,61 @@ export default function HelpCenterPage() {
         ])}
       />
 
-      <PageHero
-        crumb={[
-          { label: "Home", href: "/" },
-          { label: "Help Center" },
-        ]}
-        eyebrow="Help Center"
-        title="Answers, not articles."
-        accent="Search for the word you are thinking."
-        lede="Every answer here describes what the product actually does — the real limits, the real credit arithmetic and the real reasons a job can fail. If something is not covered, the contact page is one click away."
-        aside={<QuestionIllustration />}
-      />
+      {/* ---- Opening: the search comes first ---- */}
+      <Band as="header" pad="tight" className="pt-8 sm:pt-12 lg:pt-16">
+        <Trail items={[{ label: "Home", href: "/" }, { label: "Help Center" }]} />
+        <div className="mt-8 max-w-[58rem]">
+          <Eyebrow>Help Center</Eyebrow>
+          <PageTitle
+            lead="Answers, not articles."
+            trail="Search for the word you are thinking."
+            className="mt-5"
+          />
+          <Standfirst className="mt-6">
+            Every answer here describes what the product actually does — the
+            real limits, the real credit arithmetic and the real reasons a job
+            can fail. If something is not covered, the contact page is one click
+            away.
+          </Standfirst>
+        </div>
+      </Band>
 
-      <Section id="browse" title="Browse or search." lede="Type a word, or pick a topic.">
+      <Band id="browse" tone="canvas" pad="tight" className="pt-2 sm:pt-4">
         <HelpCenterBrowser articles={HELP_ARTICLES} categories={HELP_CATEGORIES} />
-      </Section>
+      </Band>
 
-      <Section
-        eyebrow="Elsewhere"
-        title="When the answer"
-        accent="is a procedure, not a fact."
-      >
-        <CardGrid columns={3}>
-          {ELSEWHERE.map((item) => (
-            <Tile key={item.title} className="flex flex-col">
-              <IconBadge>{item.icon}</IconBadge>
-              <h3 className="mt-5 text-xl text-ink">{item.title}</h3>
-              <p className="mt-2 text-base leading-relaxed text-body">{item.body}</p>
-              <Link href={item.href} className="zy-link mt-4 inline-flex min-h-6 items-center text-base">
-                {item.label}
-              </Link>
-            </Tile>
-          ))}
-        </CardGrid>
-      </Section>
+      <Band tone="surface" pad="tight">
+        <NextLinks
+          title="When the answer is a procedure, not a fact"
+          links={ELSEWHERE}
+        />
+      </Band>
 
-      <CtaBand
-        eyebrow="Still stuck?"
-        title="Tell us what you uploaded"
-        accent="and what came back."
-        body="Include the format, the length and the settings you chose. That is usually enough to answer in one reply."
-        primary={{ label: "Contact support", href: "/contact" }}
-        secondary={{ label: "See the features", href: "/features" }}
-      />
+      <Band tone="ink">
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:items-end lg:gap-16">
+          <div>
+            <Eyebrow tone="onDark">Still stuck?</Eyebrow>
+            <h2 className="text-section mt-5 text-white">
+              Tell us what you uploaded and what came back.
+            </h2>
+            <p className="text-copy mt-5 max-w-[38rem] text-white/75">
+              Include the format, the length and the settings you chose. That is
+              usually enough to answer in one reply.
+            </p>
+          </div>
+          <div className="flex flex-col items-start gap-3 lg:items-end">
+            <ButtonLink href="/contact" variant="onDark" size="lg" withArrow>
+              Contact support
+            </ButtonLink>
+            <Link
+              href="/features"
+              className="inline-flex min-h-11 items-center font-semibold text-white transition-colors duration-150 hover:text-white/80"
+            >
+              See the features
+            </Link>
+          </div>
+        </div>
+      </Band>
     </>
   );
 }

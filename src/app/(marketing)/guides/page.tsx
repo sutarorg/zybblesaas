@@ -6,14 +6,14 @@ import { JsonLd } from "@/components/seo/JsonLd";
 import { ARTICLES, getArticle } from "@/content/articles";
 import { numberWord, numberWordLower } from "@/lib/number-words";
 import {
-  Callout,
-  CardGrid,
-  CtaBand,
-  PageHero,
-  Section,
-  Tile,
-} from "@/components/pages/kit";
-import { LessonsIllustration } from "@/components/pages/illustrations";
+  Band,
+  Note,
+  PageTitle,
+  Standfirst,
+  Trail,
+} from "@/components/site/primitives";
+import { ButtonLink } from "@/components/ui/Button";
+import { Eyebrow } from "@/components/ui/Section";
 import { ChevronRight, Clock } from "@/components/ui/Icons";
 
 export const metadata: Metadata = pageMetadata({
@@ -32,6 +32,7 @@ type Path = {
   eyebrow: string;
   title: string;
   lede: string;
+  outcome: string;
   steps: Step[];
 };
 
@@ -41,6 +42,7 @@ const PATHS: Path[] = [
     eyebrow: "Path 1",
     title: "New to repurposing",
     lede: "Four reads, in order. By the end you will know what to cut, why the tool behaves the way it does, and how to caption the result.",
+    outcome: "You can run a recording and judge what comes back.",
     steps: [
       {
         slug: "how-to-turn-long-videos-into-short-clips",
@@ -65,6 +67,7 @@ const PATHS: Path[] = [
     eyebrow: "Path 2",
     title: "By recording format",
     lede: "Podcasts, interviews and webinars each have a different frame decision and a different kind of moment worth cutting.",
+    outcome: "You know which settings and which moments suit the recording in front of you.",
     steps: [
       {
         slug: "how-to-make-podcast-clips",
@@ -89,6 +92,7 @@ const PATHS: Path[] = [
     eyebrow: "Path 3",
     title: "Choosing and paying for a tool",
     lede: "What to compare, what the two billing models really cost, and where the differences are.",
+    outcome: "You can compare tools on what they charge for, not on what they promise.",
     steps: [
       {
         slug: "best-ai-video-repurposing-tools",
@@ -105,6 +109,7 @@ const PATHS: Path[] = [
     eyebrow: "Path 4",
     title: "After the clip exists",
     lede: "What happens once the cut is made: being found by search, building a series, reading the numbers, reaching another language, and answering a buyer's questions.",
+    outcome: "You know what to do with a finished clip once you have it.",
     steps: [
       {
         slug: "short-form-video-seo",
@@ -163,99 +168,174 @@ export default function GuidesPage() {
         ])}
       />
 
-      <PageHero
-        crumb={[
-          { label: "Home", href: "/" },
-          { label: "Guides" },
-        ]}
-        eyebrow="Guides"
-        title={`${numberWord(ARTICLES.length)} articles.`}
-        accent={`${numberWord(PATHS.length)} ways through them.`}
-        lede={`A blog is a pile; a guide is a route. These ${numberWordLower(PATHS.length)} paths take you through the same ${numberWordLower(ARTICLES.length)} articles in the order that makes sense for what you are trying to do.`}
-        actions={[
-          { label: "Start with path 1", href: "#start-here" },
-          { label: "See every article", href: "/blog" },
-        ]}
-        aside={<LessonsIllustration />}
-      />
+      {/* ---- Opening, with the four routes ---- */}
+      <Band as="header" pad="tight" className="pt-8 sm:pt-12 lg:pt-16">
+        <Trail items={[{ label: "Home", href: "/" }, { label: "Guides" }]} />
+        <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-end lg:gap-16">
+          <div>
+            <Eyebrow>Guides</Eyebrow>
+            <PageTitle
+              lead={`${numberWord(ARTICLES.length)} articles.`}
+              trail={`${numberWord(PATHS.length)} ways through them.`}
+              className="mt-5"
+            />
+            <Standfirst className="mt-6">
+              A blog is a pile; a guide is a route. These{" "}
+              {numberWordLower(PATHS.length)} paths take you through the same{" "}
+              {numberWordLower(ARTICLES.length)} articles in the order that makes
+              sense for what you are trying to do.
+            </Standfirst>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <ButtonLink href="#start-here" size="lg" withArrow>
+                Start with path 1
+              </ButtonLink>
+              <ButtonLink href="/blog" variant="secondary" size="lg">
+                See every article
+              </ButtonLink>
+            </div>
+          </div>
 
+          <nav aria-label="Reading paths">
+            <ol className="divide-y divide-line border-y border-line">
+              {PATHS.map((path, index) => (
+                <li key={path.id}>
+                  <a
+                    href={`#${path.id}`}
+                    className="group flex items-baseline justify-between gap-4 py-4"
+                  >
+                    <span className="text-lg text-body transition-colors duration-150 group-hover:text-ink">
+                      <span className="mr-3 text-sm tabular-nums text-muted">
+                        {index + 1}
+                      </span>
+                      {path.title}
+                    </span>
+                    <span className="shrink-0 text-sm tabular-nums text-muted">
+                      {path.steps.length} reads
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </nav>
+        </div>
+      </Band>
+
+      {/* ---- The paths ---- */}
       {PATHS.map((path, pathIndex) => (
-        <Section
+        <Band
           key={path.id}
           id={path.id}
-          eyebrow={path.eyebrow}
-          title={path.title}
-          lede={path.lede}
+          tone={pathIndex % 2 === 0 ? "surface" : "canvas"}
         >
-          <ol className="grid gap-4 lg:grid-cols-2 lg:gap-5">
-            {path.steps.map((step, index) => {
-              const article = getArticle(step.slug);
-              if (!article) return null;
-              return (
-                <li key={step.slug}>
-                  <Link
-                    href={`/blog/${article.slug}`}
-                    className="group flex h-full gap-4 rounded-tile bg-surface p-6 transition-colors duration-150 hover:bg-surface-2"
-                  >
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-card bg-white text-sm font-semibold tabular-nums text-violet">
-                      {pathIndex + 1}.{index + 1}
-                    </span>
-                    <span className="min-w-0">
-                      <span className="flex items-start gap-1.5 text-lg font-semibold leading-snug text-ink group-hover:text-violet">
-                        {article.title}
-                        <ChevronRight className="mt-1 size-4 shrink-0 text-muted transition-transform duration-200 group-hover:translate-x-0.5" />
+          <div className="grid gap-10 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)] lg:items-start lg:gap-16">
+            <div className="lg:sticky lg:top-28">
+              <Eyebrow>{path.eyebrow}</Eyebrow>
+              <h2 className="text-feature mt-4 text-ink">{path.title}</h2>
+              <p className="text-copy mt-4 text-body">{path.lede}</p>
+              <p className="mt-6 border-l-2 border-violet pl-4 text-base leading-relaxed text-body">
+                <strong className="font-semibold text-ink">By the end. </strong>
+                {path.outcome}
+              </p>
+            </div>
+
+            <ol className="border-b border-line">
+              {path.steps.map((step, index) => {
+                const article = getArticle(step.slug);
+                if (!article) return null;
+                return (
+                  <li key={step.slug} className="border-t border-line">
+                    <Link
+                      href={`/blog/${article.slug}`}
+                      className="group grid gap-2 py-6 sm:grid-cols-[3rem_minmax(0,1fr)] sm:gap-6"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="text-sm font-semibold tabular-nums text-violet"
+                      >
+                        {pathIndex + 1}.{index + 1}
                       </span>
-                      <span className="mt-2 block text-base leading-relaxed text-body">
-                        {step.why}
+                      <span className="min-w-0">
+                        <span className="flex items-start gap-1.5 text-xl font-semibold text-ink transition-colors duration-150 group-hover:text-violet">
+                          {article.title}
+                          <ChevronRight className="mt-1.5 size-4 shrink-0 text-muted transition-transform duration-200 group-hover:translate-x-0.5" />
+                        </span>
+                        <span className="mt-2 block max-w-measure text-base leading-relaxed text-body">
+                          {step.why}
+                        </span>
+                        <span className="mt-3 flex items-center gap-2 text-sm text-muted">
+                          <Clock className="size-3.5" aria-hidden="true" />
+                          {article.readingMinutes} min read · {article.category}
+                        </span>
                       </span>
-                      <span className="mt-3 flex items-center gap-2 text-sm text-muted">
-                        <Clock className="size-3.5" aria-hidden="true" />
-                        {article.readingMinutes} min read · {article.category}
-                      </span>
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ol>
-        </Section>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        </Band>
       ))}
 
-      <Section
-        eyebrow="Reference"
-        title="Not reading today?"
-        lede="These three answer a question without an article in between."
-      >
-        <CardGrid columns={3}>
+      {/* ---- Reference ---- */}
+      <Band tone="canvas">
+        <Eyebrow>Reference</Eyebrow>
+        <h2 className="text-feature mt-4 text-ink">Not reading today?</h2>
+        <p className="text-copy mt-4 max-w-[46rem] text-body">
+          These three answer a question without an article in between.
+        </p>
+        <dl className="mt-10 grid gap-8 border-t border-line pt-8 sm:grid-cols-3 lg:gap-12">
           {REFERENCE.map((item) => (
-            <Tile key={item.title} className="flex flex-col">
-              <h3 className="text-xl text-ink">{item.title}</h3>
-              <p className="mt-2 text-base leading-relaxed text-body">{item.body}</p>
-              <Link href={item.href} className="zy-link mt-4 inline-flex min-h-6 items-center text-base">
-                {item.label}
-              </Link>
-            </Tile>
+            <div key={item.title}>
+              <dt className="text-xl font-semibold text-ink">{item.title}</dt>
+              <dd className="mt-2 text-base leading-relaxed text-body">{item.body}</dd>
+              <dd className="mt-3">
+                <Link href={item.href} className="zy-link inline-flex min-h-6 items-center text-base">
+                  {item.label}
+                </Link>
+              </dd>
+            </div>
           ))}
-        </CardGrid>
-        <Callout title="How the paths were chosen" className="mt-6">
+        </dl>
+        <Note label="How the paths were chosen" className="mt-12 max-w-[52rem]">
           <p>
-            Each path is a reading order, not a prerequisite list. Path 1 assumes
-            nothing. Path 2 assumes you have a recording in mind. Path 3 is for
-            the point where the tool works and you are deciding what to pay for
-            it. Path 4 is for after the cut: getting the clip found, measured,
-            translated or onto a product page. If you are in a hurry, read the
-            first article of the path that matches your situation and stop there.
+            Each path is a reading order, not a prerequisite list. Path 1
+            assumes nothing. Path 2 assumes you have a recording in mind. Path 3
+            is for the point where the tool works and you are deciding what to
+            pay for it. Path 4 is for after the cut: getting the clip found,
+            measured, translated or onto a product page. If you are in a hurry,
+            read the first article of the path that matches your situation and
+            stop there.
           </p>
-        </Callout>
-      </Section>
+        </Note>
+      </Band>
 
-      <CtaBand
-        title="Reading is optional."
-        accent="One recording is the real tutorial."
-        body={`Upload something you know well, leave the settings alone, and compare the clips to the ones you would have chosen. Ten minutes, and it teaches more than ${numberWordLower(ARTICLES.length)} articles.`}
-        primary={{ label: "See the packs", href: "/pricing" }}
-        secondary={{ label: "Open the tutorials", href: "/tutorials" }}
-      />
+      <Band tone="ink">
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:items-end lg:gap-16">
+          <div>
+            <Eyebrow tone="onDark">Or just try it</Eyebrow>
+            <h2 className="text-section mt-5 text-white">
+              Reading is optional. One recording is the real tutorial.
+            </h2>
+            <p className="text-copy mt-5 max-w-[38rem] text-white/75">
+              Upload something you know well, leave the settings alone, and
+              compare the clips to the ones you would have chosen. Ten minutes,
+              and it teaches more than {numberWordLower(ARTICLES.length)}{" "}
+              articles.
+            </p>
+          </div>
+          <div className="flex flex-col items-start gap-3 lg:items-end">
+            <ButtonLink href="/pricing" variant="onDark" size="lg" withArrow>
+              See the packs
+            </ButtonLink>
+            <Link
+              href="/tutorials"
+              className="inline-flex min-h-11 items-center font-semibold text-white transition-colors duration-150 hover:text-white/80"
+            >
+              Open the tutorials
+            </Link>
+          </div>
+        </div>
+      </Band>
     </>
   );
 }

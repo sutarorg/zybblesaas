@@ -4,18 +4,21 @@ import { pageMetadata } from "@/lib/seo";
 import { breadcrumbSchema, graph } from "@/lib/schema";
 import { JsonLd } from "@/components/seo/JsonLd";
 import {
-  Callout,
-  CardGrid,
-  CtaBand,
-  DataTable,
-  FaqSection,
-  PageHero,
-  Pill,
-  Section,
-  Tile,
-} from "@/components/pages/kit";
-import { PromptBuilder } from "@/components/pages/PromptBuilder";
-import { TimelineCutIllustration } from "@/components/pages/illustrations";
+  Band,
+  ClosingBand,
+  FaqList,
+  Head,
+  Note,
+  PageTitle,
+  SpecTable,
+  Standfirst,
+  Steps,
+  Trail,
+} from "@/components/site/primitives";
+import { PromptBuilder } from "@/components/site/PromptBuilder";
+import { MomentsFigure } from "@/components/site/figures";
+import { ButtonLink } from "@/components/ui/Button";
+import { Eyebrow } from "@/components/ui/Section";
 
 export const metadata: Metadata = pageMetadata({
   title: "AI Clip Generator for Video Highlights",
@@ -83,6 +86,21 @@ const LIMITS = [
   },
 ];
 
+const TRIES = [
+  {
+    title: "Widen the length range",
+    body: "If clips keep ending mid-thought, the longest setting is too low. Raise it to 90 seconds and let the short ones stay short.",
+  },
+  {
+    title: "Ask for double",
+    body: "If half the set is unusable, ask for twice as many next time. For a standard source the cost is the same and the reviewing takes a few more minutes.",
+  },
+  {
+    title: "Name what to skip",
+    body: "“Skip sponsor reads and housekeeping” removes the passages you would never post anyway, which leaves more room for the ones you would.",
+  },
+];
+
 const FAQ = [
   {
     question: "What is the best number of clips to ask for?",
@@ -123,150 +141,199 @@ export default function AiClipGeneratorPage() {
         ])}
       />
 
-      <PageHero
-        crumb={[
-          { label: "Home", href: "/" },
-          { label: "AI clip generator" },
-        ]}
-        eyebrow="AI clip generator"
-        title="Tell it what a good clip is."
-        accent="It finds the rest."
-        lede="The generator has six controls and one optional prompt. This page explains what each one changes, gives you starting settings for four kinds of recording, and helps you write a prompt in under a minute."
-        actions={[
-          { label: "Build a prompt", href: "#prompt" },
-          { label: "See the settings", href: "/features#controls" },
-        ]}
-        aside={<TimelineCutIllustration />}
-      />
-
-      <Section
-        eyebrow="What it looks for"
-        title="Six kinds of moment"
-        accent="that survive being cut out."
-        lede="A clip works when it does not need the rest of the recording. These are the shapes that usually qualify."
-      >
-        <CardGrid columns={3}>
-          {MOMENT_TYPES.map((moment, index) => (
-            <Tile key={moment.title}>
-              <span className="flex size-9 items-center justify-center rounded-card bg-white text-sm font-semibold tabular-nums text-violet">
-                {index + 1}
-              </span>
-              <h3 className="mt-4 text-xl text-ink">{moment.title}</h3>
-              <p className="mt-2 text-base leading-relaxed text-body">{moment.body}</p>
-            </Tile>
-          ))}
-        </CardGrid>
-      </Section>
-
-      <Section
-        id="prompt"
-        eyebrow="Prompt"
-        title="Write a prompt"
-        accent="in three choices."
-        lede="The prompt field takes up to 500 characters of plain language. Pick what you are looking for, the tone, and what to skip; the prompt is composed for you."
-      >
-        <PromptBuilder />
-      </Section>
-
-      <Section
-        eyebrow="Recipes"
-        title="Starting settings"
-        accent="for four recordings."
-        lede="These are starting points, not rules. Change one thing at a time and keep what works."
-      >
-        <DataTable caption={RECIPES.caption} columns={RECIPES.columns} rows={RECIPES.rows} />
-        <div className="mt-6 grid gap-4 lg:grid-cols-2 lg:gap-5">
-          <Tile>
-            <h3 className="text-xl text-ink">Why the frame differs by recording</h3>
-            <p className="mt-2.5 text-base leading-relaxed text-body">
-              A two-person interview shot at a table reframes well to 9:16 because
-              the speakers are close together. A webinar where the presenter is a
-              small rectangle beside a slide deck does not — for those, keep the
-              original 16:9 frame or use 4:5 and turn reframing off.
-            </p>
-          </Tile>
-          <Tile>
-            <h3 className="text-xl text-ink">Why the lengths differ</h3>
-            <p className="mt-2.5 text-base leading-relaxed text-body">
-              A story needs room to finish: 30 to 60 seconds. A single claim does
-              not: 15 to 45. The shortest and longest settings bound every clip,
-              so a wide range lets short and long moments through, and a narrow
-              range forces a uniform length.
-            </p>
-          </Tile>
+      {/* ---- Opening ---- */}
+      <Band as="header" pad="tight" className="pt-8 sm:pt-12 lg:pt-16">
+        <Trail items={[{ label: "Home", href: "/" }, { label: "AI clip generator" }]} />
+        <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-center lg:gap-16">
+          <div>
+            <Eyebrow>AI clip generator</Eyebrow>
+            <PageTitle
+              lead="Tell it what a good clip is."
+              trail="It finds the rest."
+              className="mt-5"
+            />
+            <Standfirst className="mt-6">
+              The generator has six controls and one optional prompt. This page
+              explains what each one changes, gives you starting settings for
+              four kinds of recording, and helps you write a prompt in under a
+              minute.
+            </Standfirst>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <ButtonLink href="#prompt" size="lg" withArrow>
+                Build a prompt
+              </ButtonLink>
+              <ButtonLink href="/features#controls" variant="secondary" size="lg">
+                See the settings
+              </ButtonLink>
+            </div>
+          </div>
+          <div className="mx-auto w-full max-w-[30rem] lg:max-w-none">
+            <MomentsFigure />
+          </div>
         </div>
-      </Section>
+      </Band>
 
-      <Section
-        eyebrow="Limits"
-        title="What the generator"
-        accent="cannot do."
-        lede="Knowing the edges is what makes the output predictable."
-      >
-        <CardGrid columns={2}>
-          {LIMITS.map((limit) => (
-            <Tile key={limit.title}>
-              <h3 className="text-xl text-ink">{limit.title}</h3>
-              <p className="mt-2.5 text-base leading-relaxed text-body">{limit.body}</p>
-            </Tile>
-          ))}
-        </CardGrid>
-        <Callout title="One pass, one frame" className="mt-6">
-          <p>
-            A job produces one aspect ratio. If you need the same moment in 9:16
-            and 4:5, run the job twice. That is a second charge — not because
-            Zybble wants a second charge, but because a second pass over the
-            recording is a second job.
-          </p>
-        </Callout>
-      </Section>
-
-      <Section
-        eyebrow="Getting better results"
-        title="Three things to try"
-        accent="before you change tools."
-      >
-        <div className="grid gap-4 lg:grid-cols-3 lg:gap-5">
-          <Tile>
-            <Pill tone="violet">Try 1</Pill>
-            <h3 className="mt-4 text-xl text-ink">Widen the length range</h3>
-            <p className="mt-2.5 text-base leading-relaxed text-body">
-              If clips keep ending mid-thought, the longest setting is too low.
-              Raise it to 90 seconds and let the short ones stay short.
+      {/* ---- What it looks for ---- */}
+      <Band tone="surface">
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] lg:items-start lg:gap-16">
+          <div className="lg:sticky lg:top-28">
+            <Eyebrow>What it looks for</Eyebrow>
+            <h2 className="text-feature mt-4 text-ink">
+              Six kinds of moment that survive being cut out.
+            </h2>
+            <p className="text-copy mt-4 text-body">
+              A clip works when it does not need the rest of the recording.
+              These are the shapes that usually qualify.
             </p>
-          </Tile>
-          <Tile>
-            <Pill tone="violet">Try 2</Pill>
-            <h3 className="mt-4 text-xl text-ink">Ask for double</h3>
-            <p className="mt-2.5 text-base leading-relaxed text-body">
-              If half the set is unusable, ask for twice as many next time. For
-              a standard source the cost is the same and the reviewing takes a
-              few more minutes.
-            </p>
-          </Tile>
-          <Tile>
-            <Pill tone="violet">Try 3</Pill>
-            <h3 className="mt-4 text-xl text-ink">Name what to skip</h3>
-            <p className="mt-2.5 text-base leading-relaxed text-body">
-              “Skip sponsor reads and housekeeping” removes the passages you would
-              never post anyway, which leaves more room for the ones you would.
-            </p>
-          </Tile>
+          </div>
+          <Steps
+            items={MOMENT_TYPES.map((moment) => (
+              <>
+                <h3 className="text-xl font-semibold text-ink">{moment.title}</h3>
+                <p className="mt-2 max-w-measure text-base leading-relaxed text-body">
+                  {moment.body}
+                </p>
+              </>
+            ))}
+          />
         </div>
-        <p className="mt-6 text-base text-body">
-          The{" "}
-          <Link href="/blog/how-ai-video-clipping-works" className="zy-link">
-            explainer on how AI clipping works
-          </Link>{" "}
-          goes into what the generator is actually reading.
-        </p>
-      </Section>
+      </Band>
 
-      <FaqSection id="faq" title="Questions about the generator." items={FAQ} />
+      {/* ---- Prompt ---- */}
+      <Band tone="canvas">
+        <Head
+          id="prompt"
+          kicker="Prompt"
+          title="Write a prompt in three choices."
+          lede="The prompt field takes up to 500 characters of plain language. Pick what you are looking for, the tone, and what to skip; the prompt is composed for you."
+        />
+        <div className="mt-10 lg:mt-14">
+          <PromptBuilder />
+        </div>
+      </Band>
 
-      <CtaBand
-        title="Six controls,"
-        accent="one recording, a set of clips."
+      {/* ---- Recipes ---- */}
+      <Band tone="surface">
+        <Head
+          kicker="Recipes"
+          title="Starting settings for four recordings."
+          lede="These are starting points, not rules. Change one thing at a time and keep what works."
+        />
+        <SpecTable
+          className="mt-10 lg:mt-14"
+          caption={RECIPES.caption}
+          columns={RECIPES.columns}
+          rows={RECIPES.rows}
+        />
+        <div className="mt-10 grid gap-10 lg:grid-cols-2 lg:gap-16">
+          <div className="border-t border-line pt-5">
+            <h3 className="text-xl font-semibold text-ink">
+              Why the frame differs by recording
+            </h3>
+            <p className="mt-2 max-w-measure text-base leading-relaxed text-body">
+              A two-person interview shot at a table reframes well to 9:16
+              because the speakers are close together. A webinar where the
+              presenter is a small rectangle beside a slide deck does not — for
+              those, keep the original 16:9 frame or use 4:5 and turn reframing
+              off.
+            </p>
+          </div>
+          <div className="border-t border-line pt-5">
+            <h3 className="text-xl font-semibold text-ink">
+              Why the lengths differ
+            </h3>
+            <p className="mt-2 max-w-measure text-base leading-relaxed text-body">
+              A story needs room to finish: 30 to 60 seconds. A single claim
+              does not: 15 to 45. The shortest and longest settings bound every
+              clip, so a wide range lets short and long moments through, and a
+              narrow range forces a uniform length.
+            </p>
+          </div>
+        </div>
+      </Band>
+
+      {/* ---- Limits ---- */}
+      <Band tone="canvas">
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,0.7fr)] lg:items-start lg:gap-16">
+          <div>
+            <Head
+              kicker="Limits"
+              title="What the generator cannot do."
+              lede="Knowing the edges is what makes the output predictable."
+            />
+            <ul className="mt-10 grid gap-x-12 gap-y-8 sm:grid-cols-2">
+              {LIMITS.map((limit) => (
+                <li key={limit.title} className="border-t border-line pt-5">
+                  <h3 className="text-xl font-semibold text-ink">{limit.title}</h3>
+                  <p className="mt-2 text-base leading-relaxed text-body">
+                    {limit.body}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <Note label="One pass, one frame" className="lg:mt-24">
+            <p>
+              A job produces one aspect ratio. If you need the same moment in
+              9:16 and 4:5, run the job twice. That is a second charge — not
+              because Zybble wants a second charge, but because a second pass
+              over the recording is a second job.
+            </p>
+          </Note>
+        </div>
+      </Band>
+
+      {/* ---- Getting better results ---- */}
+      <Band tone="surface">
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] lg:items-start lg:gap-16">
+          <div className="lg:sticky lg:top-28">
+            <Eyebrow>Getting better results</Eyebrow>
+            <h2 className="text-feature mt-4 text-ink">
+              Three things to try before you change tools.
+            </h2>
+            <p className="mt-6 max-w-measure text-base leading-relaxed text-body">
+              The{" "}
+              <Link href="/blog/how-ai-video-clipping-works" className="zy-link">
+                explainer on how AI clipping works
+              </Link>{" "}
+              goes into what the generator is actually reading.
+            </p>
+          </div>
+          <Steps
+            items={TRIES.map((item) => (
+              <>
+                <h3 className="text-xl font-semibold text-ink">{item.title}</h3>
+                <p className="mt-2 max-w-measure text-base leading-relaxed text-body">
+                  {item.body}
+                </p>
+              </>
+            ))}
+          />
+        </div>
+      </Band>
+
+      <Band tone="canvas">
+        <FaqList
+          id="faq"
+          title="Questions about the generator."
+          items={FAQ.map((item) => ({
+            question: item.question,
+            answer: <p>{item.answer}</p>,
+          }))}
+        />
+      </Band>
+
+      <ClosingBand
+        kicker="Next step"
+        title={
+          <>
+            Six controls,
+            <br />
+            <span className="font-normal text-white/70">
+              one recording, a set of clips.
+            </span>
+          </>
+        }
         body="The first job teaches you more than this page can. The Starter pack is $9 for 100 credits — a hundred minutes of source video."
         primary={{ label: "See the packs", href: "/pricing" }}
         secondary={{ label: "See the features", href: "/features" }}

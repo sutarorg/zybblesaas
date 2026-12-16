@@ -2,16 +2,18 @@ import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo";
 import { breadcrumbSchema, graph } from "@/lib/schema";
 import { JsonLd } from "@/components/seo/JsonLd";
-import { ClipDurationCalculator } from "@/components/pages/ClipDurationCalculator";
+import { ClipDurationCalculator } from "@/components/site/ClipDurationCalculator";
 import {
-  Callout,
-  CardGrid,
-  CtaBand,
-  DataTable,
-  PageHero,
-  Section,
-  Tile,
-} from "@/components/pages/kit";
+  Band,
+  ClosingBand,
+  Head,
+  Note,
+  PageTitle,
+  SpecTable,
+  Standfirst,
+  Trail,
+} from "@/components/site/primitives";
+import { Eyebrow } from "@/components/ui/Section";
 
 export const metadata: Metadata = pageMetadata({
   title: "Clip Duration Calculator",
@@ -66,67 +68,119 @@ export default function ClipDurationCalculatorPage() {
         ])}
       />
 
-      <PageHero
-        align="center"
-        crumb={[
-          { label: "Home", href: "/" },
-          { label: "Free tools", href: "/tools" },
-          { label: "Clip duration calculator" },
-        ]}
-        eyebrow="Free tool"
-        title="How long is this clip,"
-        accent="in every unit that matters?"
-        lede="Enter a length and a frame rate. The calculator converts it into seconds, frames, timecode and ISO 8601, estimates how many words fit, and checks it against each platform and against Zybble's own range."
-      />
+      {/* ---- Opening ---- */}
+      <Band as="header" pad="tight" className="pt-8 sm:pt-12 lg:pt-16">
+        <Trail
+          items={[
+            { label: "Home", href: "/" },
+            { label: "Free tools", href: "/tools" },
+            { label: "Clip duration calculator" },
+          ]}
+        />
+        <div className="mt-8 max-w-[52rem]">
+          <Eyebrow>Free tool</Eyebrow>
+          <PageTitle
+            lead="How long is this clip,"
+            trail="in every unit that matters?"
+            className="mt-5"
+          />
+          <Standfirst className="mt-6">
+            Enter a length and a frame rate. The calculator converts it into
+            seconds, frames, timecode and ISO 8601, estimates how many words
+            fit, and checks it against each platform and against Zybble&rsquo;s
+            own range.
+          </Standfirst>
+        </div>
+      </Band>
 
-      <Section id="calculator" title="Calculate." lede="Everything runs in your browser; nothing is uploaded.">
-        <ClipDurationCalculator />
-      </Section>
+      {/* ---- Calculator ---- */}
+      <Band id="calculator" tone="surface">
+        <Head
+          kicker="Calculator"
+          title="Calculate."
+          lede="Everything runs in your browser; nothing is uploaded."
+        />
+        <div className="mt-10 lg:mt-14">
+          <ClipDurationCalculator />
+        </div>
+      </Band>
 
-      <Section
-        eyebrow="Reference"
-        title="What different lengths"
-        accent="are good for."
-        lede="The word counts are estimates for planning, not measurements of a particular speaker."
-      >
-        <DataTable caption={LENGTH_TABLE.caption} columns={LENGTH_TABLE.columns} rows={LENGTH_TABLE.rows} />
-        <Callout title="Why 90 seconds is the ceiling" className="mt-6">
+      {/* ---- Reference ---- */}
+      <Band tone="canvas">
+        <Head
+          kicker="Reference"
+          title={
+            <>
+              What different lengths
+              <br />
+              <span className="font-normal text-body">are good for.</span>
+            </>
+          }
+          lede="The word counts are estimates for planning, not measurements of a particular speaker."
+        />
+        <SpecTable
+          className="mt-10 max-w-[64rem] lg:mt-14"
+          caption={LENGTH_TABLE.caption}
+          columns={LENGTH_TABLE.columns}
+          rows={LENGTH_TABLE.rows}
+        />
+        <Note label="Why 90 seconds is the ceiling" className="mt-10 max-w-[52rem]">
           <p>
             Every short-form platform accepts a clip under three minutes, and a
             cap of 90 seconds keeps a clip inside that with room for a pause at
             the end. It also keeps the cut tight: a passage that needs more than
             90 seconds is usually two clips.
           </p>
-        </Callout>
-      </Section>
+        </Note>
+      </Band>
 
-      <Section
-        eyebrow="How to choose"
-        title="Four rules"
-        accent="about length."
-        lede="The calculator gives you the numbers; these decide which number you want."
-      >
-        <CardGrid columns={2}>
+      {/* ---- Rules ---- */}
+      <Band tone="surface">
+        <Head
+          kicker="How to choose"
+          title={
+            <>
+              Four rules
+              <br />
+              <span className="font-normal text-body">about length.</span>
+            </>
+          }
+          lede="The calculator gives you the numbers; these decide which number you want."
+        />
+        <ol className="mt-10 grid gap-8 border-t border-line pt-8 sm:grid-cols-2 lg:mt-14 lg:gap-x-12 lg:gap-y-10">
           {RULES.map((rule, index) => (
-            <Tile key={rule.title} className="flex gap-4">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-card bg-white text-base font-semibold tabular-nums text-violet">
+            <li key={rule.title} className="flex gap-4">
+              <span
+                aria-hidden="true"
+                className="text-2xl leading-snug font-semibold tabular-nums text-violet"
+              >
                 {index + 1}
               </span>
               <div>
-                <h3 className="text-xl text-ink">{rule.title}</h3>
-                <p className="mt-2 text-base leading-relaxed text-body">{rule.body}</p>
+                <h3 className="text-xl font-semibold text-ink">{rule.title}</h3>
+                <p className="mt-2 max-w-measure text-base leading-relaxed text-body">
+                  {rule.body}
+                </p>
               </div>
-            </Tile>
+            </li>
           ))}
-        </CardGrid>
-      </Section>
+        </ol>
+      </Band>
 
-      <CtaBand
-        eyebrow="Next"
-        title="Now check the frame."
-        accent="Then run the recording."
+      <ClosingBand
+        kicker="Next step"
+        title={
+          <>
+            Now check the frame.
+            <br />
+            <span className="font-normal text-white/70">Then run the recording.</span>
+          </>
+        }
         body="The aspect ratio calculator shows what your source becomes at 9:16, 4:5 or 1:1. After that, the only way to judge a clip is to make one."
-        primary={{ label: "Open the ratio calculator", href: "/tools/video-aspect-ratio-calculator" }}
+        primary={{
+          label: "Open the ratio calculator",
+          href: "/tools/video-aspect-ratio-calculator",
+        }}
         secondary={{ label: "See the packs", href: "/pricing" }}
       />
     </>

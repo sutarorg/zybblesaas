@@ -6,19 +6,18 @@ import { breadcrumbSchema, graph } from "@/lib/schema";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { SITE } from "@/content/site";
 import { CREDIT_PACKS } from "@/content/pricing";
-import { ContactForm } from "@/components/pages/ContactForm";
+import { ContactForm } from "@/components/site/ContactForm";
 import {
-  Callout,
-  CardGrid,
-  CtaBand,
-  FaqSection,
-  IconBadge,
-  PageHero,
-  Section,
-  Tile,
-} from "@/components/pages/kit";
-import { SupportIllustration } from "@/components/pages/illustrations";
-import { Help, LifeBuoy, Mail, Receipt, ShieldCheck } from "@/components/ui/Icons";
+  ArrowLink,
+  Band,
+  FaqList,
+  Note,
+  PageTitle,
+  Standfirst,
+  Trail,
+} from "@/components/site/primitives";
+import { ButtonLink } from "@/components/ui/Button";
+import { Eyebrow } from "@/components/ui/Section";
 
 export const metadata: Metadata = pageMetadata({
   title: "Contact ZYBBLE — Support, Billing and Questions",
@@ -31,22 +30,18 @@ export const metadata: Metadata = pageMetadata({
 
 const TOPICS = [
   {
-    icon: <LifeBuoy className="size-5" />,
     title: "A job that did not work",
     body: "Tell us what you uploaded, the settings you chose, and what came back. If a job failed, the credits it held are released automatically — tell us if that did not happen.",
   },
   {
-    icon: <Receipt className="size-5" />,
     title: "Credits and billing",
     body: "A duplicate charge, a billing error or a balance that looks wrong. Include the email address on the account and the date of the purchase; do not send card details.",
   },
   {
-    icon: <Help className="size-5" />,
     title: "A question about the product",
     body: "Whether a recording is suitable, which settings fit a particular format, or whether something is supported. The answer is usually more useful with a description of the source.",
   },
   {
-    icon: <ShieldCheck className="size-5" />,
     title: "Procurement or security review",
     body: "We answer questionnaires with what we can confirm and say plainly what we do not publish. Start with the Privacy Policy and Terms, then ask.",
   },
@@ -89,38 +84,42 @@ export default function ContactPage({ searchParams }: { searchParams: SearchPara
         ])}
       />
 
-      <PageHero
-        crumb={[
-          { label: "Home", href: "/" },
-          { label: "Contact" },
-        ]}
-        eyebrow="Contact"
-        title="Tell us what happened."
-        accent="We will tell you what we can do."
-        lede="One place for every kind of message: a job that failed, a billing problem, a question about whether your recording will work, or a review your organisation needs."
-        aside={<SupportIllustration />}
-      />
+      {/* ---- Opening ---- */}
+      <Band as="header" pad="tight" className="pt-8 sm:pt-12 lg:pt-16">
+        <Trail items={[{ label: "Home", href: "/" }, { label: "Contact" }]} />
+        <div className="mt-8 max-w-[58rem]">
+          <Eyebrow>Contact</Eyebrow>
+          <PageTitle
+            lead="Tell us what happened."
+            trail="We will tell you what we can do."
+            className="mt-5"
+          />
+          <Standfirst className="mt-6">
+            One place for every kind of message: a job that failed, a billing
+            problem, a question about whether your recording will work, or a
+            review your organisation needs.
+          </Standfirst>
+        </div>
+      </Band>
 
-      <Section
-        id="write"
-        eyebrow="Write to us"
-        title="The form."
-        lede="The more specific the message, the more likely the first reply is the answer."
-      >
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] lg:gap-5">
+      {/* ---- The form, and what to expect ---- */}
+      <Band id="write" tone="canvas" pad="tight" className="pt-2 sm:pt-4">
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,0.7fr)] lg:items-start lg:gap-14">
           {/* The form is static, but a pack button can arrive with
               `?intent=purchase`, so the query is read inside this boundary
               rather than at the top of the page. */}
-          <Suspense fallback={<div className="h-[44rem] rounded-tile bg-surface" aria-hidden="true" />}>
+          <Suspense
+            fallback={
+              <div className="h-[44rem] rounded-tile bg-surface" aria-hidden="true" />
+            }
+          >
             <PurchaseAwareForm searchParams={searchParams} />
           </Suspense>
-          <div className="flex flex-col gap-4">
-            <Tile>
-              <IconBadge>
-                <Mail className="size-5" />
-              </IconBadge>
-              <h3 className="mt-5 text-xl text-ink">Direct email</h3>
-              <p className="mt-2.5 text-base leading-relaxed text-body">
+
+          <aside className="flex flex-col gap-8 lg:sticky lg:top-28">
+            <div>
+              <h2 className="text-lg font-semibold text-ink">Direct email</h2>
+              <p className="mt-2 text-base leading-relaxed text-body">
                 If you would rather skip the form, write to{" "}
                 <a href={`mailto:${SITE.supportEmail}`} className="zy-link">
                   {SITE.supportEmail}
@@ -128,20 +127,22 @@ export default function ContactPage({ searchParams }: { searchParams: SearchPara
                 . The form simply helps you include the things we will ask for
                 anyway.
               </p>
-            </Tile>
-            <Tile>
-              <h3 className="text-xl text-ink">What helps most</h3>
-              <ul className="mt-4 flex flex-col gap-3 text-base leading-relaxed text-body">
+            </div>
+
+            <div className="border-t border-line pt-8">
+              <h2 className="text-lg font-semibold text-ink">What helps most</h2>
+              <ul className="mt-3 flex flex-col gap-2.5 text-base leading-relaxed text-body">
                 <li>The email address on the account, if you have one.</li>
                 <li>What you uploaded: format, length, roughly how it was recorded.</li>
                 <li>The settings you chose, if you remember them.</li>
                 <li>What you expected, and what happened instead.</li>
                 <li>A screenshot, if the problem is on a screen.</li>
               </ul>
-            </Tile>
-            <Tile tone="violet">
-              <h3 className="text-xl text-ink">Before you write</h3>
-              <p className="mt-2.5 text-base leading-relaxed text-body">
+            </div>
+
+            <div className="border-t border-line pt-8">
+              <h2 className="text-lg font-semibold text-ink">Before you write</h2>
+              <p className="mt-2 text-base leading-relaxed text-body">
                 The{" "}
                 <Link href="/help-center" className="zy-link">
                   Help Center
@@ -149,40 +150,64 @@ export default function ContactPage({ searchParams }: { searchParams: SearchPara
                 has step-by-step fixes for the problems that come up most often,
                 and the answers there are the same ones we would give you here.
               </p>
-            </Tile>
+            </div>
+          </aside>
+        </div>
+      </Band>
+
+      {/* ---- The four kinds of message ---- */}
+      <Band id="support" tone="surface">
+        <Eyebrow>Support</Eyebrow>
+        <h2 className="text-feature mt-4 text-ink">What we can help with.</h2>
+        <p className="text-copy mt-4 max-w-[46rem] text-body">
+          Four kinds of message, and what each one needs from you.
+        </p>
+        <dl className="mt-10 grid gap-8 border-t border-line pt-8 sm:grid-cols-2 lg:gap-x-16">
+          {TOPICS.map((topic) => (
+            <div key={topic.title}>
+              <dt className="text-xl font-semibold text-ink">{topic.title}</dt>
+              <dd className="mt-2 max-w-measure text-base leading-relaxed text-body">
+                {topic.body}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </Band>
+
+      <Band tone="canvas" pad="tight">
+        <FaqList
+          id="faq"
+          title="Questions about contacting us."
+          items={FAQ.map((item) => ({
+            question: item.question,
+            answer: <p>{item.answer}</p>,
+          }))}
+        />
+      </Band>
+
+      <Band tone="ink">
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:items-end lg:gap-16">
+          <div>
+            <Eyebrow tone="onDark">Not ready to write?</Eyebrow>
+            <h2 className="text-section mt-5 text-white">
+              The answers may already be written down.
+            </h2>
+            <p className="text-copy mt-5 max-w-[38rem] text-white/75">
+              The Help Center covers uploads, credits, downloads and the limits
+              of the tool. The blog goes deeper on how to get better clips from
+              a recording.
+            </p>
+          </div>
+          <div className="flex flex-col items-start gap-3 lg:items-end">
+            <ButtonLink href="/help-center" variant="onDark" size="lg" withArrow>
+              Open the Help Center
+            </ButtonLink>
+            <ArrowLink href="/blog" tone="onDark">
+              Read the blog
+            </ArrowLink>
           </div>
         </div>
-      </Section>
-
-      <Section
-        id="support"
-        eyebrow="Support"
-        title="What we can help with."
-        lede="Four kinds of message, and what each one needs from you."
-      >
-        <CardGrid columns={2}>
-          {TOPICS.map((topic) => (
-            <Tile key={topic.title} className="flex gap-4">
-              <IconBadge>{topic.icon}</IconBadge>
-              <div>
-                <h3 className="text-xl text-ink">{topic.title}</h3>
-                <p className="mt-2 text-base leading-relaxed text-body">{topic.body}</p>
-              </div>
-            </Tile>
-          ))}
-        </CardGrid>
-      </Section>
-
-      <FaqSection id="faq" title="Questions about contacting us." items={FAQ} lede={null} action={null} />
-
-      <CtaBand
-        eyebrow="Not ready to write?"
-        title="The answers may already"
-        accent="be written down."
-        body="The Help Center covers uploads, credits, downloads and the limits of the tool. The blog goes deeper on how to get better clips from a recording."
-        primary={{ label: "Open the Help Center", href: "/help-center" }}
-        secondary={{ label: "Read the blog", href: "/blog" }}
-      />
+      </Band>
     </>
   );
 }
@@ -207,12 +232,15 @@ async function PurchaseAwareForm({ searchParams }: { searchParams: SearchParams 
     : "Question about a credit pack";
 
   return (
-    <div className="flex flex-col gap-4">
-      <Callout title="Credit packs are bought on the pricing page">
+    <div className="flex flex-col gap-6">
+      <Note label="Credit packs are bought on the pricing page">
         <p>
           Sign in there and choose a pack: checkout opens with our payment
           provider, and credits are added as soon as the payment is confirmed.{" "}
-          <Link href="/pricing">Go to the pricing page</Link>.
+          <Link href="/pricing" className="zy-link">
+            Go to the pricing page
+          </Link>
+          .
           {pack
             ? ` You were looking at the ${pack.name} pack: ${pack.credits} credits for $${pack.priceUsd}, once.`
             : ""}
@@ -221,7 +249,7 @@ async function PurchaseAwareForm({ searchParams }: { searchParams: SearchParams 
           Nothing is charged by visiting this page. Writing about a payment
           instead? Use the form below.
         </p>
-      </Callout>
+      </Note>
       <ContactForm initialSubject={subject} />
     </div>
   );
